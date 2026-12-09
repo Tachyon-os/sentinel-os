@@ -15,18 +15,19 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 @Composable
-fun Readouts(slots: List<Readout>, values: Map<Readout, String>, modifier: Modifier = Modifier) {
-    val line = LocalTokens.current.line(.3f)
+fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier) {
+    val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         for (r in slots) Column(
-            Modifier.weight(1f).drawBehind { drawLine(line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = 8.dp),
+            Modifier.weight(1f).drawBehind { drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Caption(r.name)
-            HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em)
+            HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else LocalTokens.current.fg)
         }
     }
 }

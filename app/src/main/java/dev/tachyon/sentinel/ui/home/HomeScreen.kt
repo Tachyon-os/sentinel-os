@@ -54,6 +54,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
     }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
+    val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet() }
+    val notif = if (ui.access.notifications) ui.signals.size.toString().padStart(2, '0') else "--"
     val buzz = rememberFeedback()
     fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
     val dragged = remember { mutableStateOf(0f) }
@@ -79,7 +81,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             Header(s.unitId, { clock.value.ss }, s.showHeader) { vm.open(View.SETTINGS) }
             Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
             LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
-            if (s.showSlots) Readouts(s.slots, values, Modifier.padding(top = 26.dp))
+            if (s.showSlots) Readouts(s.slots, values + (dev.tachyon.sentinel.data.Readout.NOTIF to notif), ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp))
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
@@ -89,7 +91,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Dock(dock, s, vm.repo::icon, vm::launch, vm::openMenu)
+            Dock(dock, s, alerts, vm.repo::icon, vm::launch, vm::openMenu)
         }
     }
 }

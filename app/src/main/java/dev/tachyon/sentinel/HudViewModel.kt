@@ -1,6 +1,17 @@
 package dev.tachyon.sentinel
 
+import android.app.ActivityOptions
 import android.app.Application
+import android.app.Notification
+import android.os.Build
+import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.relevant
+import dev.tachyon.sentinel.system.Access
+import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.LockService
+import dev.tachyon.sentinel.system.SignalsListener
+import dev.tachyon.sentinel.system.readAccess
+import kotlinx.coroutines.flow.map
 import android.graphics.Typeface
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -29,9 +40,15 @@ enum class View { HOME, INDEX, SETTINGS, LAUNCH }
 enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
-data class Nav(val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null, val launching: AppEntry? = null, val toast: String? = null)
+data class Nav(
+    val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null, val launching: AppEntry? = null,
+    val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null,
+)
 
-data class UiState(val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav())
+data class UiState(
+    val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
+    val signals: List<Signal> = emptyList(), val access: Access = Access(),
+)
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
@@ -42,8 +59,16 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     /** Bumped whenever the wallpaper or font file changes, so the UI reloads them. */
     val mediaVersion = MutableStateFlow(0)
 
-    val ui: StateFlow<UiState> = combine(store.settings, repo.apps, usage.uses, nav, ::UiState)
+    private val access = MutableStateFlow(readAccess(app))
+
+    val ui: StateFlow<UiState> = combine(
+        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access,
+    ) { (s, apps, uses), n, sig, acc -> UiState(s, apps, uses, n, sig, acc) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
+
+    /** Re-checks special access; called on resume, since the user grants it in system settings. */
+    fun refreshAccess() { access.value = readAccess(getApplication()) }
+    fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
     fun open(view: View) = nav.update { Nav(view = view) }
     fun openQuick(tab: QuickTab) = nav.update { it.copy(quick = tab) }
@@ -53,8 +78,10 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     /** Back: closes the top sheet first, then returns to home. */
     fun close() = nav.update {
         when {
+            it.card != null -> it.copy(card = null)
             it.menuKey != null -> it.copy(menuKey = null)
             it.quick != null -> it.copy(quick = null)
+            it.signals -> it.copy(signals = false)
             else -> Nav()
         }
     }
@@ -94,6 +121,21 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() = repo.close()
 
+    /** Opens the app behind a notification, like tapping it in the shade. */
+    fun openSignal(sig: Signal) {
+        val intent = SignalsListener.intentFor(sig.key)
+        val sent = intent != null && runCatching {
+            val options = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
+            intent.send(getApplication(), 0, null, null, null, null, options)
+        }.isSuccess
+        if (!sent) ui.value.apps.firstOrNull { it.pkg == sig.pkg && it.userId == sig.userId }?.let { repo.launch(it.key) }
+        if ((SignalsListener.find(sig.key)?.notification?.flags ?: 0) and Notification.FLAG_AUTO_CANCEL != 0) SignalsListener.dismiss(sig.key)
+        nav.update { Nav() }
+    }
+
+    fun clearSignals() = SignalsListener.dismissAll()
+
     fun openInfo(key: String) = repo.openInfo(key)
     fun uninstall(key: String) = repo.uninstall(key)
 
@@ -101,8 +143,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.INDEX -> open(View.INDEX)
         Action.QUICK -> openQuick(QuickTab.CHRONO)
         Action.FULL -> open(View.SETTINGS)
-        Action.SIGNALS -> toast("SIGNALS // AVAILABLE IN v0.2")
-        Action.LOCK -> toast("LOCK // AVAILABLE IN v0.3")
+        Action.SIGNALS -> nav.update { if (access.value.notifications) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
+        Action.LOCK -> { if (!LockService.lock()) showCard(AccessCard.LOCK) }
         Action.NONE -> Unit
     }
 }

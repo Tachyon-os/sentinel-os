@@ -47,6 +47,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Sort
 import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.data.move
 import dev.tachyon.sentinel.data.visibleApps
 import dev.tachyon.sentinel.ui.Caption
@@ -62,11 +63,12 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
+    alerts: Set<String> = emptySet(),
 ) {
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
     val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
-    val counts = remember(apps, s.hidden) { apps.filter { it.key !in s.hidden }.groupingBy { it.category }.eachCount() }
+    val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
@@ -113,8 +115,8 @@ fun IndexScreen(
         ControlRow("SORT", listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM").map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) } } }, 4.dp)
         LazyColumn(Modifier.weight(1f).padding(top = 10.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
-                if (s.sort == Sort.TYPE && a.category != list.getOrNull(i - 1)?.category) Caption("// ${a.category.name}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
-                IndexRow(a, i, s, launch, onHold, if (s.sort == Sort.CUSTOM) ::move else null)
+                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).name}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
+                IndexRow(a, i, s, a.key in alerts, launch, onHold, if (s.sort == Sort.CUSTOM) ::move else null)
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",

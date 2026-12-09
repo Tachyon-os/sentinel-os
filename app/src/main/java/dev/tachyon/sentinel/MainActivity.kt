@@ -1,6 +1,8 @@
 package dev.tachyon.sentinel
 
 import android.app.role.RoleManager
+import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.readAccess
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -18,10 +20,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
         setContent { HudApp(vm, ::isHome, ::requestHome) }
+        // first run: ask to be the home app, then explain notification access once
         val prefs = getPreferences(MODE_PRIVATE)
         if (!isHome() && !prefs.getBoolean("askedHome", false)) {
             prefs.edit().putBoolean("askedHome", true).apply()
             requestHome()
+        }
+        if (!readAccess(this).notifications && !prefs.getBoolean("askedSignals", false)) {
+            prefs.edit().putBoolean("askedSignals", true).apply()
+            vm.showCard(AccessCard.SIGNALS)
         }
     }
 
@@ -34,6 +41,11 @@ class MainActivity : ComponentActivity() {
     private fun requestHome() {
         if (roles.isRoleAvailable(RoleManager.ROLE_HOME) && !isHome()) askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
         else startActivity(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.refreshAccess()
     }
 
     override fun onStart() {

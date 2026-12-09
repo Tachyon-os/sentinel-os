@@ -48,6 +48,7 @@ data class Settings(
     // apps
     val favs: List<String> = emptyList(),
     val labels: Map<String, String> = emptyMap(),
+    val categories: Map<String, AppCategory> = emptyMap(),
     val hidden: List<String> = emptyList(),
     val order: List<String> = emptyList(),
     // gestures
@@ -64,6 +65,9 @@ data class Settings(
     val enterLaunch: Boolean = true,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
+    // signals
+    val badges: Boolean = true,
+    val previews: Boolean = true,
     // system
     val fx: Fx = Fx.FULL,
     val haptics: Boolean = true,

@@ -1,6 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +31,7 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 @Composable
-fun IndexRow(a: AppEntry, i: Int, s: Settings, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?) {
+fun IndexRow(a: AppEntry, i: Int, s: Settings, alert: Boolean, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?) {
     val t = LocalTokens.current; val fav = a.key in s.favs; val name = a.label(s)
     Row(
         Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
@@ -40,7 +42,10 @@ fun IndexRow(a: AppEntry, i: Int, s: Settings, onLaunch: (String) -> Unit, onHol
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 HudText(if (fav) "★" else (i + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (fav) LocalAccent.current else t.dim)
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    HudText(name, Modifier.testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        HudText(name, Modifier.weight(1f, fill = false).testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)
+                        if (alert) Box(Modifier.size(6.dp).background(LocalAccent.current))
+                    }
                     if (s.showPkg) HudText(a.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
                 }
             }

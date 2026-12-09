@@ -37,4 +37,7 @@ fun cleanLabel(raw: String) = raw.uppercase().filter { it in 'A'..'Z' || it in '
 fun Settings.withLabel(key: String, draft: String): Settings =
     copy(labels = cleanLabel(draft).trim().let { if (it.isEmpty()) labels - key else labels + (key to it) })
 
+/** The type the user picked for this app, else the automatic one. */
+fun AppEntry.type(s: Settings): AppCategory = s.categories[key] ?: category
+
 fun AppEntry.label(s: Settings): String = s.labels[key]?.takeIf { it.isNotBlank() } ?: name.uppercase()

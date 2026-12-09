@@ -65,6 +65,7 @@ import dev.tachyon.sentinel.ui.theme.contrast
 import dev.tachyon.sentinel.ui.theme.fontFamily
 import dev.tachyon.sentinel.ui.theme.parseHex
 import kotlinx.coroutines.delay
+import dev.tachyon.sentinel.system.Access
 import java.io.File
 
 private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
@@ -75,7 +76,7 @@ private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS"
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
-    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, isHome: Boolean = true, onSetHome: () -> Unit = {},
+    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, access: Access = Access(), grants: Grants = Grants(),
 ) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
@@ -88,6 +89,7 @@ fun SystemConfig(
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 22.dp)) {
+            item { AccessSection(access, grants) }
             item {
                 Display(s, onUpdate, onPickFont, customFont)
             }
@@ -147,11 +149,13 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX") { Caption("AVAILABLE IN v0.2") }
+                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (00)") {
+                    Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
+                        { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
+                }
             }
             item {
-                Section("11", "SYSTEM", "HOME APP, LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
-                    OptionGrid(listOf(Opt(if (isHome) "HOME APP // ACTIVE" else "SET AS HOME APP", !isHome, onClick = onSetHome)), 1)
+                Section("11", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
                     OptionGroup("LAUNCH FX", choices(s.fx, Fx.FULL to "FULL", Fx.FAST to "FAST", Fx.OFF to "OFF") { v -> onUpdate { it.copy(fx = v) } }, 3)
                     Pair2({ OptionGroup("HAPTICS", onOff(s.haptics) { v -> onUpdate { it.copy(haptics = v) } }, 2, it) },
                         { OptionGroup("TAP SOUND", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
@@ -249,4 +253,27 @@ private fun UploadButton(text: String, onClick: () -> Unit) {
             LineIcon(Icons.UPLOAD, size = 14.dp); HudText(text, size = 10.sp, spacing = 0.2.em)
         }
     }
+}
+
+/** Everything the launcher may ask Android for, in one place, each with its reason. */
+data class Grants(
+    val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
+    val lock: () -> Unit = {}, val calendar: () -> Unit = {},
+)
+
+@Composable
+private fun AccessSection(access: Access, g: Grants) = Section("00", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+    @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            GroupLabel(name)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                HudText(why, Modifier.weight(1f), size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
+                OptionButton(Opt(if (granted) "ACTIVE" else "GRANT", !granted, onClick = grant), Modifier.width(96.dp))
+            }
+        }
+    row("HOME APP", "MAKES SENTINEL YOUR HOME SCREEN", g.isHome, g.home)
+    row("NOTIFICATION ACCESS", "SIGNALS PANEL, NOTIF COUNT AND RED DOTS", access.notifications, g.notifications)
+    row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
+    row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
+    HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
 }

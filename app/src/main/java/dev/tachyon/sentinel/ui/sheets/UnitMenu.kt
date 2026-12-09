@@ -24,7 +24,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.type
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import dev.tachyon.sentinel.data.MAX_FAVS
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.cleanLabel
@@ -70,6 +77,18 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
                 HudButton({ onUpdate { it.withLabel(app.key, draft) }; renaming = false }, Modifier.height(58.dp).background(t.fg)) {
                     HudText("SAVE", Modifier.padding(horizontal = 18.dp), color = t.bg, spacing = 0.25.em)
                 }
+            }
+        }
+        // type: automatic unless the user picks one; AUTO goes back to the automatic guess
+        val type = app.type(s); val manual = app.key in s.categories
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Caption("TYPE", Modifier.width(44.dp))
+            fun pick(d: Int) = onUpdate { it.copy(categories = it.categories + (app.key to AppCategory.entries[Math.floorMod(type.ordinal + d, AppCategory.entries.size)])) }
+            HudButton({ pick(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous type") { LineIcon(Icons.LEFT, size = 14.dp) }
+            Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(if (manual) type.name else "${type.name} · AUTO") }
+            HudButton({ pick(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Next type") { LineIcon(Icons.RIGHT, size = 14.dp) }
+            if (manual) HudButton({ onUpdate { it.copy(categories = it.categories - app.key) } }, Modifier.height(44.dp).border(1.dp, t.line(.3f))) {
+                HudText("AUTO", Modifier.padding(horizontal = 10.dp), size = 10.sp)
             }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {

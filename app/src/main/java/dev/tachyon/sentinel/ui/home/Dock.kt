@@ -28,16 +28,20 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.brackets
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 @Composable
-fun Dock(apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
+fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         for (app in apps) HudButton({ onOpen(app.key) }, Modifier.weight(1f).height(76.dp).brackets(t.fg), label = app.label(s), onLongClick = { onHold(app.key) }) {
+            if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp).background(LocalAccent.current))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.dockLabel != DockLabel.NAME) {
                     val bmp by produceState<ImageBitmap?>(null, app.key) { value = withContext(Dispatchers.IO) { icon(app.key) } }
