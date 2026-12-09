@@ -7,8 +7,6 @@ Visual source of truth: the interactive mockup "HUD Launcher Concept" (claude.ai
 
 Sentinel OS is an Android home screen (a launcher) with a monochrome sci-fi HUD look: thin white lines on near-black, technical microtext, orbital rings, crosshairs, one red accent reserved for alerts. Reference mood: motion-graphics HUDs ("CAUTION" kinetic type, "RESEARCH" panels, the "Pulsar" orbital diagram).
 
-It is Ace's own launcher, built to be installed and used on his phone, and deeply customizable without losing the look.
-
 ### Goals
 - Feel like the mockup: same layout, type, motion and interactions.
 - Fast enough for daily use: home appears instantly on Home press, index search has no lag with 200+ apps.
