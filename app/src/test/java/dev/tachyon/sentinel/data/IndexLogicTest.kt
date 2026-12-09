@@ -95,4 +95,21 @@ class IndexLogicTest {
         assertEquals(mapOf("a" to "NEW"), s.withLabel("a", " new ").labels)
         assertEquals(emptyMap(), s.withLabel("a", "   ").labels)
     }
+
+    @Test fun categorizeUsesDeclaredThenNameHints() {
+        assertEquals(AppCategory.GAMES, categorize("com.x", "Whatever", android.content.pm.ApplicationInfo.CATEGORY_GAME))
+        assertEquals(AppCategory.AUDIO, categorize("com.spotify.music", "Spotify", -1))
+        assertEquals(AppCategory.VIDEO, categorize("com.google.android.youtube", "YouTube", -1))
+        assertEquals(AppCategory.SOCIAL, categorize("com.whatsapp", "WhatsApp", -1))
+        assertEquals(AppCategory.OTHER, categorize("com.bank.app", "Bradesco", -1))
+    }
+
+    @Test fun categoryFilterAndTypeSort() {
+        val spotify = AppEntry("s/.M#0", "com.spotify.music", "Spotify", 0, AppCategory.AUDIO)
+        val yt = AppEntry("y/.M#0", "com.google.android.youtube", "YouTube", 0, AppCategory.VIDEO)
+        val deezer = AppEntry("d/.M#0", "deezer.android", "Deezer", 0, AppCategory.AUDIO)
+        val list = listOf(yt, spotify, deezer, calc)
+        assertEquals(listOf("Deezer", "Spotify"), names(visibleApps(list, Settings(catFilter = AppCategory.AUDIO), "", true, emptyMap())))
+        assertEquals(listOf("Deezer", "Spotify", "YouTube", "Calculator"), names(visibleApps(list, Settings(sort = Sort.TYPE), "", true, emptyMap())))
+    }
 }

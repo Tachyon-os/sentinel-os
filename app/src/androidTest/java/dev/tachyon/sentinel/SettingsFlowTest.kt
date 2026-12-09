@@ -81,6 +81,16 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.favs) }
     }
 
+    @Test fun settingsDockListsFavoritesAndSearchesToAdd() {
+        host(Settings(favs = listOf(app("Camera").key))) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("dockSearch"))
+        rule.onNodeWithContentDescription("Remove CAMERA").assertExists()
+        rule.onNodeWithContentDescription("Add CHROME").assertDoesNotExist()
+        rule.onNodeWithTag("dockSearch").performTextInput("chr")
+        rule.onNodeWithContentDescription("Add CHROME").performClick()
+        rule.runOnIdle { assertEquals(listOf("Camera", "Chrome").map { app(it).key }, current.favs) }
+    }
+
     @Test fun resetAllRestoresDefaults() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("RESET ALL TO DEFAULTS"))
