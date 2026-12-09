@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.MediaMode
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +72,7 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
                 QuickTab.CHRONO -> ChronoGroups(s, onUpdate)
                 QuickTab.VIEW -> {
                     OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
+                    OptionGroup("MEDIA PLAYER", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
                     OptionGroup("WALLPAPER", choices(s.wallpaper, *Wallpaper.entries.filter { it != Wallpaper.CUSTOM }.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(wallpaper = v) } }, 4)
                 }
                 QuickTab.SLOTS -> {

@@ -36,6 +36,8 @@ import dev.tachyon.sentinel.QuickTab
 import dev.tachyon.sentinel.View
 import dev.tachyon.sentinel.UiState
 import dev.tachyon.sentinel.data.dockApps
+import dev.tachyon.sentinel.data.MediaMode
+import dev.tachyon.sentinel.data.visible
 import dev.tachyon.sentinel.system.readout
 import dev.tachyon.sentinel.ui.Hatch
 import dev.tachyon.sentinel.ui.HudButton
@@ -80,7 +82,15 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
             Header(s.unitId, { clock.value.ss }, s.showHeader) { vm.open(View.SETTINGS) }
             Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
-            LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+            // the player follows the prototype: a tab beside the clock, or a bar above the dock
+            val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
+            val expand = { if (s.mediaExpand) vm.expandPlayer() }
+            val dismiss = { track?.let(vm::dismissPlayer); Unit }
+            LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
+            if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
+                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+            if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             if (s.showSlots) Readouts(s.slots, values + (dev.tachyon.sentinel.data.Readout.NOTIF to notif), ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp))
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
@@ -90,6 +100,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     HudText("ALL UNITS // ${ui.apps.size}", color = t.soft, spacing = 0.3.em)
                 }
             }
+            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss)
             Spacer(Modifier.height(8.dp))
             Dock(dock, s, alerts, vm.repo::icon, vm::launch, vm::openMenu)
         }

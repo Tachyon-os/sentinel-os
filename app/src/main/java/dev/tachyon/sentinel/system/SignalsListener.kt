@@ -1,7 +1,6 @@
 package dev.tachyon.sentinel.system
 
 import android.app.Notification
-import android.graphics.Bitmap
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.media.MediaMetadata
@@ -10,6 +9,8 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.appName
 import android.os.UserManager
 import android.service.notification.NotificationListenerService
@@ -76,13 +77,16 @@ class SignalsListener : NotificationListenerService() {
             player?.unregisterCallback(onPlayer)
             player = next?.also { it.registerCallback(onPlayer, main) }
         }
-        val m = player?.metadata
+        val m = player?.metadata; val state = player?.playbackState; val pkg = player?.packageName.orEmpty()
         _track.value = if (player == null || m == null) null else Track(
             m.getString(MediaMetadata.METADATA_KEY_TITLE) ?: m.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE).orEmpty(),
             m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
-            m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART),
-            player?.playbackState?.state == PlaybackState.STATE_PLAYING,
-            nameOf(player!!.packageName),
+            m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+            state?.state == PlaybackState.STATE_PLAYING,
+            nameOf(pkg), pkg,
+            duration = m.getLong(MediaMetadata.METADATA_KEY_DURATION),
+            position = state?.position ?: 0, updatedAt = state?.lastPositionUpdateTime ?: 0,
+            speed = state?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
         )
     }
 
@@ -115,6 +119,3 @@ class SignalsListener : NotificationListenerService() {
     }
 }
 
-data class Track(val title: String, val artist: String, val art: Bitmap?, val playing: Boolean, val app: String)
-
-enum class MediaAction { PREV, TOGGLE, NEXT }

@@ -1,0 +1,238 @@
+package dev.tachyon.sentinel.ui.home
+
+import android.os.SystemClock
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.Track
+import dev.tachyon.sentinel.data.clockText
+import dev.tachyon.sentinel.data.elapsed
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.Hatch
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.blink
+import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.sheets.Sheet
+import dev.tachyon.sentinel.ui.spin
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalMotion
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+import kotlinx.coroutines.delay
+
+/** Track position, ticking once a second while it plays. */
+@Composable
+private fun rememberElapsed(track: Track): Long {
+    val now by produceState(SystemClock.elapsedRealtime(), track) {
+        while (track.playing) { value = SystemClock.elapsedRealtime(); delay(1000) }
+        value = SystemClock.elapsedRealtime()
+    }
+    return track.elapsed(now)
+}
+
+private fun Track.progress(at: Long) = if (duration > 0) at.toFloat() / duration else 0f
+private fun Track.times(at: Long) = if (duration > 0) "${clockText(at)} / ${clockText(duration)}" else clockText(at)
+
+/** Four accent bars that bounce while music plays and rest when it pauses. */
+@Composable
+private fun Eq(playing: Boolean, bar: Dp, height: Dp) {
+    val accent = LocalAccent.current
+    val live = playing && LocalMotion.current
+    val wave = rememberInfiniteTransition("eq")
+    Row(Modifier.height(height), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
+        listOf(100, 500, 300, 700).forEach { offset ->
+            val scale by if (live) wave.animateFloat(.25f, 1f, infiniteRepeatable(tween(450), RepeatMode.Reverse, StartOffset(offset)), "bar")
+                else remember { androidx.compose.runtime.mutableFloatStateOf(.25f + offset / 1000f) }
+            Box(Modifier.width(bar).fillMaxHeight().graphicsLayer { scaleY = scale; transformOrigin = TransformOrigin(.5f, 1f) }.background(accent))
+        }
+    }
+}
+
+@Composable
+private fun Control(action: MediaAction, playing: Boolean, size: Dp, onMedia: (MediaAction) -> Unit, filled: Boolean = false, border: Boolean = true) {
+    val t = LocalTokens.current
+    val (path, label) = when (action) {
+        MediaAction.PREV -> Icons.PREV to "Previous track"
+        MediaAction.NEXT -> Icons.NEXT to "Next track"
+        MediaAction.TOGGLE -> if (playing) Icons.PAUSE to "Pause" else Icons.PLAY to "Play"
+    }
+    val look = when { filled -> Modifier.background(t.fg); border -> Modifier.border(1.dp, t.line(.3f)); else -> Modifier }
+    HudButton({ onMedia(action) }, Modifier.size(size).then(look), label = label) {
+        LineIcon(path, size = size * .36f, color = if (filled) t.bg else t.fg, fill = action == MediaAction.TOGGLE)
+    }
+}
+
+@Composable
+private fun Progress(value: Float) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Box(Modifier.fillMaxWidth().height(2.dp).background(t.line(.15f))) {
+        Box(Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight().background(accent))
+    }
+}
+
+/** DOCK BAR: a slim player above the dock. Tap the track to expand it. */
+@Composable
+fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTokens.current
+    val at = rememberElapsed(track)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(64.dp).brackets(t.line(.35f)).padding(start = 8.dp, end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        HudButton(onExpand, Modifier.weight(1f).height(56.dp), label = "Expand player") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).border(1.dp, t.line(.25f)).padding(bottom = 12.dp), Alignment.BottomCenter) { Eq(track.playing, 4.dp, 22.dp) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
+                    HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim)
+                    Progress(track.progress(at))
+                }
+            }
+        }
+        Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, border = false)
+        Control(MediaAction.NEXT, track.playing, 44.dp, onMedia, border = false)
+        HudButton(onDismiss, Modifier.size(44.dp), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 16.dp, color = t.dim) }
+    }
+}
+
+/** CLOCK TAB: CHRONO / MEDIA under the face. */
+@Composable
+fun ClockTabs(media: Boolean, onPick: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Row(modifier.padding(top = 8.dp), Arrangement.spacedBy(4.dp)) {
+        listOf(false to "CHRONO", true to "MEDIA").forEach { (tab, text) ->
+            val on = media == tab
+            HudButton({ onPick(tab) }, Modifier.height(44.dp).drawBehind { if (on) drawRect(accent, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }) {
+                HudText(text, Modifier.padding(horizontal = 16.dp), size = 10.sp, color = if (on) t.fg else t.dim, spacing = 0.25.em)
+            }
+        }
+    }
+}
+
+/** The MEDIA face: a progress ring around the track, with its controls. */
+@Composable
+fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val at = rememberElapsed(track)
+    val turn by spin(24_000)
+    Box(modifier.size(300.dp)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val k = size.width / 300f
+            drawCircle(t.fg.copy(alpha = .15f), 140 * k, style = Stroke(4 * k))
+            drawArc(accent, -90f, 360f * track.progress(at), false, Offset(10 * k, 10 * k), Size(280 * k, 280 * k), style = Stroke(4 * k))
+            rotate(if (track.playing) turn else 0f) {
+                drawCircle(t.fg.copy(alpha = .4f), 124 * k, style = Stroke(1 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1 * k, 6 * k))))
+            }
+        }
+        Column(Modifier.fillMaxSize().padding(horizontal = 44.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            HudButton(onExpand, label = "Expand player") {
+                Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                    Eq(track.playing, 3.dp, 16.dp)
+                    Caption(if (track.playing) "NOW PLAYING" else "PAUSED")
+                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 17.sp, display = true, spacing = 0.06.em)
+                    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
+                }
+            }
+            HudText(track.times(at), spacing = 0.15.em)
+            Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Control(MediaAction.PREV, track.playing, 44.dp, onMedia)
+                Control(MediaAction.TOGGLE, track.playing, 52.dp, onMedia, filled = true)
+                Control(MediaAction.NEXT, track.playing, 44.dp, onMedia)
+            }
+        }
+        HudButton(onDismiss, Modifier.align(Alignment.TopEnd).size(44.dp), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 16.dp, color = t.dim) }
+    }
+}
+
+/** The expanded player: album art, or a 16:9 preview for video apps, then the full controls. */
+@Composable
+fun PlayerSheet(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val at = rememberElapsed(track)
+    val art = remember(track.art) { track.art?.asImageBitmap() }
+    val app = track.app.uppercase()
+    val pulse = blink()
+    Sheet(onClose, edge = accent) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Caption("${if (track.playing) "NOW PLAYING" else "PAUSED"} // $app")
+                Hatch(Modifier.width(70.dp), color = accent)
+            }
+            HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Collapse player") { LineIcon(Icons.DOWN, size = 16.dp) }
+        }
+        if (video) Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).background(Color.Black).brackets(t.line(.35f))) {
+            art?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            Row(Modifier.padding(10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).graphicsLayer { alpha = if (track.playing) pulse else 1f }.background(accent))
+                HudText("VIDEO // $app", size = 10.sp, color = Color(0xFFE8E8E8), spacing = 0.25.em)
+            }
+            HudText(track.times(at), Modifier.align(Alignment.BottomEnd).padding(10.dp), size = 10.sp, color = Color(0xFFCFCFCF), spacing = 0.2.em)
+            if (!track.playing) LineIcon(Icons.PLAY, Modifier.align(Alignment.Center), size = 40.dp, color = Color(0xFFE8E8E8), fill = true)
+        } else Box(Modifier.align(Alignment.CenterHorizontally).size(260.dp).background(t.fg.copy(alpha = .04f)).brackets(t.line(.35f))) {
+            if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Column(Modifier.align(Alignment.BottomStart).padding(16.dp), Arrangement.spacedBy(2.dp)) {
+                HudText(track.title.split(" ").filter { it.isNotBlank() }.take(3).joinToString("") { it.take(1) }.uppercase().ifBlank { "--" }, size = 48.sp, display = true, spacing = 0.em)
+                Caption("${track.artist.uppercase()} // ALBUM ART", color = t.soft)
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 18.sp, display = true, spacing = 0.06.em)
+            if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Progress(track.progress(at))
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                Caption(clockText(at)); if (track.duration > 0) Caption(clockText(track.duration))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Control(MediaAction.PREV, track.playing, 52.dp, onMedia)
+            Control(MediaAction.TOGGLE, track.playing, 64.dp, onMedia, filled = true)
+            Control(MediaAction.NEXT, track.playing, 52.dp, onMedia)
+        }
+        HudButton(onOpen, Modifier.fillMaxWidth().height(44.dp).drawBehind {
+            drawRect(t.line(.3f), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())), cap = StrokeCap.Butt))
+        }) { HudText("OPEN $app →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
+    }
+}

@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -44,8 +43,6 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.label
-import dev.tachyon.sentinel.system.MediaAction
-import dev.tachyon.sentinel.system.Track
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -68,7 +65,6 @@ private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation
 fun SignalsPanel(
     signals: List<Signal>, apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?,
     onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
-    track: Track? = null, onMedia: (MediaAction) -> Unit = {}, onPlayer: () -> Unit = {},
 ) {
     val pm = LocalContext.current.packageManager
     val t = LocalTokens.current; val accent = LocalAccent.current
@@ -92,7 +88,6 @@ fun SignalsPanel(
                 }
                 HudButton(onClear, Modifier.brackets(t.fg)) { HudText("CLEAR", Modifier.padding(horizontal = 14.dp), color = t.soft, spacing = 0.25.em) }
             }
-            track?.let { Player(it, onMedia, onPlayer) }
             if (signals.isEmpty()) Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = 18.dp))
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(signals, key = { it.key }) { sig ->
@@ -125,29 +120,3 @@ fun SignalsPanel(
     }
 }
 
-/** The music card: what is playing, with previous, play/pause and next. Tap the text to open the player. */
-@Composable
-private fun Player(track: Track, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    Row(Modifier.fillMaxWidth().border(1.dp, t.line(.2f)).padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        HudButton(onOpen, Modifier.weight(1f), label = "Open ${track.app}") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(52.dp).border(1.dp, accent), Alignment.Center) {
-                    val art = remember(track.art) { track.art?.asImageBitmap() }
-                    if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = mono)
-                    else LineIcon(Icons.APP, size = 20.dp, color = t.dim)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Caption(if (track.playing) "NOW PLAYING · ${track.app.uppercase()}" else "PAUSED · ${track.app.uppercase()}", color = accent)
-                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.04.em)
-                    if (track.artist.isNotBlank()) HudText(track.artist, size = 11.sp, color = t.dim, spacing = 0.02.em)
-                }
-            }
-        }
-        @Composable fun control(action: MediaAction, glyph: String, label: String) =
-            HudButton({ onMedia(action) }, Modifier.size(40.dp).border(1.dp, t.line(.3f)), label = label) { HudText(glyph, size = 12.sp, spacing = 0.em) }
-        control(MediaAction.PREV, "◀◀", "Previous")
-        control(MediaAction.TOGGLE, if (track.playing) "❚❚" else "▶", if (track.playing) "Pause" else "Play")
-        control(MediaAction.NEXT, "▶▶", "Next")
-    }
-}

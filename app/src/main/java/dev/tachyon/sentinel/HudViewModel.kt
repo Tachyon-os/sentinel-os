@@ -9,8 +9,11 @@ import dev.tachyon.sentinel.data.relevant
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.LockService
-import dev.tachyon.sentinel.system.MediaAction
-import dev.tachyon.sentinel.system.Track
+import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.Track
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.tachyon.sentinel.system.SignalsListener
 import dev.tachyon.sentinel.system.readAccess
 import kotlinx.coroutines.flow.map
@@ -44,7 +47,7 @@ enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
 data class Nav(
     val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null, val launching: AppEntry? = null,
-    val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null,
+    val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false,
 )
 
 data class UiState(
@@ -84,6 +87,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
             it.menuKey != null -> it.copy(menuKey = null)
             it.quick != null -> it.copy(quick = null)
             it.signals -> it.copy(signals = false)
+            it.player -> it.copy(player = false)
             else -> Nav()
         }
     }
@@ -137,8 +141,17 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     fun clearSignals() = SignalsListener.dismissAll()
     fun media(action: MediaAction) { SignalsListener.media(action) }
 
+    /** Home-screen player state: which clock tab shows, and the track whose player was dismissed. */
+    var mediaTab by mutableStateOf(false)
+    var dismissed by mutableStateOf<String?>(null)
+
+    fun expandPlayer() = nav.update { it.copy(player = true) }
+    fun dismissPlayer(track: Track) { dismissed = track.id; mediaTab = false }
+
+    /** Opens the app that is playing, at its own player screen when it offers one. */
     fun openPlayer() {
-        runCatching { SignalsListener.playerIntent()?.send(getApplication(), 0, null, null, null, null, startOptions()) }
+        val sent = runCatching { SignalsListener.playerIntent()!!.send(getApplication(), 0, null, null, null, null, startOptions()) }.isSuccess
+        if (!sent) ui.value.track?.let { t -> ui.value.apps.firstOrNull { it.pkg == t.pkg }?.let { repo.launch(it.key) } }
         nav.update { Nav() }
     }
 

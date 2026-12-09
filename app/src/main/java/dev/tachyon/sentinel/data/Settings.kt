@@ -65,6 +65,10 @@ data class Settings(
     val enterLaunch: Boolean = true,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
+    // media player
+    val media: MediaMode = MediaMode.BAR,
+    val mediaAuto: Boolean = true,
+    val mediaExpand: Boolean = true,
     // signals
     val badges: Boolean = true,
     val previews: Boolean = true,

@@ -45,6 +45,9 @@ import dev.tachyon.sentinel.ui.settings.Grants
 import dev.tachyon.sentinel.ui.sheets.AccessSheet
 import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
+import dev.tachyon.sentinel.ui.home.PlayerSheet
+import dev.tachyon.sentinel.data.AppCategory
+import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.ui.sheets.UnitMenu
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.theme.HudTheme
@@ -113,7 +116,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
                 )
             }
-            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close, ui.track, vm::media, vm::openPlayer)
+            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close)
+            if (ui.nav.player) ui.track?.let { track ->
+                PlayerSheet(track, ui.apps.any { it.pkg == track.pkg && it.type(s) == AppCategory.VIDEO }, vm::media, vm::openPlayer, vm::close)
+            }
             ui.nav.card?.let { card ->
                 AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
             }

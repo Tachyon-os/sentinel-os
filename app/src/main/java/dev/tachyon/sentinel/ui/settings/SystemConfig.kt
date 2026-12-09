@@ -66,6 +66,7 @@ import dev.tachyon.sentinel.ui.theme.fontFamily
 import dev.tachyon.sentinel.ui.theme.parseHex
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.system.Access
+import dev.tachyon.sentinel.data.MediaMode
 import java.io.File
 
 private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
@@ -100,6 +101,11 @@ fun SystemConfig(
             }
             item {
                 Section("04", "HOME", "WHAT THE HOME SCREEN SHOWS · THE SETTINGS BUTTON ALWAYS STAYS") {
+                    OptionGroup("MEDIA PLAYER · WHILE MUSIC PLAYS", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
+                    if (s.media != MediaMode.OFF) Pair2(
+                        { OptionGroup("TAP TO EXPAND", onOff(s.mediaExpand) { v -> onUpdate { it.copy(mediaExpand = v) } }, 2, it) },
+                        { if (s.media == MediaMode.TAB) OptionGroup("SWITCH TO MEDIA ON PLAY", onOff(s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }, 2, it) },
+                    )
                     Pair2({ OptionGroup("HEADER", onOff(s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }, 2, it) },
                         { OptionGroup("GESTURE HINT", onOff(s.showHint) { v -> onUpdate { it.copy(showHint = v) } }, 2, it) })
                     Pair2({ OptionGroup("READOUTS", onOff(s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }, 2, it) },
