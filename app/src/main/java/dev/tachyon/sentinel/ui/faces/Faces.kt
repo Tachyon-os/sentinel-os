@@ -5,7 +5,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -18,14 +21,20 @@ fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Mod
     Box(
         modifier.size(300.dp).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
     ) {
-        when (s.face) {
-            Face.ORBIT -> OrbitFace(state, s)
-            Face.DIAL -> DialFace(state, s)
-            Face.BLOCK -> BlockFace(state, s)
-            Face.MIN -> MinFace(state, s)
-            Face.RADAR -> RadarFace(state, s)
-            Face.TAPE -> TapeFace(state, s)
-            Face.ARCS -> ArcsFace(state, s)
-        }
+        // the face is a fixed 300 dp drawing, so the phone's font-size setting must not grow its digits past the box
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) { FaceContent(state, s) }
+    }
+}
+
+@Composable
+private fun FaceContent(state: ClockState, s: Settings) {
+    when (s.face) {
+        Face.ORBIT -> OrbitFace(state, s)
+        Face.DIAL -> DialFace(state, s)
+        Face.BLOCK -> BlockFace(state, s)
+        Face.MIN -> MinFace(state, s)
+        Face.RADAR -> RadarFace(state, s)
+        Face.TAPE -> TapeFace(state, s)
+        Face.ARCS -> ArcsFace(state, s)
     }
 }

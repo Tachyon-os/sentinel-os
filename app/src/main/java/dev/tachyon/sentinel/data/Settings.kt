@@ -65,6 +65,10 @@ data class Settings(
     val hiddenSearch: Boolean = true,
     // system
     val fx: Fx = Fx.FULL,
+    val haptics: Boolean = true,
+    val sound: Boolean = true,
+    val hideStatusBar: Boolean = false,
+    val hideNavBar: Boolean = false,
 )
 
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }

@@ -18,6 +18,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // fixed sideload key so every CI build installs over the last one (move to a secret before going public)
+    signingConfigs {
+        create("sideload") {
+            storeFile = file("sideload.jks"); storePassword = "sentinel-sideload"
+            keyAlias = "sentinel"; keyPassword = "sentinel-sideload"
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("sideload")
+        }
+    }
+
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

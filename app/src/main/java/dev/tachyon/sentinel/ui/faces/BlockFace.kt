@@ -38,11 +38,11 @@ fun BlockFace(c: ClockState, s: Settings) {
                 HudText(c.mm, size = 92.sp, display = true, spacing = 0.em, style = outline)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HudText(c.hh, size = 76.sp, display = true, spacing = 0.em)
+                    HudText(c.hh, size = 66.sp, display = true, spacing = 0.em)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         repeat(2) { Box(Modifier.size(7.dp).background(accent)) }
                     }
-                    HudText(c.mm, size = 76.sp, display = true, spacing = 0.em, style = outline)
+                    HudText(c.mm, size = 66.sp, display = true, spacing = 0.em, style = outline)
                 }
                 Hatch(Modifier.fillMaxWidth(), color = LocalTokens.current.line(.5f))
             }

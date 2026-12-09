@@ -81,13 +81,29 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
         Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HudText(num, size = 11.sp, color = LocalAccent.current)
-            HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
-        }
-        HudText(desc, size = 10.sp, color = t.dim, maxLines = 3)
+        SectionTitle(num, title, desc)
         content()
     }
+}
+
+@Composable
+private fun SectionTitle(num: String, title: String, desc: String) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        HudText(num, size = 11.sp, color = LocalAccent.current)
+        HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
+    }
+    HudText(desc, size = 10.sp, color = LocalTokens.current.dim, maxLines = 3)
+}
+
+/** Header-only section start, for sections whose rows are lazy list items. */
+@Composable
+fun SectionHeader(num: String, title: String, desc: String) =
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { SectionTitle(num, title, desc) }
+
+@Composable
+fun SectionEnd() {
+    Spacer(Modifier.height(24.dp))
+    Box(Modifier.fillMaxWidth().height(1.dp).background(LocalTokens.current.line(.12f)))
 }
 
 /** Two option groups side by side. */

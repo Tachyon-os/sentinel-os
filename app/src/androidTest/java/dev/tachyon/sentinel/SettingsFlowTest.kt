@@ -6,12 +6,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,7 +52,8 @@ class SettingsFlowTest {
 
     @Test fun customHexAppliesAndRejectsInvalid() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        rule.onNodeWithTag("hexField").performScrollTo().performTextClearance()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
+        rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("7B5CFF")
         rule.onNodeWithText("APPLY").performClick()
         rule.runOnIdle { assertEquals(0xFF7B5CFF, current.accent) }
@@ -62,7 +66,8 @@ class SettingsFlowTest {
 
     @Test fun lowContrastAccentShowsWarning() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        rule.onNodeWithTag("hexField").performScrollTo().performTextClearance()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
+        rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("101010")
         rule.onNodeWithText("APPLY").performClick()
         rule.onNodeWithText("LOW CONTRAST ON THIS THEME // HARD TO READ").assertExists()
@@ -78,7 +83,8 @@ class SettingsFlowTest {
 
     @Test fun resetAllRestoresDefaults() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
-        rule.onNodeWithText("RESET ALL TO DEFAULTS").performScrollTo().performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("RESET ALL TO DEFAULTS"))
+        rule.onNodeWithText("RESET ALL TO DEFAULTS").performClick()
         rule.runOnIdle { assertEquals(Face.TAPE, current.face) }
         rule.onNodeWithText("TAP AGAIN TO RESET EVERYTHING").performClick()
         rule.runOnIdle { assertEquals(Settings(), current) }

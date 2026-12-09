@@ -19,6 +19,10 @@ val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace 
 val LocalMotion = staticCompositionLocalOf { true }
 val LocalLight = staticCompositionLocalOf { false }
 
+/** Tap feedback switches: vibration tick and the system click sound. */
+data class Feedback(val haptics: Boolean, val sound: Boolean)
+val LocalFeedback = staticCompositionLocalOf { Feedback(true, true) }
+
 private fun loads(f: File) = f.exists() && runCatching { Typeface.Builder(f).build() }.getOrNull() != null
 
 @Composable
@@ -33,6 +37,7 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalTextFont provides text,
         LocalMotion provides s.motion,
         LocalLight provides light,
+        LocalFeedback provides Feedback(s.haptics, s.sound),
         content = content,
     )
 }

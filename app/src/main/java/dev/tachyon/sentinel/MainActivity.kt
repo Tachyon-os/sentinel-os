@@ -1,6 +1,8 @@
 package dev.tachyon.sentinel
 
+import android.app.role.RoleManager
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -15,7 +17,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
-        setContent { HudApp(vm) }
+        setContent { HudApp(vm, ::isHome, ::requestHome) }
+        val prefs = getPreferences(MODE_PRIVATE)
+        if (!isHome() && !prefs.getBoolean("askedHome", false)) {
+            prefs.edit().putBoolean("askedHome", true).apply()
+            requestHome()
+        }
+    }
+
+    private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    private val roles get() = getSystemService(RoleManager::class.java)
+
+    private fun isHome() = roles.isRoleHeld(RoleManager.ROLE_HOME)
+
+    /** System "default home app" prompt; falls back to the home settings screen if the prompt is unavailable. */
+    private fun requestHome() {
+        if (roles.isRoleAvailable(RoleManager.ROLE_HOME) && !isHome()) askHome.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
+        else startActivity(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
     }
 
     override fun onStart() {

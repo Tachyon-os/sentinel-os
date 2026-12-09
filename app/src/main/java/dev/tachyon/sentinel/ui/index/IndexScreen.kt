@@ -58,7 +58,7 @@ fun IndexScreen(
 ) {
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
-    val list = visibleApps(apps, s, query, unlocked = true, uses)
+    val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
 

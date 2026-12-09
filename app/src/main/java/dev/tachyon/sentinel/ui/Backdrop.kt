@@ -14,6 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -37,7 +39,7 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
     }
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawRect(t.bg) }
-        val blurred = Modifier.fillMaxSize().blur(s.wpBlur.dp)
+        val blurred = if (s.wpBlur > 0) Modifier.fillMaxSize().blur(s.wpBlur.dp) else Modifier.fillMaxSize()
         when {
             bitmap != null -> Image(bitmap!!, null, blurred, contentScale = ContentScale.Crop)
             s.wallpaper != Wallpaper.NONE && s.wallpaper != Wallpaper.CUSTOM -> Canvas(blurred) { pattern(s.wallpaper, t) }
@@ -78,7 +80,10 @@ private fun DrawScope.pattern(w: Wallpaper, t: Tokens) {
 private fun DrawScope.grid(b: Backdrop, t: Tokens) {
     val step = 20.dp.toPx()
     when (b) {
-        Backdrop.DOTS -> { var y = step / 2; while (y < size.height) { var x = step / 2; while (x < size.width) { drawCircle(t.line(.11f), 1.dp.toPx() / 2, Offset(x, y)); x += step }; y += step } }
+        Backdrop.DOTS -> {
+            val dots = buildList { var y = step / 2; while (y < size.height) { var x = step / 2; while (x < size.width) { add(Offset(x, y)); x += step }; y += step } }
+            drawPoints(dots, PointMode.Points, t.line(.11f), 1.dp.toPx(), StrokeCap.Round)
+        }
         Backdrop.LINES -> {
             var x = 0f; while (x < size.width) { drawLine(t.line(.05f), Offset(x, 0f), Offset(x, size.height), 1f); x += step }
             var y = 0f; while (y < size.height) { drawLine(t.line(.05f), Offset(0f, y), Offset(size.width, y), 1f); y += step }

@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import dev.tachyon.sentinel.ui.rememberFeedback
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,11 +47,15 @@ import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 @Composable
-fun HomeScreen(ui: UiState, clock: ClockState, vm: HudViewModel) {
+fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val s = ui.settings; val t = LocalTokens.current; val ctx = LocalContext.current
-    val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, clock.mm) {
-        value = s.slots.associateWith { readout(it, ctx) }
+    val minute by remember { derivedStateOf { clock.value.mm } }
+    val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, minute) {
+        value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
     }
+    val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
+    val buzz = rememberFeedback()
+    fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().pointerInput(s.swipeUp, s.swipeDown) {
@@ -56,20 +65,20 @@ fun HomeScreen(ui: UiState, clock: ClockState, vm: HudViewModel) {
                     onVerticalDrag = { _, dy -> dragged.value += dy },
                     onDragEnd = {
                         val dy = dragged.value
-                        if (dy < -threshold) vm.act(actionFor(Gesture.SWIPE_UP, s)) else if (dy > threshold) vm.act(actionFor(Gesture.SWIPE_DOWN, s))
+                        if (dy < -threshold) act(Gesture.SWIPE_UP) else if (dy > threshold) act(Gesture.SWIPE_DOWN)
                     },
                 )
             }) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
             detectTapGestures(
-                onDoubleTap = { vm.act(actionFor(Gesture.DOUBLE_TAP, s)) },
-                onLongPress = { vm.act(actionFor(Gesture.HOLD, s)) },
+                onDoubleTap = { act(Gesture.DOUBLE_TAP) },
+                onLongPress = { act(Gesture.HOLD) },
             )
         })
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
-            Header(s.unitId, clock.ss, s.showHeader) { vm.open(View.SETTINGS) }
+            Header(s.unitId, { clock.value.ss }, s.showHeader) { vm.open(View.SETTINGS) }
             Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
-            ClockFace(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+            LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             if (s.showSlots) Readouts(s.slots, values, Modifier.padding(top = 26.dp))
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
@@ -80,7 +89,12 @@ fun HomeScreen(ui: UiState, clock: ClockState, vm: HudViewModel) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Dock(dockApps(ui.apps, s), s, vm.repo::icon, vm::launch, vm::openMenu)
+            Dock(dock, s, vm.repo::icon, vm::launch, vm::openMenu)
         }
     }
 }
+
+/** Reads the clock state itself, so only the face redraws when the time changes. */
+@Composable
+private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, modifier: Modifier) =
+    ClockFace(clock.value, s, onClick, modifier)

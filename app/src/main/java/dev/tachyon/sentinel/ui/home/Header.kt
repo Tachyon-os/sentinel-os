@@ -23,7 +23,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 /** Top row: unit id and live seconds (hideable), settings button (always there). */
 @Composable
-fun Header(unitId: String, seconds: String, visible: Boolean, onSettings: () -> Unit) {
+fun Header(unitId: String, seconds: () -> String, visible: Boolean, onSettings: () -> Unit) {
     val t = LocalTokens.current
     val shown = Modifier.alpha(if (visible) 1f else 0f)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
@@ -33,7 +33,7 @@ fun Header(unitId: String, seconds: String, visible: Boolean, onSettings: () -> 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(shown, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                HudText("T+$seconds", color = t.dim)
+                HudText("T+${seconds()}", color = t.dim)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent.current))
                     HudText("LIVE", color = t.dim)

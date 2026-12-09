@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+      - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         if: success()
         with: { name: sentinel-debug, path: app/build/outputs/apk/debug/app-debug.apk }
@@ -23,10 +23,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk sentinel-os.apk
+          cp app/build/outputs/apk/release/app-release.apk sentinel-os.apk
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest sentinel-os.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Sentinel OS — latest build" --notes "Debug build of $GITHUB_REF_NAME at ${GITHUB_SHA::7}."
+            --title "Sentinel OS — latest build" --notes "Release build of $GITHUB_REF_NAME at ${GITHUB_SHA::7}."
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: test-reports, path: app/build/reports/tests }

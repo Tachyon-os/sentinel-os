@@ -1,6 +1,12 @@
 package dev.tachyon.sentinel.ui
 
 import android.Manifest
+import android.app.Activity
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,12 +45,24 @@ import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
 @Composable
-fun HudApp(vm: HudViewModel) {
+fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val s = ui.settings
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader)
-    val now by remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
-    val clock = remember(now, s) { clockState(now, s) }
+    val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
+    // only the views that show the time read these, so the rest of the screen does not redraw every second
+    val clock = remember(s) { derivedStateOf { clockState(now.value, s) } }
+    val hour by remember { derivedStateOf { now.value.hour } }
+
+    val view = LocalView.current
+    LaunchedEffect(s.hideStatusBar, s.hideNavBar) {
+        val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).run {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (s.hideStatusBar) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
+            if (s.hideNavBar) hide(WindowInsetsCompat.Type.navigationBars()) else show(WindowInsetsCompat.Type.navigationBars())
+        }
+    }
 
     val version by vm.mediaVersion.collectAsStateWithLifecycle()
     val customFont = remember(version) { vm.media.font }
@@ -61,7 +79,7 @@ fun HudApp(vm: HudViewModel) {
     }
 
     BackHandler(ui.nav != Nav()) { vm.close() }
-    HudTheme(s, now.hour, customFont) {
+    HudTheme(s, hour, customFont) {
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version)
             when (ui.nav.view) {
@@ -72,7 +90,7 @@ fun HudApp(vm: HudViewModel) {
                     s, ui.apps, vm::update, vm::close,
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName },
+                    customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, isHome = isHome(), onSetHome = onSetHome,
                 )
             }
             ui.nav.quick?.let { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }

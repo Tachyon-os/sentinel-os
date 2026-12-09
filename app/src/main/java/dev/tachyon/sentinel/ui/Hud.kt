@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.runtime.getValue
+import android.view.HapticFeedbackConstants
+import android.view.SoundEffectConstants
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalView
+import dev.tachyon.sentinel.ui.theme.LocalFeedback
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -95,13 +99,27 @@ fun HudButton(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val t = LocalTokens.current
+    val buzz = rememberFeedback()
     Box(
         modifier.defaultMinSize(44.dp, 44.dp)
             .background(if (pressed) t.line(.08f) else Color.Transparent)
-            .combinedClickable(source, null, onClickLabel = label, role = Role.Button, onLongClick = onLongClick, onClick = onClick)
+            .combinedClickable(source, null, onClickLabel = label, role = Role.Button,
+                onLongClick = onLongClick?.let { hold -> { buzz(true); hold() } }, onClick = { buzz(false); onClick() })
             .semantics { if (label != null) contentDescription = label },
         Alignment.Center, content = content,
     )
+}
+
+/** Returns a function that gives tap (false) or hold (true) feedback, per the user's switches. */
+@Composable
+fun rememberFeedback(): (Boolean) -> Unit {
+    val view = LocalView.current; val f = LocalFeedback.current
+    return remember(view, f) {
+        { long ->
+            if (f.haptics) view.performHapticFeedback(if (long) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONTEXT_CLICK)
+            if (f.sound && !long) view.playSoundEffect(SoundEffectConstants.CLICK)
+        }
+    }
 }
 
 /** Blinking value for the LIVE square; steady when motion is off. */
