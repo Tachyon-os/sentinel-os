@@ -49,4 +49,10 @@ class SettingsTest {
         assertEquals(true, Settings().previews)
         assertEquals(emptyMap(), Settings().categories)
     }
+
+    @Test fun mediaDefaultsMatchThePrototype() {
+        assertEquals(MediaMode.BAR, Settings().media)
+        assertEquals(true, Settings().mediaAuto)
+        assertEquals(true, Settings().mediaExpand)
+    }
 }
