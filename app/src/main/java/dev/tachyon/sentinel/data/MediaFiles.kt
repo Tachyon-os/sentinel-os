@@ -25,10 +25,10 @@ class MediaFiles(root: File, private val validFont: (File) -> Boolean) {
         dir.listFiles { f -> f.name.startsWith("$kind.") }?.forEach { it.delete() }
         val file = File(dir, "$kind.${name.substringAfterLast('.', "bin").lowercase()}")
         input.use { file.outputStream().use(it::copyTo) }
-        File(dir, "$kind.name.txt").writeText(name)
+        File(dir, "name.$kind.txt").writeText(name)
         return file
     }
 
-    private fun find(kind: String) = dir.listFiles { f -> f.name.startsWith("$kind.") && !f.name.endsWith(".name.txt") }?.firstOrNull()
-    private fun name(kind: String) = File(dir, "$kind.name.txt").takeIf { it.exists() && find(kind) != null }?.readText()
+    private fun find(kind: String) = dir.listFiles { f -> f.name.startsWith("$kind.") }?.firstOrNull()
+    private fun name(kind: String) = File(dir, "name.$kind.txt").takeIf { it.exists() && find(kind) != null }?.readText()
 }
