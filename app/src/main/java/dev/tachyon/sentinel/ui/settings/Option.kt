@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -65,3 +68,29 @@ fun GroupLabel(text: String) {
 @Composable
 fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { GroupLabel(label); OptionGrid(options, columns) }
+
+fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) = options.map { (v, text) -> Opt(text, current == v) { set(v) } }
+
+fun onOff(current: Boolean, set: (Boolean) -> Unit) = choices(current, true to "ON", false to "OFF", set = set)
+
+/** Numbered settings section: "01 DISPLAY", a description, then its blocks 24 dp apart. */
+@Composable
+fun Section(num: String, title: String, desc: String, content: @Composable ColumnScope.() -> Unit) {
+    val t = LocalTokens.current
+    Column(
+        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HudText(num, size = 11.sp, color = LocalAccent.current)
+            HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
+        }
+        HudText(desc, size = 10.sp, color = t.dim, maxLines = 3)
+        content()
+    }
+}
+
+/** Two option groups side by side. */
+@Composable
+fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }

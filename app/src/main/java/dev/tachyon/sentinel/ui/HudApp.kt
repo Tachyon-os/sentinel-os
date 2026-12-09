@@ -23,7 +23,9 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.launch.LaunchFx
+import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.sheets.UnitMenu
+import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
@@ -45,8 +47,9 @@ fun HudApp(vm: HudViewModel) {
                 View.HOME -> HomeScreen(ui, clock, vm)
                 View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
                 View.INDEX -> IndexScreen(ui.apps, s, ui.uses, vm.repo::icon, vm::launch, vm::openMenu, vm::update, vm::close)
-                View.SETTINGS -> Placeholder("SYSTEM CONFIG // TASK 8") { vm.close() }
+                View.SETTINGS -> SystemConfig(s, ui.apps, vm::update, vm::close)
             }
+            ui.nav.quick?.let { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }?.let { app ->
                 UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close)
             }
@@ -58,7 +61,3 @@ fun HudApp(vm: HudViewModel) {
         }
     }
 }
-
-@Composable
-private fun Placeholder(title: String, onBack: () -> Unit) =
-    Box(Modifier.fillMaxSize(), Alignment.Center) { HudButton(onBack) { HudText(title) } }

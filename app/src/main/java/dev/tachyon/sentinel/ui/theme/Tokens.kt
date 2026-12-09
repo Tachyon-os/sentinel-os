@@ -31,3 +31,7 @@ fun contrast(a: Color, b: Color): Double {
     val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
     return (hi + 0.05) / (lo + 0.05)
 }
+
+/** "#7b5cff" / "7B5CFF" → 0xFF7B5CFF, anything else → null. */
+fun parseHex(text: String): Long? =
+    text.trim().removePrefix("#").takeIf { it.length == 6 && it.all { c -> c.isDigit() || c.uppercaseChar() in 'A'..'F' } }?.toLong(16)?.or(0xFF000000)
