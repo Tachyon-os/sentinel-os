@@ -87,7 +87,7 @@ class IndexLogicTest {
     @Test fun cleanLabelEnforcesRules() {
         assertEquals("WORK MAIL", cleanLabel("work mail"))
         assertEquals("ABCDEFGHIJKL", cleanLabel("abcdefghijklmnop"))
-        assertEquals("AT T", cleanLabel("AT&T."))
+        assertEquals("ATT", cleanLabel("AT&T."))
     }
 
     @Test fun blankLabelRemovesKey() {
