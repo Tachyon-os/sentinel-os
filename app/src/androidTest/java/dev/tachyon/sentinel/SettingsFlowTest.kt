@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -87,6 +88,7 @@ class SettingsFlowTest {
         rule.onNodeWithContentDescription("Remove CAMERA").assertExists()
         rule.onNodeWithContentDescription("Add CHROME").assertDoesNotExist()
         rule.onNodeWithTag("dockSearch").performTextInput("chr")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Add CHROME")) // the keyboard covers the lower half
         rule.onNodeWithContentDescription("Add CHROME").performClick()
         rule.runOnIdle { assertEquals(listOf("Camera", "Chrome").map { app(it).key }, current.favs) }
     }
