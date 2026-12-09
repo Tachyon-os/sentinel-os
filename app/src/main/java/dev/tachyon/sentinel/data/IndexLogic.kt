@@ -33,7 +33,7 @@ fun Settings.pruned(existing: Set<String>): Settings = copy(
 
 fun Settings.toggleFav(key: String): Settings = when {
     key in favs -> copy(favs = favs - key)
-    favs.size >= MAX_FAVS -> this
+    favs.count { it !in hidden } >= MAX_FAVS -> this
     else -> copy(favs = favs + key)
 }
 

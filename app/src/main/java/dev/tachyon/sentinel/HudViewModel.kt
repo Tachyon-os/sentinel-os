@@ -71,20 +71,28 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveWallpaper(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
         val app = getApplication<Application>()
-        app.contentResolver.openInputStream(uri)?.let { media.saveWallpaper(it, displayName(uri) ?: "image.jpg") } ?: return@launch
+        val saved = runCatching { app.contentResolver.openInputStream(uri)?.let { media.saveWallpaper(it, displayName(uri) ?: "image.jpg") } }.getOrNull()
+        if (saved == null) return@launch toast("COULD NOT READ THAT IMAGE // TRY ANOTHER")
         store.update { it.copy(wallpaper = Wallpaper.CUSTOM) }
         mediaVersion.update { it + 1 }
     }
 
     fun saveFont(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
-        val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: return@launch
-        if (media.saveFont(input, displayName(uri) ?: "font.ttf") == null) return@launch toast("COULD NOT READ THAT FILE // TRY ANOTHER")
+        val saved = runCatching {
+            getApplication<Application>().contentResolver.openInputStream(uri)?.let { media.saveFont(it, displayName(uri) ?: "font.ttf") }
+        }.getOrNull()
+        if (saved == null) return@launch toast("COULD NOT READ THAT FILE // TRY ANOTHER")
         store.update { it.copy(font = FontId.CUSTOM) }
         mediaVersion.update { it + 1 }
     }
 
-    private fun displayName(uri: Uri): String? = getApplication<Application>().contentResolver
-        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+    private fun displayName(uri: Uri): String? = runCatching { getApplication<Application>().contentResolver
+        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
+
+    /** Back from a launched app (or Recents) lands on home, not on a frozen launch screen. */
+    fun finishLaunch() = nav.update { if (it.view == View.LAUNCH) Nav() else it }
+
+    override fun onCleared() = repo.close()
 
     fun openInfo(key: String) = repo.openInfo(key)
     fun uninstall(key: String) = repo.uninstall(key)

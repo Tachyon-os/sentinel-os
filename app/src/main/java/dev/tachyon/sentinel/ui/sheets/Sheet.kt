@@ -3,6 +3,8 @@ package dev.tachyon.sentinel.ui.sheets
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,7 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { translationY = size.height * rise.value }
                 .background(t.panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                .pointerInput(Unit) { detectTapGestures { } } // taps inside the sheet must not reach the scrim
                 .navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
         )

@@ -48,16 +48,8 @@ fun HomeScreen(ui: UiState, clock: ClockState, vm: HudViewModel) {
         value = s.slots.associateWith { readout(it, ctx) }
     }
     val dragged = remember { mutableStateOf(0f) }
-    Box(Modifier.fillMaxSize()) {
-        // gesture layer under the content: empty space receives the gestures, buttons keep their own
-        Box(Modifier.fillMaxSize()
-            .pointerInput(s.doubleTap, s.hold) {
-                detectTapGestures(
-                    onDoubleTap = { vm.act(actionFor(Gesture.DOUBLE_TAP, s)) },
-                    onLongPress = { vm.act(actionFor(Gesture.HOLD, s)) },
-                )
-            }
-            .pointerInput(s.swipeUp, s.swipeDown) {
+    // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
+    Box(Modifier.fillMaxSize().pointerInput(s.swipeUp, s.swipeDown) {
                 val threshold = 70.dp.toPx()
                 detectVerticalDragGestures(
                     onDragStart = { dragged.value = 0f },
@@ -67,7 +59,13 @@ fun HomeScreen(ui: UiState, clock: ClockState, vm: HudViewModel) {
                         if (dy < -threshold) vm.act(actionFor(Gesture.SWIPE_UP, s)) else if (dy > threshold) vm.act(actionFor(Gesture.SWIPE_DOWN, s))
                     },
                 )
-            })
+            }) {
+        Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
+            detectTapGestures(
+                onDoubleTap = { vm.act(actionFor(Gesture.DOUBLE_TAP, s)) },
+                onLongPress = { vm.act(actionFor(Gesture.HOLD, s)) },
+            )
+        })
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
             Header(s.unitId, clock.ss, s.showHeader) { vm.open(View.SETTINGS) }
             Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)

@@ -127,7 +127,7 @@ private fun DockTab(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
         }
     }
     val candidates = apps.filter { it.key !in s.favs }.sortedBy { it.label(s) }
-    if (favs.size < MAX_FAVS && candidates.isNotEmpty()) {
+    if (favs.count { it.key !in s.hidden } < MAX_FAVS && candidates.isNotEmpty()) {
         var pick by remember { mutableIntStateOf(0) }
         val a = candidates[Math.floorMod(pick, candidates.size)]
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {

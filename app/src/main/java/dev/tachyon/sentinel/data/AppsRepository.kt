@@ -24,13 +24,14 @@ import kotlinx.coroutines.launch
 class AppsRepository(private val context: Context, private val settings: SettingsStore, private val scope: CoroutineScope) {
     private val launcher = context.getSystemService(LauncherApps::class.java)
     private val users = context.getSystemService(UserManager::class.java)
-    private val targets = mutableMapOf<String, Pair<ComponentName, UserHandle>>()
+    @Volatile private var targets = emptyMap<String, Pair<ComponentName, UserHandle>>()
+    private val io = Dispatchers.IO.limitedParallelism(1) // refreshes run one at a time, in order
     private val icons = LruCache<String, ImageBitmap>(300)
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
 
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(pkg: String, user: UserHandle) = refresh()
+        override fun onPackageRemoved(pkg: String, user: UserHandle) = refresh(prune = true)
         override fun onPackageAdded(pkg: String, user: UserHandle) = refresh()
         override fun onPackageChanged(pkg: String, user: UserHandle) = refresh()
         override fun onPackagesAvailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
@@ -42,23 +43,27 @@ class AppsRepository(private val context: Context, private val settings: Setting
         refresh()
     }
 
-    fun refresh() {
-        scope.launch(Dispatchers.IO) {
-            val found = launcher.profiles.flatMap { user ->
+    /** Re-reads the app list. Only a real uninstall prunes settings; apps that are briefly unavailable keep theirs. */
+    fun refresh(prune: Boolean = false) {
+        scope.launch(io) {
+            val found = mutableMapOf<String, Pair<ComponentName, UserHandle>>()
+            val list = launcher.profiles.flatMap { user ->
                 val id = users.getSerialNumberForUser(user).toInt()
                 launcher.getActivityList(null, user).filter { it.componentName.packageName != context.packageName }.map { info ->
                     val c = info.componentName
                     val key = "${c.packageName}/${c.className}#$id"
-                    targets[key] = c to user
+                    found[key] = c to user
                     AppEntry(key, c.packageName, info.label.toString(), id)
                 }
             }
+            targets = found
             icons.evictAll()
-            _apps.value = found
-            val keys = found.mapTo(HashSet()) { it.key }
-            settings.update { it.pruned(keys) }
+            _apps.value = list
+            if (prune) settings.update { it.pruned(found.keys) }
         }
     }
+
+    fun close() = launcher.unregisterCallback(callback)
 
     fun icon(key: String): ImageBitmap? = icons[key] ?: targets[key]?.let { (c, user) ->
         launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)?.toBitmap()?.asImageBitmap()?.also { icons.put(key, it) }
@@ -71,11 +76,14 @@ class AppsRepository(private val context: Context, private val settings: Setting
 
     fun openInfo(key: String) {
         val (c, user) = targets[key] ?: return
-        launcher.startAppDetailsActivity(c, user, null, null)
+        runCatching { launcher.startAppDetailsActivity(c, user, null, null) }
     }
 
     fun uninstall(key: String) {
-        val (c, _) = targets[key] ?: return
-        context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val (c, user) = targets[key] ?: return
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${c.packageName}"))
+                .putExtra(Intent.EXTRA_USER, user).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 }

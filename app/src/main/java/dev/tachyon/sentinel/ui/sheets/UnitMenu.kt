@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.MAX_FAVS
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.cleanLabel
 import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.withLabel
 import dev.tachyon.sentinel.data.toggleFav
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
@@ -37,14 +39,12 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-private fun cleanLabel(raw: String) = raw.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' || it == ' ' }.take(12)
-
 /** Hold menu for one app: label, favorite, hide, app info, uninstall. */
 @Composable
 fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     var renaming by remember { mutableStateOf(false) }
-    var draft by remember { mutableStateOf(app.label(s)) }
+    var draft by remember { mutableStateOf(cleanLabel(app.label(s))) }
     var note by remember { mutableStateOf<String?>(null) }
     val fav = app.key in s.favs; val hidden = app.key in s.hidden
 
@@ -67,7 +67,7 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
                         textStyle = TextStyle(color = t.fg, fontSize = 16.sp, fontFamily = LocalDisplayFont.current), cursorBrush = SolidColor(t.fg),
                         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters))
                 }
-                HudButton({ onUpdate { it.copy(labels = it.labels + (app.key to draft.trim())) }; renaming = false }, Modifier.height(58.dp).background(t.fg)) {
+                HudButton({ onUpdate { it.withLabel(app.key, draft) }; renaming = false }, Modifier.height(58.dp).background(t.fg)) {
                     HudText("SAVE", Modifier.padding(horizontal = 18.dp), color = t.bg, spacing = 0.25.em)
                 }
             }
@@ -76,7 +76,7 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
             @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =
                 HudButton(go, Modifier.weight(1f).height(44.dp).border(1.dp, edge)) { HudText(text, size = 10.sp, color = color) }
             action(if (fav) "− FAV" else "+ FAV") {
-                if (!fav && s.favs.size >= MAX_FAVS) note = "DOCK FULL // $MAX_FAVS FAVORITES MAX" else onUpdate { it.toggleFav(app.key) }
+                if (!fav && s.toggleFav(app.key) == s) note = "DOCK FULL // $MAX_FAVS FAVORITES MAX" else onUpdate { it.toggleFav(app.key) }
             }
             action(if (hidden) "UNHIDE" else "HIDE") { onUpdate { it.copy(hidden = if (hidden) it.hidden - app.key else it.hidden + app.key) }; onClose() }
             action("APP INFO", go = onInfo)

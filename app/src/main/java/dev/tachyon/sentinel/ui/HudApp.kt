@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -15,7 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.tachyon.sentinel.data.Readout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tachyon.sentinel.HudViewModel
 import dev.tachyon.sentinel.Nav
@@ -47,6 +51,14 @@ fun HudApp(vm: HudViewModel) {
     val wallpaper = remember(version) { vm.media.wallpaper }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::saveWallpaper) }
     val pickFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::saveFont) }
+
+    // the NEXT readout needs calendar access; ask once when it is on screen
+    val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val ctx = LocalContext.current
+    LaunchedEffect(Readout.NEXT in s.slots) {
+        if (Readout.NEXT in s.slots && ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED)
+            askCalendar.launch(Manifest.permission.READ_CALENDAR)
+    }
 
     BackHandler(ui.nav != Nav()) { vm.close() }
     HudTheme(s, now.hour, customFont) {

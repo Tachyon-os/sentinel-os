@@ -18,6 +18,11 @@ class MainActivity : ComponentActivity() {
         setContent { HudApp(vm) }
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.finishLaunch()
+    }
+
     // pressing Home while already home returns to the clean home screen
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)

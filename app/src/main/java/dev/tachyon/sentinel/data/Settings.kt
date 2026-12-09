@@ -67,7 +67,7 @@ data class Settings(
     val fx: Fx = Fx.FULL,
 )
 
-private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
 
 fun encodeSettings(s: Settings): String = json.encodeToString(s)
 

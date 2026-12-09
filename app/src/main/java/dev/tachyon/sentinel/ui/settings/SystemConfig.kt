@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.contrast
 import dev.tachyon.sentinel.ui.theme.fontFamily
 import dev.tachyon.sentinel.ui.theme.parseHex
+import kotlinx.coroutines.delay
 import java.io.File
 
 private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
@@ -141,8 +143,10 @@ fun SystemConfig(
             Section("13", "IDENTITY", "THE NAME IN THE TOP LEFT, AND A CLEAN SLATE") {
                 Field("UNIT ID · SHOWN TOP LEFT", s.unitId, "unitField") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                 val accent = LocalAccent.current
-                HudButton({ onUpdate { Settings() } }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, accent)) {
-                    HudText("RESET ALL TO DEFAULTS", size = 10.sp, color = accent, spacing = 0.25.em)
+                var armed by remember { mutableStateOf(false) }
+                LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
+                HudButton({ if (armed) onUpdate { Settings() } else armed = true }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, accent)) {
+                    HudText(if (armed) "TAP AGAIN TO RESET EVERYTHING" else "RESET ALL TO DEFAULTS", size = 10.sp, color = accent, spacing = 0.25.em)
                 }
             }
         }
@@ -194,9 +198,12 @@ private fun CustomAccent(s: Settings, onUpdate: Update) {
 @Composable
 private fun Field(label: String, value: String, tag: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     val t = LocalTokens.current
+    // typing edits local text right away; the saved value only replaces it when it changes from elsewhere (e.g. reset)
+    var text by remember { mutableStateOf(value) }
+    LaunchedEffect(value) { if (!value.equals(text, ignoreCase = true)) text = value }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Caption(label)
-        BasicTextField(value, onChange, Modifier.fillMaxWidth().height(32.dp).testTag(tag), singleLine = true,
+        BasicTextField(text, { text = it; onChange(it) }, Modifier.fillMaxWidth().height(32.dp).testTag(tag), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 15.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
             cursorBrush = SolidColor(t.fg), keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters),
             decorationBox = { f -> Box(Modifier.fillMaxSize(), Alignment.CenterStart) { f(); Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(t.line(.35f))) } })
