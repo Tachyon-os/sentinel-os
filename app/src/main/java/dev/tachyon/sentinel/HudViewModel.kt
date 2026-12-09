@@ -1,15 +1,22 @@
 package dev.tachyon.sentinel
 
 import android.app.Application
+import android.graphics.Typeface
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppsRepository
+import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Fx
+import dev.tachyon.sentinel.data.MediaFiles
+import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.UsageStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +38,9 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val usage = UsageStore(app)
     val repo = AppsRepository(app, store, viewModelScope)
     private val nav = MutableStateFlow(Nav())
+    val media = MediaFiles(app.filesDir) { f -> runCatching { Typeface.Builder(f).build() }.getOrNull() != null }
+    /** Bumped whenever the wallpaper or font file changes, so the UI reloads them. */
+    val mediaVersion = MutableStateFlow(0)
 
     val ui: StateFlow<UiState> = combine(store.settings, repo.apps, usage.uses, nav, ::UiState)
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
@@ -58,6 +68,23 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         val app = ui.value.apps.firstOrNull { it.key == key }
         nav.update { if (app != null && ui.value.settings.fx != Fx.OFF) Nav(view = View.LAUNCH, launching = app) else Nav() }
     }
+
+    fun saveWallpaper(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        app.contentResolver.openInputStream(uri)?.let { media.saveWallpaper(it, displayName(uri) ?: "image.jpg") } ?: return@launch
+        store.update { it.copy(wallpaper = Wallpaper.CUSTOM) }
+        mediaVersion.update { it + 1 }
+    }
+
+    fun saveFont(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val input = getApplication<Application>().contentResolver.openInputStream(uri) ?: return@launch
+        if (media.saveFont(input, displayName(uri) ?: "font.ttf") == null) return@launch toast("COULD NOT READ THAT FILE // TRY ANOTHER")
+        store.update { it.copy(font = FontId.CUSTOM) }
+        mediaVersion.update { it + 1 }
+    }
+
+    private fun displayName(uri: Uri): String? = getApplication<Application>().contentResolver
+        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
 
     fun openInfo(key: String) = repo.openInfo(key)
     fun uninstall(key: String) = repo.uninstall(key)

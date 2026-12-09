@@ -19,7 +19,7 @@ val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace 
 val LocalMotion = staticCompositionLocalOf { true }
 val LocalLight = staticCompositionLocalOf { false }
 
-private fun loads(f: File) = f.exists() && runCatching { Typeface.createFromFile(f) }.isSuccess
+private fun loads(f: File) = f.exists() && runCatching { Typeface.Builder(f).build() }.getOrNull() != null
 
 @Composable
 fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) {

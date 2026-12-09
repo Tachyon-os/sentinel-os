@@ -1,6 +1,9 @@
 package dev.tachyon.sentinel.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,15 +42,26 @@ fun HudApp(vm: HudViewModel) {
     val now by remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
     val clock = remember(now, s) { clockState(now, s) }
 
+    val version by vm.mediaVersion.collectAsStateWithLifecycle()
+    val customFont = remember(version) { vm.media.font }
+    val wallpaper = remember(version) { vm.media.wallpaper }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::saveWallpaper) }
+    val pickFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::saveFont) }
+
     BackHandler(ui.nav != Nav()) { vm.close() }
-    HudTheme(s, now.hour, customFont = null) {
+    HudTheme(s, now.hour, customFont) {
         Box(Modifier.fillMaxSize()) {
-            Backdrop(s)
+            Backdrop(s, wallpaper, version)
             when (ui.nav.view) {
                 View.HOME -> HomeScreen(ui, clock, vm)
                 View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
                 View.INDEX -> IndexScreen(ui.apps, s, ui.uses, vm.repo::icon, vm::launch, vm::openMenu, vm::update, vm::close)
-                View.SETTINGS -> SystemConfig(s, ui.apps, vm::update, vm::close)
+                View.SETTINGS -> SystemConfig(
+                    s, ui.apps, vm::update, vm::close,
+                    onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
+                    onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName },
+                )
             }
             ui.nav.quick?.let { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }?.let { app ->
