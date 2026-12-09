@@ -155,7 +155,7 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
         val presets = AccentPresets.map { (name, c) -> Opt(name, s.accent == c, Color(c)) { onUpdate { it.copy(accent = c) } } }
-        val custom = if (AccentPresets.none { it.second == s.accent }) listOf(Opt("CUSTOM", true, Color(s.accent))) {} else emptyList()
+        val custom = if (AccentPresets.none { it.second == s.accent }) listOf(Opt("CUSTOM", true, Color(s.accent)) {}) else emptyList()
         OptionGroup("ACCENT", presets + custom, 3)
         CustomAccent(s, onUpdate)
         val withCustom = { list: List<Pair<FontId, String>> -> if (customFont != null) list + (FontId.CUSTOM to "CUSTOM") else list }
