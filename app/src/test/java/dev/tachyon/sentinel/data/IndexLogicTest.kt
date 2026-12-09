@@ -78,4 +78,21 @@ class IndexLogicTest {
         assertEquals(l, l.move("c", 1))
         assertEquals(l, l.move("zz", 1))
     }
+
+    @Test fun hiddenFavoritesDontCountTowardCap() {
+        val five = Settings(favs = (1..5).map { "k$it" }, hidden = listOf("k3"))
+        assertEquals((1..6).map { "k$it" }, five.toggleFav("k6").favs)
+    }
+
+    @Test fun cleanLabelEnforcesRules() {
+        assertEquals("WORK MAIL", cleanLabel("work mail"))
+        assertEquals("ABCDEFGHIJKL", cleanLabel("abcdefghijklmnop"))
+        assertEquals("AT T", cleanLabel("AT&T."))
+    }
+
+    @Test fun blankLabelRemovesKey() {
+        val s = Settings(labels = mapOf("a" to "OLD"))
+        assertEquals(mapOf("a" to "NEW"), s.withLabel("a", " new ").labels)
+        assertEquals(emptyMap(), s.withLabel("a", "   ").labels)
+    }
 }

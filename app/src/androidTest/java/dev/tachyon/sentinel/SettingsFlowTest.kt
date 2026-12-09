@@ -79,7 +79,16 @@ class SettingsFlowTest {
     @Test fun resetAllRestoresDefaults() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithText("RESET ALL TO DEFAULTS").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(Face.TAPE, current.face) }
+        rule.onNodeWithText("TAP AGAIN TO RESET EVERYTHING").performClick()
         rule.runOnIdle { assertEquals(Settings(), current) }
+    }
+
+    @Test fun sheetIgnoresTapsInside() {
+        var closed = false
+        host(Settings()) { s, update -> QuickConfig(QuickTab.SLOTS, s, apps, {}, update, {}, { closed = true }) }
+        rule.onNodeWithText("READOUTS UNDER THE CLOCK").performClick()
+        rule.runOnIdle { assertEquals(false, closed) }
     }
 
     @Test fun settingsSurviveRecreate() = runBlocking {

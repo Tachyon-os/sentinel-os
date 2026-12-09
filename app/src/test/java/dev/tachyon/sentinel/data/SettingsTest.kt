@@ -28,4 +28,11 @@ class SettingsTest {
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
 
     @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
+
+    @Test fun unknownEnumValueOnlyResetsThatField() {
+        val s = decodeSettings("""{"face":"HOLO","unitId":"X-9","hidden":["a/b#0"]}""")
+        assertEquals(Face.ORBIT, s.face)
+        assertEquals("X-9", s.unitId)
+        assertEquals(listOf("a/b#0"), s.hidden)
+    }
 }
