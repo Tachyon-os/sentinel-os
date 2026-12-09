@@ -1,0 +1,81 @@
+package dev.tachyon.sentinel.data
+
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
+import android.os.UserManager
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class AppsRepository(private val context: Context, private val settings: SettingsStore, private val scope: CoroutineScope) {
+    private val launcher = context.getSystemService(LauncherApps::class.java)
+    private val users = context.getSystemService(UserManager::class.java)
+    private val targets = mutableMapOf<String, Pair<ComponentName, UserHandle>>()
+    private val icons = LruCache<String, ImageBitmap>(300)
+    private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
+    val apps: StateFlow<List<AppEntry>> = _apps
+
+    private val callback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(pkg: String, user: UserHandle) = refresh()
+        override fun onPackageAdded(pkg: String, user: UserHandle) = refresh()
+        override fun onPackageChanged(pkg: String, user: UserHandle) = refresh()
+        override fun onPackagesAvailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
+        override fun onPackagesUnavailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
+    }
+
+    init {
+        launcher.registerCallback(callback, Handler(Looper.getMainLooper()))
+        refresh()
+    }
+
+    fun refresh() {
+        scope.launch(Dispatchers.IO) {
+            val found = launcher.profiles.flatMap { user ->
+                val id = users.getSerialNumberForUser(user).toInt()
+                launcher.getActivityList(null, user).filter { it.componentName.packageName != context.packageName }.map { info ->
+                    val c = info.componentName
+                    val key = "${c.packageName}/${c.className}#$id"
+                    targets[key] = c to user
+                    AppEntry(key, c.packageName, info.label.toString(), id)
+                }
+            }
+            icons.evictAll()
+            _apps.value = found
+            val keys = found.mapTo(HashSet()) { it.key }
+            settings.update { it.pruned(keys) }
+        }
+    }
+
+    fun icon(key: String): ImageBitmap? = icons[key] ?: targets[key]?.let { (c, user) ->
+        launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)?.toBitmap()?.asImageBitmap()?.also { icons.put(key, it) }
+    }
+
+    fun launch(key: String, bounds: Rect? = null) {
+        val (c, user) = targets[key] ?: return
+        try { launcher.startMainActivity(c, user, bounds, null) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
+    }
+
+    fun openInfo(key: String) {
+        val (c, user) = targets[key] ?: return
+        launcher.startAppDetailsActivity(c, user, null, null)
+    }
+
+    fun uninstall(key: String) {
+        val (c, _) = targets[key] ?: return
+        context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
