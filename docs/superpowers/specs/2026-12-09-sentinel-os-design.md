@@ -1,11 +1,11 @@
-# Sortie Launcher — design
+# Sentinel OS — design
 
 Date: 2026-12-09
 Visual source of truth: the interactive mockup "HUD Launcher Concept" (claude.ai artifact `BwCrCqXRUPwLdATBavLLqG`). Every screen, label and option below exists there; when this doc and the mockup disagree on looks, the mockup wins.
 
 ## 1. Intent
 
-Sortie is an Android home screen with a monochrome sci-fi HUD look: thin white lines on near-black, technical microtext, orbital rings, crosshairs, one red accent reserved for alerts. Reference mood: motion-graphics HUDs ("CAUTION" kinetic type, "RESEARCH" panels, the "Pulsar" orbital diagram).
+Sentinel OS is an Android home screen (a launcher) with a monochrome sci-fi HUD look: thin white lines on near-black, technical microtext, orbital rings, crosshairs, one red accent reserved for alerts. Reference mood: motion-graphics HUDs ("CAUTION" kinetic type, "RESEARCH" panels, the "Pulsar" orbital diagram).
 
 It is Ace's own launcher, built to be installed and used on his phone, and deeply customizable without losing the look.
 
@@ -29,7 +29,9 @@ It is Ace's own launcher, built to be installed and used on his phone, and deepl
 
 ## 2. Constraints
 
-- Kotlin, Jetpack Compose, single Activity. My call: `minSdk 28` (Android 9, needed for the accessibility lock action), `targetSdk 36`.
+- Kotlin, Jetpack Compose, single Activity. `minSdk 31` (Android 12), `targetSdk`/`compileSdk` = Android 17's SDK. Primary device: Samsung on Android 17 / One UI 9.
+- Edge-to-edge and predictive back are mandatory on current Android: draw behind system bars with insets, and Back on home must not finish the activity.
+- Samsung specifics to verify on device: gesture navigation with a third-party default home, and battery optimization killing the notification listener (prompt to exclude Sentinel from "sleeping apps").
 - Portrait, edge-to-edge; system bars can be shown or hidden by a setting.
 - No network except weather. No analytics.
 - Fonts bundled (all OFL): Michroma, Orbitron, Chakra Petch, Rajdhani, Inter, JetBrains Mono, Share Tech Mono.
@@ -157,12 +159,12 @@ Each phase ends with: unit tests green, the mockup flows checked by hand on Ace'
 
 ## 9. Calls I made (check these)
 
-- `minSdk 28`, `targetSdk 36`, portrait only.
+- `minSdk 31` (Android 12) so we skip pre-12 workarounds; target the newest SDK since the main phone runs Android 17. Portrait only.
 - No DI framework, no navigation library, one ViewModel.
 - Settings as one JSON blob in DataStore (simple, easy to export later).
 - Weather from Open-Meteo (free, no key).
 - "VIDEO IN PIP" interpreted as above (artwork in the launcher; real PiP stays in the video app).
-- App name "Sortie Launcher" (label "Sortie"), package `dev.tachyon.sortie`, repo `Tachyon-os/sortie-launcher`.
+- App name "Sentinel OS" (launcher label "Sentinel"), package `dev.tachyon.sentinel`, repo `Tachyon-os/sentinel-os`.
 
 ## 10. Left to the builder
 
