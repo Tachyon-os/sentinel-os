@@ -82,6 +82,15 @@ class IndexFlowTest {
         rule.onNodeWithText("NO FAVORITES // HOLD AN APP TO ADD").assertDoesNotExist()
     }
 
+    @Test fun sortTabOpensAndClosesOnPick() {
+        host(Settings())
+        rule.onNodeWithText("CUSTOM").assertDoesNotExist()
+        rule.onNodeWithTag("sortTab").performClick()
+        rule.onNodeWithText("Z–A").performClick()
+        rule.onNodeWithText("CUSTOM").assertDoesNotExist()
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("MAPS")
+    }
+
     @Test fun customSortArrowsReorder() {
         host(Settings(sort = Sort.CUSTOM))
         rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALCULATOR")

@@ -45,6 +45,21 @@ class SettingsFlowTest {
         HudTheme(s, 12, null) { screen(s) { change -> s = change(s) } }
     }
 
+    /** Sections start closed; this scrolls to one and opens it. */
+    private fun open(title: String) {
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
+        rule.onNodeWithTag("section_$title").performClick()
+    }
+
+    @Test fun sectionsStartClosedAndOpenOnTap() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNodeWithTag("hexField").assertDoesNotExist()
+        open("DISPLAY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
+        rule.onNodeWithTag("section_DISPLAY").performClick()
+        rule.onNodeWithTag("hexField").assertDoesNotExist()
+    }
+
     @Test fun quickConfigSwitchesFaceLive() {
         host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
         rule.onNodeWithText("RADAR").performClick()
@@ -53,6 +68,7 @@ class SettingsFlowTest {
 
     @Test fun customHexAppliesAndRejectsInvalid() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DISPLAY")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("7B5CFF")
@@ -67,6 +83,7 @@ class SettingsFlowTest {
 
     @Test fun lowContrastAccentShowsWarning() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DISPLAY")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("101010")
@@ -84,6 +101,7 @@ class SettingsFlowTest {
 
     @Test fun settingsDockListsFavoritesAndSearchesToAdd() {
         host(Settings(favs = listOf(app("Camera").key))) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DOCK")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("dockSearch"))
         rule.onNodeWithContentDescription("Remove CAMERA").assertExists()
         rule.onNodeWithContentDescription("Add CHROME").assertDoesNotExist()
@@ -95,6 +113,7 @@ class SettingsFlowTest {
 
     @Test fun resetAllRestoresDefaults() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("IDENTITY")
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("RESET ALL TO DEFAULTS"))
         rule.onNodeWithText("RESET ALL TO DEFAULTS").performClick()
         rule.runOnIdle { assertEquals(Face.TAPE, current.face) }
