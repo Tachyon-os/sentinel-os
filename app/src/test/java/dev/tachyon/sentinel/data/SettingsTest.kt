@@ -43,4 +43,10 @@ class SettingsTest {
         assertEquals(false, s.hideStatusBar)
         assertEquals(false, s.hideNavBar)
     }
+
+    @Test fun signalDefaults() {
+        assertEquals(true, Settings().badges)
+        assertEquals(true, Settings().previews)
+        assertEquals(emptyMap(), Settings().categories)
+    }
 }

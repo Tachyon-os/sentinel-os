@@ -112,4 +112,12 @@ class IndexLogicTest {
         assertEquals(listOf("Deezer", "Spotify"), names(visibleApps(list, Settings(catFilter = AppCategory.AUDIO), "", true, emptyMap())))
         assertEquals(listOf("Deezer", "Spotify", "YouTube", "Calculator"), names(visibleApps(list, Settings(sort = Sort.TYPE), "", true, emptyMap())))
     }
+
+    @Test fun manualTypeOverridesAutomatic() {
+        val bank = AppEntry("b/.M#0", "com.bank", "Bradesco", 0, AppCategory.OTHER)
+        val s = Settings(categories = mapOf(bank.key to AppCategory.WORK), catFilter = AppCategory.WORK)
+        assertEquals(AppCategory.WORK, bank.type(s))
+        assertEquals(listOf("Bradesco"), names(visibleApps(listOf(bank, calc), s, "", true, emptyMap())))
+        assertEquals(AppCategory.OTHER, bank.type(Settings()))
+    }
 }
