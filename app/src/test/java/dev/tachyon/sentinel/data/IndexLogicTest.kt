@@ -1,0 +1,81 @@
+package dev.tachyon.sentinel.data
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+class IndexLogicTest {
+    private fun app(name: String, user: Int = 0) = AppEntry("pkg.${name.lowercase()}/.Main#$user", "pkg.${name.lowercase()}", name, user)
+    private val calc = app("Calculator"); private val gmail = app("Gmail"); private val maps = app("Maps"); private val phone = app("Phone")
+    private val all = listOf(phone, maps, calc, gmail)
+    private fun names(list: List<AppEntry>) = list.map { it.name }
+
+    @Test fun sortsAzZaUsageCustom() {
+        assertEquals(listOf("Calculator", "Gmail", "Maps", "Phone"), names(visibleApps(all, Settings(), "", true, emptyMap())))
+        assertEquals(listOf("Phone", "Maps", "Gmail", "Calculator"), names(visibleApps(all, Settings(sort = Sort.ZA), "", true, emptyMap())))
+        val uses = mapOf(maps.key to 5, phone.key to 2)
+        assertEquals(listOf("Maps", "Phone", "Calculator", "Gmail"), names(visibleApps(all, Settings(sort = Sort.USAGE), "", true, uses)))
+        val custom = Settings(sort = Sort.CUSTOM, order = listOf(phone.key, gmail.key))
+        assertEquals(listOf("Phone", "Gmail", "Calculator", "Maps"), names(visibleApps(all, custom, "", true, emptyMap())))
+    }
+
+    @Test fun queryMatchesLabelAndName() {
+        val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
+        assertEquals(listOf("Gmail"), names(visibleApps(all, s, "mail", true, emptyMap())))
+        assertEquals(listOf("Gmail"), names(visibleApps(all, s, "GMAIL", true, emptyMap())))
+        assertEquals("WORK MAIL", gmail.label(s))
+        assertEquals("MAPS", maps.label(s))
+    }
+
+    @Test fun hiddenExcludedUnlessUnlockedAndAllowed() {
+        val s = Settings(hidden = listOf(maps.key))
+        assertEquals(emptyList(), names(visibleApps(all, s, "maps", false, emptyMap())))
+        assertEquals(true, "Maps" in names(visibleApps(all, s.copy(listHidden = true), "", true, emptyMap())))
+        assertEquals(listOf("Maps"), names(visibleApps(all, s, "maps", true, emptyMap())))
+        assertEquals(emptyList(), names(visibleApps(all, s.copy(hiddenSearch = false), "maps", true, emptyMap())))
+        assertEquals(false, "Maps" in names(visibleApps(all, s, "", true, emptyMap())))
+    }
+
+    @Test fun favFilterKeepsFavoritesOnly() {
+        val s = Settings(favs = listOf(phone.key, calc.key), favFilter = true)
+        assertEquals(listOf("Calculator", "Phone"), names(visibleApps(all, s, "", true, emptyMap())))
+    }
+
+    @Test fun dockSkipsHiddenAndMissingAndCapsAtFive() {
+        val many = (1..7).map { app("App$it") }
+        val s = Settings(favs = listOf("gone/.X#0", many[0].key) + many.drop(1).map { it.key }, hidden = listOf(many[1].key))
+        assertEquals(listOf("App1", "App3", "App4", "App5", "App6"), names(dockApps(many, s)))
+    }
+
+    @Test fun prunesMissingApps() {
+        val s = Settings(favs = listOf(maps.key, "gone/.X#0"), hidden = listOf("gone/.X#0"), order = listOf("gone/.X#0", phone.key),
+            labels = mapOf("gone/.X#0" to "OLD", phone.key to "CALL"))
+        val p = s.pruned(all.map { it.key }.toSet())
+        assertEquals(listOf(maps.key), p.favs)
+        assertEquals(emptyList(), p.hidden)
+        assertEquals(listOf(phone.key), p.order)
+        assertEquals(mapOf(phone.key to "CALL"), p.labels)
+    }
+
+    @Test fun workProfileAppsAreDistinct() {
+        val personal = app("Gmail", 0); val work = app("Gmail", 10)
+        assertNotEquals(personal.key, work.key)
+        assertEquals(2, visibleApps(listOf(personal, work), Settings(), "", true, emptyMap()).size)
+    }
+
+    @Test fun toggleFavCapsAtFive() {
+        val five = Settings(favs = (1..5).map { "k$it" })
+        assertEquals(five, five.toggleFav("k6"))
+        assertEquals((2..5).map { "k$it" }, five.toggleFav("k1").favs)
+        assertEquals(listOf("a"), Settings().toggleFav("a").favs)
+    }
+
+    @Test fun moveSwapsNeighboursAndClampsAtEdges() {
+        val l = listOf("a", "b", "c")
+        assertEquals(listOf("b", "a", "c"), l.move("b", -1))
+        assertEquals(listOf("a", "c", "b"), l.move("b", 1))
+        assertEquals(l, l.move("a", -1))
+        assertEquals(l, l.move("c", 1))
+        assertEquals(l, l.move("zz", 1))
+    }
+}
