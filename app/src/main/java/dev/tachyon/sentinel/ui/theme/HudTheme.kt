@@ -1,0 +1,38 @@
+package dev.tachyon.sentinel.ui.theme
+
+import android.graphics.Typeface
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import dev.tachyon.sentinel.data.FontId
+import dev.tachyon.sentinel.data.Settings
+import java.io.File
+
+val LocalTokens = staticCompositionLocalOf { DarkTokens }
+val LocalAccent = staticCompositionLocalOf { Color(0xFFE5322D) }
+val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
+val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
+val LocalMotion = staticCompositionLocalOf { true }
+val LocalLight = staticCompositionLocalOf { false }
+
+private fun loads(f: File) = f.exists() && runCatching { Typeface.createFromFile(f) }.isSuccess
+
+@Composable
+fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) {
+    val light = isLight(s, hour, isSystemInDarkTheme())
+    val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
+    val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
+    CompositionLocalProvider(
+        LocalTokens provides if (light) LightTokens else DarkTokens,
+        LocalAccent provides effectiveAccent(s, light),
+        LocalDisplayFont provides display,
+        LocalTextFont provides text,
+        LocalMotion provides s.motion,
+        LocalLight provides light,
+        content = content,
+    )
+}
