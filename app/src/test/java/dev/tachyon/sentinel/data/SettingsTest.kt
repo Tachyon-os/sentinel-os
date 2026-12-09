@@ -35,4 +35,12 @@ class SettingsTest {
         assertEquals("X-9", s.unitId)
         assertEquals(listOf("a/b#0"), s.hidden)
     }
+
+    @Test fun feedbackAndBarsDefaults() {
+        val s = Settings()
+        assertEquals(true, s.haptics)
+        assertEquals(true, s.sound)
+        assertEquals(false, s.hideStatusBar)
+        assertEquals(false, s.hideNavBar)
+    }
 }

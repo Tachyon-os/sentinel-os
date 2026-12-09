@@ -77,6 +77,11 @@ class IndexFlowTest {
         rule.onAllNodesWithText("MAPS").assertCountEquals(0)
     }
 
+    @Test fun emptyDockShowsNothing() {
+        host(Settings())
+        rule.onNodeWithText("NO FAVORITES // HOLD AN APP TO ADD").assertDoesNotExist()
+    }
+
     @Test fun customSortArrowsReorder() {
         host(Settings(sort = Sort.CUSTOM))
         rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALCULATOR")
