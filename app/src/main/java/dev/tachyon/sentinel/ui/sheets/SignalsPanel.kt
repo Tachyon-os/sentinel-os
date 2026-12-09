@@ -64,7 +64,8 @@ fun SignalsPanel(
     onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val drop = remember { Animatable(if (LocalMotion.current) 1f else 0f) }
+    val motion = LocalMotion.current
+    val drop = remember { Animatable(if (motion) 1f else 0f) }
     LaunchedEffect(Unit) { drop.animateTo(0f, tween(400, easing = CubicBezierEasing(.2f, .8f, .2f, 1f))) }
     val appFor = remember(apps) { apps.associateBy { it.pkg to it.userId } }
     Box(Modifier.fillMaxSize()) {
