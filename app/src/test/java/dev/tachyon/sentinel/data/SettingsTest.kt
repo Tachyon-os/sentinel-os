@@ -1,0 +1,31 @@
+package dev.tachyon.sentinel.data
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SettingsTest {
+    @Test fun defaultsMatchMockup() {
+        val s = Settings()
+        assertEquals(Face.ORBIT, s.face)
+        assertEquals(0xFFE5322D, s.accent)
+        assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.NET), s.slots)
+        assertEquals("TACHY-01", s.unitId)
+        assertEquals(Fx.FULL, s.fx)
+        assertEquals(Action.INDEX, s.swipeUp)
+        assertEquals(Action.QUICK, s.hold)
+    }
+
+    @Test fun roundTrip() {
+        val s = Settings(face = Face.RADAR, favs = listOf("a/b#0"), labels = mapOf("a/b#0" to "WORK MAIL"), wpDim = 0.7f)
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
+    @Test fun decodesOldAndUnknownKeys() {
+        val s = decodeSettings("""{"face":"TAPE","legacyThing":1}""")
+        assertEquals(Settings(face = Face.TAPE), s)
+    }
+
+    @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
+
+    @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
+}
