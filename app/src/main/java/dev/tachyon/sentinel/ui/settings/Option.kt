@@ -23,7 +23,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
@@ -77,22 +84,26 @@ fun onOff(current: Boolean, set: (Boolean) -> Unit) = choices(current, true to "
 @Composable
 fun Section(num: String, title: String, desc: String, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTokens.current
+    // closed by default so the page reads as a short index; tap the title to open
+    var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = 24.dp),
+        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        SectionTitle(num, title, desc)
-        content()
+        HudButton({ open = !open }, Modifier.fillMaxWidth().testTag("section_$title"), label = "${if (open) "Close" else "Open"} $title") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HudText(num, size = 11.sp, color = LocalAccent.current)
+                        HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
+                    }
+                    HudText(desc, size = 10.sp, color = t.dim, maxLines = 3)
+                }
+                LineIcon(if (open) Icons.UP else Icons.DOWN, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
+            }
+        }
+        if (open) content()
     }
-}
-
-@Composable
-private fun SectionTitle(num: String, title: String, desc: String) {
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        HudText(num, size = 11.sp, color = LocalAccent.current)
-        HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
-    }
-    HudText(desc, size = 10.sp, color = LocalTokens.current.dim, maxLines = 3)
 }
 
 /** Two option groups side by side. */

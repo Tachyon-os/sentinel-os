@@ -63,13 +63,16 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val hour by remember { derivedStateOf { now.value.hour } }
 
     val view = LocalView.current
-    LaunchedEffect(s.hideStatusBar, s.hideNavBar) {
+    // re-applied when the view changes: a pull from the top edge makes Android reveal the bars, and they should not stay
+    LaunchedEffect(s.hideStatusBar, s.hideNavBar, ui.nav) {
         val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
-        WindowCompat.getInsetsController(window, view).run {
+        val bars = WindowCompat.getInsetsController(window, view)
+        fun apply() = bars.run {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (s.hideStatusBar) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
             if (s.hideNavBar) hide(WindowInsetsCompat.Type.navigationBars()) else show(WindowInsetsCompat.Type.navigationBars())
         }
+        apply(); delay(350); apply()
     }
 
     val version by vm.mediaVersion.collectAsStateWithLifecycle()
@@ -110,7 +113,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
                 )
             }
-            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close)
+            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close, ui.track, vm::media, vm::openPlayer)
             ui.nav.card?.let { card ->
                 AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
             }

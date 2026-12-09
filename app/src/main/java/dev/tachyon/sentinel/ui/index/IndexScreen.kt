@@ -105,14 +105,23 @@ fun IndexScreen(
             },
         )
         ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), 12.dp)
+        // TYPE and SORT fold into two tabs that show the current choice; picking an option folds them back
+        val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
+        var tab by rememberSaveable { mutableStateOf<String?>(null) }
+        fun tab(name: String, value: String) = Opt("$name · $value ${if (tab == name) "▴" else "▾"}", tab == name) { tab = if (tab == name) null else name }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Caption("VIEW", Modifier.width(44.dp))
+            OptionButton(tab("TYPE", s.catFilter?.name ?: "ALL"), Modifier.weight(1f).testTag("typeTab"))
+            OptionButton(tab("SORT", sorts.first { it.first == s.sort }.second), Modifier.weight(1f).testTag("sortTab"))
+        }
         // categories present on this phone, filled in automatically; tap again to clear
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            Caption("TYPE", Modifier.width(44.dp))
+        if (tab == "TYPE") Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
+            OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
             AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
-                OptionButton(Opt("${c.name} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) } })
+                OptionButton(Opt("${c.name} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
             }
         }
-        ControlRow("SORT", listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM").map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) } } }, 4.dp)
+        if (tab == "SORT") ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, 4.dp)
         LazyColumn(Modifier.weight(1f).padding(top = 10.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).name}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)

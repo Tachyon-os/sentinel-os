@@ -89,7 +89,6 @@ fun SystemConfig(
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 22.dp)) {
-            item { AccessSection(access, grants) }
             item {
                 Display(s, onUpdate, onPickFont, customFont)
             }
@@ -149,7 +148,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (00)") {
+                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (14)") {
                     Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
                 }
@@ -184,6 +183,7 @@ fun SystemConfig(
                     }
                 }
             }
+            item { AccessSection(access, grants) }
         }
     }
 }
@@ -262,7 +262,7 @@ data class Grants(
 )
 
 @Composable
-private fun AccessSection(access: Access, g: Grants) = Section("00", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+private fun AccessSection(access: Access, g: Grants) = Section("14", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GroupLabel(name)

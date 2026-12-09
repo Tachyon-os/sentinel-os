@@ -9,6 +9,8 @@ import dev.tachyon.sentinel.data.relevant
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.LockService
+import dev.tachyon.sentinel.system.MediaAction
+import dev.tachyon.sentinel.system.Track
 import dev.tachyon.sentinel.system.SignalsListener
 import dev.tachyon.sentinel.system.readAccess
 import kotlinx.coroutines.flow.map
@@ -47,7 +49,7 @@ data class Nav(
 
 data class UiState(
     val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
-    val signals: List<Signal> = emptyList(), val access: Access = Access(),
+    val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null,
 )
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
@@ -62,8 +64,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val access = MutableStateFlow(readAccess(app))
 
     val ui: StateFlow<UiState> = combine(
-        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access,
-    ) { (s, apps, uses), n, sig, acc -> UiState(s, apps, uses, n, sig, acc) }
+        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, SignalsListener.track,
+    ) { (s, apps, uses), n, sig, acc, track -> UiState(s, apps, uses, n, sig, acc, track) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
@@ -125,9 +127,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     fun openSignal(sig: Signal) {
         val intent = SignalsListener.intentFor(sig.key)
         val sent = intent != null && runCatching {
-            val options = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
-                .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
-            intent.send(getApplication(), 0, null, null, null, null, options)
+            intent.send(getApplication(), 0, null, null, null, null, startOptions())
         }.isSuccess
         if (!sent) ui.value.apps.firstOrNull { it.pkg == sig.pkg && it.userId == sig.userId }?.let { repo.launch(it.key) }
         if ((SignalsListener.find(sig.key)?.notification?.flags ?: 0) and Notification.FLAG_AUTO_CANCEL != 0) SignalsListener.dismiss(sig.key)
@@ -135,6 +135,15 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearSignals() = SignalsListener.dismissAll()
+    fun media(action: MediaAction) { SignalsListener.media(action) }
+
+    fun openPlayer() {
+        runCatching { SignalsListener.playerIntent()?.send(getApplication(), 0, null, null, null, null, startOptions()) }
+        nav.update { Nav() }
+    }
+
+    private fun startOptions() = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
+        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
 
     fun openInfo(key: String) = repo.openInfo(key)
     fun uninstall(key: String) = repo.uninstall(key)
