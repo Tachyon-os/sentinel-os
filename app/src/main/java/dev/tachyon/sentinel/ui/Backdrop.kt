@@ -81,7 +81,8 @@ private fun DrawScope.grid(b: Backdrop, t: Tokens) {
     val step = 20.dp.toPx()
     when (b) {
         Backdrop.DOTS -> {
-            val dots = buildList { var y = step / 2; while (y < size.height) { var x = step / 2; while (x < size.width) { add(Offset(x, y)); x += step }; y += step } }
+            val (w, h) = size // inside buildList, `size` would mean the list's size
+            val dots = buildList { var y = step / 2; while (y < h) { var x = step / 2; while (x < w) { add(Offset(x, y)); x += step }; y += step } }
             drawPoints(dots, PointMode.Points, t.line(.11f), 1.dp.toPx(), StrokeCap.Round)
         }
         Backdrop.LINES -> {
