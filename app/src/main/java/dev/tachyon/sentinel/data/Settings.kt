@@ -1,0 +1,77 @@
+package dev.tachyon.sentinel.data
+
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS }
+enum class BlockLayout { STACK, ROW }
+enum class DateFmt { DMY, ISO, OFF }
+enum class Theme { DARK, LIGHT, AUTO }
+enum class AutoBy { SYSTEM, SCHEDULE }
+enum class Backdrop { DOTS, LINES, OFF }
+enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, CUSTOM }
+enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
+enum class DockLabel { BOTH, ICON, NAME }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
+enum class Sort { AZ, ZA, USAGE, CUSTOM }
+enum class Fx { FULL, FAST, OFF }
+enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, SHARE, INTER, JET, SYSTEM, CUSTOM }
+
+/** Every option of the launcher. App references are [AppEntry.key] strings. */
+@Serializable
+data class Settings(
+    // chrono
+    val face: Face = Face.ORBIT,
+    val block: BlockLayout = BlockLayout.STACK,
+    val h24: Boolean = true,
+    val secs: Boolean = false,
+    val date: DateFmt = DateFmt.DMY,
+    val motion: Boolean = true,
+    // look
+    val theme: Theme = Theme.DARK,
+    val autoBy: AutoBy = AutoBy.SYSTEM,
+    val accent: Long = 0xFFE5322D,
+    val font: FontId = FontId.MICHROMA,
+    val body: FontId = FontId.SHARE,
+    val backdrop: Backdrop = Backdrop.DOTS,
+    val wallpaper: Wallpaper = Wallpaper.NONE,
+    val wpDim: Float = 0.4f,
+    val wpBlur: Int = 0,
+    // home
+    val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
+    val showHeader: Boolean = true,
+    val showHint: Boolean = true,
+    val showSlots: Boolean = true,
+    val dockLabel: DockLabel = DockLabel.BOTH,
+    val unitId: String = "TACHY-01",
+    // apps
+    val favs: List<String> = emptyList(),
+    val labels: Map<String, String> = emptyMap(),
+    val hidden: List<String> = emptyList(),
+    val order: List<String> = emptyList(),
+    // gestures
+    val swipeUp: Action = Action.INDEX,
+    val swipeDown: Action = Action.SIGNALS,
+    val doubleTap: Action = Action.NONE,
+    val hold: Action = Action.QUICK,
+    // index
+    val sort: Sort = Sort.AZ,
+    val favFilter: Boolean = false,
+    val showPkg: Boolean = true,
+    val autoFocus: Boolean = false,
+    val enterLaunch: Boolean = true,
+    val listHidden: Boolean = false,
+    val hiddenSearch: Boolean = true,
+    // system
+    val fx: Fx = Fx.FULL,
+)
+
+private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+fun encodeSettings(s: Settings): String = json.encodeToString(s)
+
+/** Missing keys take defaults, unknown keys are ignored, broken JSON gives defaults. */
+fun decodeSettings(text: String?): Settings =
+    if (text == null) Settings()
+    else try { json.decodeFromString<Settings>(text) } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
