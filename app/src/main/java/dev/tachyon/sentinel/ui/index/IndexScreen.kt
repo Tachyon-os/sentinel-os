@@ -1,0 +1,114 @@
+package dev.tachyon.sentinel.ui.index
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Sort
+import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.move
+import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.settings.Opt
+import dev.tachyon.sentinel.ui.settings.OptionButton
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+
+@Composable
+fun IndexScreen(
+    apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
+    onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
+) {
+    val t = LocalTokens.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val list = visibleApps(apps, s, query, unlocked = true, uses)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
+
+    // CUSTOM moves start from the order the user currently sees
+    fun move(key: String, dir: Int) = onUpdate { cur ->
+        val base = cur.order + apps.map { it.key }.filter { it !in cur.order }.sortedBy { k -> apps.first { it.key == k }.label(cur) }
+        cur.copy(order = base.move(key, dir))
+    }
+
+    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = 22.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
+            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = 16.dp), color = t.soft, spacing = 0.25.em) }
+        }
+        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = 6.dp))
+        Caption("QUERY", Modifier.padding(top = 18.dp))
+        BasicTextField(
+            query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
+            cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { onLaunch(it.key) } }),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
+                    if (query.isEmpty()) HudText("TYPE TO FILTER", size = 14.sp, color = t.mute, spacing = 0.15.em)
+                    field()
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(t.line(.35f)))
+                }
+            },
+        )
+        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), 12.dp)
+        ControlRow("SORT", listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.CUSTOM to "CUSTOM").map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) } } }, 4.dp)
+        LazyColumn(Modifier.weight(1f).padding(top = 10.dp)) {
+            itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
+                IndexRow(a, i, s, onLaunch, onHold, if (s.sort == Sort.CUSTOM) ::move else null)
+            }
+            if (list.isEmpty()) item {
+                HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
+                    Modifier.padding(vertical = 24.dp), color = dev.tachyon.sentinel.ui.theme.LocalAccent.current, spacing = 0.2.em)
+            }
+        }
+        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.3f))) {
+            HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
+        }
+    }
+}
+
+@Composable
+private fun ControlRow(label: String, options: List<Opt>, top: androidx.compose.ui.unit.Dp) =
+    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Caption(label, Modifier.width(44.dp))
+        options.forEach { OptionButton(it, Modifier.weight(1f)) }
+    }

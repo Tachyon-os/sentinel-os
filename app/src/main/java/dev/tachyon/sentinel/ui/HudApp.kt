@@ -19,7 +19,11 @@ import dev.tachyon.sentinel.Nav
 import dev.tachyon.sentinel.View
 import dev.tachyon.sentinel.ui.faces.clockState
 import dev.tachyon.sentinel.ui.faces.tickerFlow
+import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.home.HomeScreen
+import dev.tachyon.sentinel.ui.index.IndexScreen
+import dev.tachyon.sentinel.ui.launch.LaunchFx
+import dev.tachyon.sentinel.ui.sheets.UnitMenu
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
@@ -38,9 +42,13 @@ fun HudApp(vm: HudViewModel) {
         Box(Modifier.fillMaxSize()) {
             Backdrop(s)
             when (ui.nav.view) {
-                View.HOME, View.LAUNCH -> HomeScreen(ui, clock, vm)
-                View.INDEX -> Placeholder("INDEX // TASK 7") { vm.close() }
+                View.HOME -> HomeScreen(ui, clock, vm)
+                View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
+                View.INDEX -> IndexScreen(ui.apps, s, ui.uses, vm.repo::icon, vm::launch, vm::openMenu, vm::update, vm::close)
                 View.SETTINGS -> Placeholder("SYSTEM CONFIG // TASK 8") { vm.close() }
+            }
+            ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }?.let { app ->
+                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close)
             }
             ui.nav.toast?.let { text ->
                 LaunchedEffect(text) { delay(2200); vm.toast(null) }

@@ -79,9 +79,9 @@ class IndexFlowTest {
 
     @Test fun customSortArrowsReorder() {
         host(Settings(sort = Sort.CUSTOM))
-        rule.onAllNodesWithTag("rowLabel")[0].assertTextEquals("CALCULATOR")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALCULATOR")
         rule.onNodeWithContentDescription("Move CALCULATOR down").performClick()
-        rule.onAllNodesWithTag("rowLabel")[0].assertTextEquals("CALENDAR")
-        rule.onAllNodesWithTag("rowLabel")[1].assertTextEquals("CALCULATOR")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALENDAR")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[1].assertTextEquals("CALCULATOR")
     }
 }

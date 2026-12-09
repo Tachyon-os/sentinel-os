@@ -1,0 +1,87 @@
+package dev.tachyon.sentinel.ui.sheets
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.MAX_FAVS
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.toggleFav
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+
+private fun cleanLabel(raw: String) = raw.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' || it == ' ' }.take(12)
+
+/** Hold menu for one app: label, favorite, hide, app info, uninstall. */
+@Composable
+fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    var renaming by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf(app.label(s)) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val fav = app.key in s.favs; val hidden = app.key in s.hidden
+
+    Sheet(onClose, edge = accent) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText("UNIT // ${app.label(s)}", size = 15.sp, display = true, spacing = 0.08.em)
+                HudText(app.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
+            }
+            HudButton(onClose, Modifier.brackets(t.fg).testTag("menuClose")) { HudText("CLOSE", Modifier.padding(horizontal = 14.dp), color = t.soft, spacing = 0.25.em) }
+        }
+        Row(Modifier.fillMaxWidth().height(60.dp).border(1.dp, t.line(.2f)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!renaming) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { Caption("LABEL"); HudText(app.label(s), size = 16.sp, display = true, spacing = 0.em) }
+                HudButton({ renaming = true }, Modifier.height(58.dp)) { HudText("RENAME", Modifier.padding(horizontal = 18.dp), spacing = 0.25.em) }
+            } else {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Caption("NEW LABEL · MAX 12")
+                    BasicTextField(draft, { draft = cleanLabel(it) }, Modifier.fillMaxWidth().testTag("labelField"), singleLine = true,
+                        textStyle = TextStyle(color = t.fg, fontSize = 16.sp, fontFamily = LocalDisplayFont.current), cursorBrush = SolidColor(t.fg),
+                        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters))
+                }
+                HudButton({ onUpdate { it.copy(labels = it.labels + (app.key to draft.trim())) }; renaming = false }, Modifier.height(58.dp).background(t.fg)) {
+                    HudText("SAVE", Modifier.padding(horizontal = 18.dp), color = t.bg, spacing = 0.25.em)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =
+                HudButton(go, Modifier.weight(1f).height(44.dp).border(1.dp, edge)) { HudText(text, size = 10.sp, color = color) }
+            action(if (fav) "− FAV" else "+ FAV") {
+                if (!fav && s.favs.size >= MAX_FAVS) note = "DOCK FULL // $MAX_FAVS FAVORITES MAX" else onUpdate { it.toggleFav(app.key) }
+            }
+            action(if (hidden) "UNHIDE" else "HIDE") { onUpdate { it.copy(hidden = if (hidden) it.hidden - app.key else it.hidden + app.key) }; onClose() }
+            action("APP INFO", go = onInfo)
+            action("UNINSTALL", accent, accent, onUninstall)
+        }
+        note?.let { Caption(it) }
+    }
+}

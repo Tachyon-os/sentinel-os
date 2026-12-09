@@ -1,0 +1,51 @@
+package dev.tachyon.sentinel.ui.index
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+
+@Composable
+fun IndexRow(a: AppEntry, i: Int, s: Settings, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?) {
+    val t = LocalTokens.current; val fav = a.key in s.favs; val name = a.label(s)
+    Row(
+        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .then(if (a.key in s.hidden) Modifier.alpha(.45f) else Modifier),
+        Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+    ) {
+        HudButton({ onLaunch(a.key) }, Modifier.weight(1f).heightIn(min = 54.dp), label = name, onLongClick = { onHold(a.key) }) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                HudText(if (fav) "★" else (i + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (fav) LocalAccent.current else t.dim)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HudText(name, Modifier.testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)
+                    if (s.showPkg) HudText(a.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
+                }
+            }
+        }
+        if (onMove != null) for ((dir, icon, word) in listOf(Triple(-1, Icons.UP, "up"), Triple(1, Icons.DOWN, "down")))
+            HudButton({ onMove(a.key, dir) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Move $name $word") { LineIcon(icon, size = 14.dp) }
+    }
+}

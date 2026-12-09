@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppsRepository
+import dev.tachyon.sentinel.data.Fx
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.UsageStore
@@ -50,11 +51,16 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     fun update(change: (Settings) -> Settings) { viewModelScope.launch { store.update(change) } }
 
+    /** Starts the app right away; the launch FX (if on) covers the transition. */
     fun launch(key: String) {
         repo.launch(key)
         viewModelScope.launch { usage.bump(key) }
-        nav.update { Nav() }
+        val app = ui.value.apps.firstOrNull { it.key == key }
+        nav.update { if (app != null && ui.value.settings.fx != Fx.OFF) Nav(view = View.LAUNCH, launching = app) else Nav() }
     }
+
+    fun openInfo(key: String) = repo.openInfo(key)
+    fun uninstall(key: String) = repo.uninstall(key)
 
     fun act(action: Action) = when (action) {
         Action.INDEX -> open(View.INDEX)
