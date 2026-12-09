@@ -79,7 +79,7 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
                         Cycler("SLOT 0${i + 1}", r.name, { d -> onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = Readout.entries[Math.floorMod(r.ordinal + d, Readout.entries.size)] }) } })
                     }
                 }
-                QuickTab.DOCK -> DockTab(s, apps, onUpdate)
+                QuickTab.DOCK -> DockEditor(s, apps, onUpdate)
             }
             HudButton(onFull, Modifier.fillMaxWidth().border(1.dp, t.line(.3f))) { HudText("FULL SYSTEM CONFIG →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
         }
@@ -108,33 +108,5 @@ private fun Cycler(label: String, value: String, step: (Int) -> Unit) {
         HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
         Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(value) }
         HudButton({ step(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Next") { LineIcon(Icons.RIGHT, size = 14.dp) }
-    }
-}
-
-@Composable
-private fun DockTab(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val byKey = apps.associateBy { it.key }
-    val favs = s.favs.mapNotNull { byKey[it] }
-    Caption("FAVORITES // ${favs.size} OF $MAX_FAVS · LEFT TO RIGHT")
-    favs.forEachIndexed { i, a ->
-        val name = a.label(s)
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            Caption("FAV 0${i + 1}", Modifier.width(56.dp))
-            Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
-            HudButton({ onUpdate { it.copy(favs = it.favs.move(a.key, -1)) } }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Move $name left") { LineIcon(Icons.LEFT, size = 14.dp) }
-            HudButton({ onUpdate { it.toggleFav(a.key) } }, Modifier.size(44.dp).border(1.dp, accent), label = "Remove $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = accent) }
-        }
-    }
-    val candidates = apps.filter { it.key !in s.favs }.sortedBy { it.label(s) }
-    if (favs.count { it.key !in s.hidden } < MAX_FAVS && candidates.isNotEmpty()) {
-        var pick by remember { mutableIntStateOf(0) }
-        val a = candidates[Math.floorMod(pick, candidates.size)]
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            HudButton({ pick-- }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous app") { LineIcon(Icons.LEFT, size = 14.dp) }
-            Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(a.label(s)) }
-            HudButton({ pick++ }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Next app") { LineIcon(Icons.RIGHT, size = 14.dp) }
-            OptionButton(Opt("+ ADD", true) { onUpdate { it.toggleFav(a.key) } }, Modifier.width(92.dp))
-        }
     }
 }

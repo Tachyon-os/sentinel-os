@@ -95,17 +95,6 @@ private fun SectionTitle(num: String, title: String, desc: String) {
     HudText(desc, size = 10.sp, color = LocalTokens.current.dim, maxLines = 3)
 }
 
-/** Header-only section start, for sections whose rows are lazy list items. */
-@Composable
-fun SectionHeader(num: String, title: String, desc: String) =
-    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { SectionTitle(num, title, desc) }
-
-@Composable
-fun SectionEnd() {
-    Spacer(Modifier.height(24.dp))
-    Box(Modifier.fillMaxWidth().height(1.dp).background(LocalTokens.current.line(.12f)))
-}
-
 /** Two option groups side by side. */
 @Composable
 fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =

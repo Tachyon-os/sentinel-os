@@ -3,6 +3,8 @@ package dev.tachyon.sentinel.ui
 import android.Manifest
 import android.app.Activity
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -80,6 +82,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
 
     BackHandler(ui.nav != Nav()) { vm.close() }
     HudTheme(s, hour, customFont) {
+        val buzz = rememberFeedback()
+        val inIndex = ui.nav.view == View.INDEX
+        var seen by remember { mutableStateOf(inIndex) }
+        LaunchedEffect(inIndex) { if (inIndex != seen) { buzz(false); seen = inIndex } }
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version)
             when (ui.nav.view) {

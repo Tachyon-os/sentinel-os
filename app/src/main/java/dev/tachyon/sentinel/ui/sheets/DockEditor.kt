@@ -1,0 +1,99 @@
+package dev.tachyon.sentinel.ui.sheets
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.MAX_FAVS
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.move
+import dev.tachyon.sentinel.data.toggleFav
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+
+/** Favorites in dock order (move left, remove), plus a search to add more. Shared by quick and full config. */
+@Composable
+fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val byKey = remember(apps) { apps.associateBy { it.key } }
+    val favs = s.favs.mapNotNull { byKey[it] }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Caption("FAVORITES // ${favs.size} OF $MAX_FAVS · LEFT TO RIGHT")
+        if (favs.isEmpty()) Caption("NO FAVORITES YET // SEARCH BELOW TO ADD", color = t.mute)
+        favs.forEachIndexed { i, a ->
+            val name = a.label(s)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                Caption("FAV 0${i + 1}", Modifier.width(56.dp))
+                Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
+                HudButton({ onUpdate { it.copy(favs = it.favs.move(a.key, -1)) } }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Move $name left") { LineIcon(Icons.LEFT, size = 14.dp) }
+                HudButton({ onUpdate { it.toggleFav(a.key) } }, Modifier.size(44.dp).border(1.dp, accent), label = "Remove $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = accent) }
+            }
+        }
+        if (favs.count { it.key !in s.hidden } >= MAX_FAVS) { Caption("DOCK FULL // REMOVE ONE TO ADD ANOTHER"); return@Column }
+
+        var query by remember { mutableStateOf("") }
+        val keyboard = LocalSoftwareKeyboardController.current
+        Caption("ADD A FAVORITE", Modifier.padding(top = 10.dp))
+        BasicTextField(
+            query, { query = it }, Modifier.fillMaxWidth().height(44.dp).testTag("dockSearch"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
+                    if (query.isEmpty()) HudText("SEARCH APPS", size = 14.sp, color = t.mute, spacing = 0.15.em)
+                    field()
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(t.line(.35f)))
+                }
+            },
+        )
+        if (query.isNotBlank()) {
+            val matches = apps.filter { it.key !in s.favs && it.key !in s.hidden && it.label(s).contains(query.trim(), ignoreCase = true) }.sortedBy { it.label(s) }.take(6)
+            if (matches.isEmpty()) Caption("NO MATCH")
+            for (a in matches) {
+                val name = a.label(s)
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
+                    HudButton({ onUpdate { it.toggleFav(a.key) }; query = ""; keyboard?.hide() }, Modifier.size(44.dp).background(t.fg), label = "Add $name") {
+                        HudText("+", size = 16.sp, color = t.bg)
+                    }
+                }
+            }
+        }
+    }
+}

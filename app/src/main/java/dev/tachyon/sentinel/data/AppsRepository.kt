@@ -53,7 +53,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
                     val c = info.componentName
                     val key = "${c.packageName}/${c.className}#$id"
                     found[key] = c to user
-                    AppEntry(key, c.packageName, info.label.toString(), id)
+                    AppEntry(key, c.packageName, info.label.toString(), id, categorize(c.packageName, info.label.toString(), info.applicationInfo.category))
                 }
             }
             targets = found

@@ -14,7 +14,7 @@ enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
-enum class Sort { AZ, ZA, USAGE, CUSTOM }
+enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
 enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, SHARE, INTER, JET, SYSTEM, CUSTOM }
 
@@ -58,6 +58,7 @@ data class Settings(
     // index
     val sort: Sort = Sort.AZ,
     val favFilter: Boolean = false,
+    val catFilter: AppCategory? = null,
     val showPkg: Boolean = true,
     val autoFocus: Boolean = false,
     val enterLaunch: Boolean = true,

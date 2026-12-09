@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +55,7 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.sheets.ChronoGroups
+import dev.tachyon.sentinel.ui.sheets.DockEditor
 import dev.tachyon.sentinel.ui.sheets.Update
 import dev.tachyon.sentinel.ui.theme.AccentPresets
 import dev.tachyon.sentinel.ui.theme.LocalAccent
@@ -87,7 +87,6 @@ fun SystemConfig(
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
-        val dockRows = remember(apps, s.labels) { apps.sortedBy { it.label(s) }.chunked(3) }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 22.dp)) {
             item {
                 Display(s, onUpdate, onPickFont, customFont)
@@ -115,13 +114,9 @@ fun SystemConfig(
                     }
                 }
             }
-            item { SectionHeader("06", "DOCK", "THESE APPS ARE YOUR FAVORITES · UP TO $MAX_FAVS · REORDER IN QUICK CONFIG › DOCK") }
-            item { GroupLabel("FAVORITES // ${s.favs.size} OF $MAX_FAVS") }
-            // one lazy row of three per item keeps long app lists smooth
-            items(dockRows, key = { row -> row.first().key }) { row ->
-                OptionGrid(row.map { a -> Opt(a.label(s), a.key in s.favs) { onUpdate { it.toggleFav(a.key) } } }, 3, Modifier.padding(top = 4.dp))
+            item {
+                Section("06", "DOCK", "THE DOCK SHOWS YOUR FAVORITES · UP TO $MAX_FAVS") { DockEditor(s, apps, onUpdate) }
             }
-            item { SectionEnd() }
             item {
                 Section("07", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     @Composable fun gesture(label: String, current: Action, options: List<Action>, set: (Settings, Action) -> Settings) =
@@ -134,7 +129,7 @@ fun SystemConfig(
             }
             item {
                 Section("08", "INDEX", "THE APP LIST AND ITS SEARCH") {
-                    OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 4)
+                    OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
                     Pair2({ OptionGroup("PACKAGES", onOff(s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }, 2, it) },
                         { OptionGroup("FOCUS SEARCH", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
                     OptionGroup("ENTER LAUNCHES 1ST", onOff(s.enterLaunch) { v -> onUpdate { it.copy(enterLaunch = v) } }, 2)

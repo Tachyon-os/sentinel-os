@@ -9,11 +9,12 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
         Sort.AZ -> byLabel
         Sort.ZA -> byLabel.reversed()
         Sort.USAGE -> compareByDescending<AppEntry> { uses[it.key] ?: 0 }.then(byLabel)
+        Sort.TYPE -> compareBy<AppEntry> { it.category.ordinal }.then(byLabel)
         Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
     }
     return apps.filter { a ->
         val shown = a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch)))
-        shown && (!s.favFilter || a.key in s.favs) &&
+        shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.category == s.catFilter) &&
             (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
     }.sortedWith(order)
 }

@@ -11,7 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import dev.tachyon.sentinel.data.AppCategory
+import dev.tachyon.sentinel.ui.theme.LocalAccent
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -59,8 +66,14 @@ fun IndexScreen(
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
     val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    val counts = remember(apps, s.hidden) { apps.filter { it.key !in s.hidden }.groupingBy { it.category }.eachCount() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
+    val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
+    fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
+    val launch = { key: String -> dismiss(); onLaunch(key) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
 
     // CUSTOM moves start from the order the user currently sees
     fun move(key: String, dir: Int) = onUpdate { cur ->
@@ -80,7 +93,7 @@ fun IndexScreen(
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
             cursorBrush = SolidColor(t.fg),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { onLaunch(it.key) } }),
+            keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
             decorationBox = { field ->
                 Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
                     if (query.isEmpty()) HudText("TYPE TO FILTER", size = 14.sp, color = t.mute, spacing = 0.15.em)
@@ -90,14 +103,22 @@ fun IndexScreen(
             },
         )
         ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), 12.dp)
-        ControlRow("SORT", listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.CUSTOM to "CUSTOM").map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) } } }, 4.dp)
-        LazyColumn(Modifier.weight(1f).padding(top = 10.dp)) {
+        // categories present on this phone, filled in automatically; tap again to clear
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Caption("TYPE", Modifier.width(44.dp))
+            AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
+                OptionButton(Opt("${c.name} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) } })
+            }
+        }
+        ControlRow("SORT", listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM").map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) } } }, 4.dp)
+        LazyColumn(Modifier.weight(1f).padding(top = 10.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
-                IndexRow(a, i, s, onLaunch, onHold, if (s.sort == Sort.CUSTOM) ::move else null)
+                if (s.sort == Sort.TYPE && a.category != list.getOrNull(i - 1)?.category) Caption("// ${a.category.name}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
+                IndexRow(a, i, s, launch, onHold, if (s.sort == Sort.CUSTOM) ::move else null)
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
-                    Modifier.padding(vertical = 24.dp), color = dev.tachyon.sentinel.ui.theme.LocalAccent.current, spacing = 0.2.em)
+                    Modifier.padding(vertical = 24.dp), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
         if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.3f))) {
