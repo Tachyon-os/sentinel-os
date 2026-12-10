@@ -41,7 +41,7 @@ import dev.tachyon.sentinel.data.Backdrop
 import dev.tachyon.sentinel.data.DockLabel
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Fx
-import dev.tachyon.sentinel.data.MAX_FAVS
+import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Sort
@@ -132,7 +132,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("06", "DOCK", "THE DOCK SHOWS YOUR FAVORITES · UP TO $MAX_FAVS") { DockEditor(s, apps, onUpdate) }
+                Section("06", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
             }
             item {
                 Section("07", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {

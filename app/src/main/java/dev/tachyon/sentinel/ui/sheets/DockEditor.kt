@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.dockKeys
+import dev.tachyon.sentinel.data.moveInDock
+import dev.tachyon.sentinel.data.toggleDock
 import dev.tachyon.sentinel.ui.settings.choices
 import dev.tachyon.sentinel.ui.settings.OptionGroup
 import dev.tachyon.sentinel.data.DockStyle
@@ -35,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
-import dev.tachyon.sentinel.data.MAX_FAVS
+import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.move
@@ -49,30 +52,30 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** Favorites in dock order (move left, remove), plus a search to add more. Shared by quick and full config. */
+/** The dock in order (move left, remove), plus a search to add more. Removing keeps the favorite. Shared by quick and full config. */
 @Composable
 fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val byKey = remember(apps) { apps.associateBy { it.key } }
-    val favs = s.favs.mapNotNull { byKey[it] }
+    val docked = s.dockKeys.mapNotNull { byKey[it] }
     OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL") { v -> onUpdate { it.copy(dockStyle = v) } }, 3)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Caption("FAVORITES // ${favs.size} OF $MAX_FAVS · LEFT TO RIGHT")
-        if (favs.isEmpty()) Caption("NO FAVORITES YET // SEARCH BELOW TO ADD", color = t.mute)
-        favs.forEachIndexed { i, a ->
+        Caption("DOCK // ${docked.size} OF $MAX_DOCK · LEFT TO RIGHT")
+        if (docked.isEmpty()) Caption("DOCK EMPTY // SEARCH BELOW TO ADD", color = t.mute)
+        docked.forEachIndexed { i, a ->
             val name = a.label(s)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                Caption("FAV 0${i + 1}", Modifier.width(56.dp))
+                Caption("SLOT ${i + 1}", Modifier.width(56.dp))
                 Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
-                HudButton({ onUpdate { it.copy(favs = it.favs.move(a.key, -1)) } }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Move $name left") { LineIcon(Icons.LEFT, size = 14.dp) }
-                HudButton({ onUpdate { it.toggleFav(a.key) } }, Modifier.size(44.dp).border(1.dp, accent), label = "Remove $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = accent) }
+                HudButton({ onUpdate { it.moveInDock(a.key, -1) } }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Move $name left") { LineIcon(Icons.LEFT, size = 14.dp) }
+                HudButton({ onUpdate { it.toggleDock(a.key) } }, Modifier.size(44.dp).border(1.dp, accent), label = "Remove $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = accent) }
             }
         }
-        if (favs.count { it.key !in s.hidden } >= MAX_FAVS) { Caption("DOCK FULL // REMOVE ONE TO ADD ANOTHER"); return@Column }
+        if (docked.count { it.key !in s.hidden } >= MAX_DOCK) { Caption("DOCK FULL // REMOVE ONE TO ADD ANOTHER"); return@Column }
 
         var query by remember { mutableStateOf("") }
         val keyboard = LocalSoftwareKeyboardController.current
-        Caption("ADD A FAVORITE", Modifier.padding(top = 10.dp))
+        Caption("ADD TO THE DOCK", Modifier.padding(top = 10.dp))
         BasicTextField(
             query, { query = it }, Modifier.fillMaxWidth().height(44.dp).testTag("dockSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
@@ -87,13 +90,13 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
             },
         )
         if (query.isNotBlank()) {
-            val matches = apps.filter { it.key !in s.favs && it.key !in s.hidden && it.label(s).contains(query.trim(), ignoreCase = true) }.sortedBy { it.label(s) }.take(6)
+            val matches = apps.filter { it.key !in s.dockKeys && it.key !in s.hidden && it.label(s).contains(query.trim(), ignoreCase = true) }.sortedBy { it.label(s) }.take(6)
             if (matches.isEmpty()) Caption("NO MATCH")
             for (a in matches) {
                 val name = a.label(s)
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
-                    HudButton({ onUpdate { it.toggleFav(a.key) }; query = ""; keyboard?.hide() }, Modifier.size(44.dp).background(t.fg), label = "Add $name") {
+                    HudButton({ onUpdate { it.toggleDock(a.key) }; query = ""; keyboard?.hide() }, Modifier.size(44.dp).background(t.fg), label = "Add $name") {
                         HudText("+", size = 16.sp, color = t.bg)
                     }
                 }

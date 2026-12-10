@@ -29,7 +29,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.BlockLayout
 import dev.tachyon.sentinel.data.DateFmt
 import dev.tachyon.sentinel.data.Face
-import dev.tachyon.sentinel.data.MAX_FAVS
+import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme

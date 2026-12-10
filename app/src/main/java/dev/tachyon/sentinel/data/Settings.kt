@@ -48,6 +48,8 @@ data class Settings(
     val unitId: String = "TACHY-01",
     // apps
     val favs: List<String> = emptyList(),
+    /** Dock apps in order; null means "your first favorites", as before the dock had its own list. */
+    val dock: List<String>? = null,
     val labels: Map<String, String> = emptyMap(),
     val categories: Map<String, AppCategory> = emptyMap(),
     val hidden: List<String> = emptyList(),

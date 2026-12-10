@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.dockKeys
+import dev.tachyon.sentinel.data.toggleDock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +34,7 @@ import dev.tachyon.sentinel.ui.LineIcon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import dev.tachyon.sentinel.data.MAX_FAVS
+import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.cleanLabel
 import dev.tachyon.sentinel.data.label
@@ -53,7 +55,7 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
     var renaming by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(cleanLabel(app.label(s))) }
     var note by remember { mutableStateOf<String?>(null) }
-    val fav = app.key in s.favs; val hidden = app.key in s.hidden
+    val fav = app.key in s.favs; val docked = app.key in s.dockKeys; val hidden = app.key in s.hidden
 
     Sheet(onClose, edge = accent) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -94,9 +96,14 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
             @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =
                 HudButton(go, Modifier.weight(1f).height(44.dp).border(1.dp, edge)) { HudText(text, size = 10.sp, color = color) }
-            action(if (fav) "− FAV" else "+ FAV") {
-                if (!fav && s.toggleFav(app.key) == s) note = "DOCK FULL // $MAX_FAVS FAVORITES MAX" else onUpdate { it.toggleFav(app.key) }
+            action(if (fav) "− FAV" else "+ FAV") { onUpdate { it.toggleFav(app.key) } }
+            action(if (docked) "− DOCK" else "+ DOCK") {
+                if (!docked && s.toggleDock(app.key) == s) note = "DOCK FULL // $MAX_DOCK MAX · REMOVE ONE FIRST" else onUpdate { it.toggleDock(app.key) }
             }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =
+                HudButton(go, Modifier.weight(1f).height(44.dp).border(1.dp, edge)) { HudText(text, size = 10.sp, color = color) }
             action(if (hidden) "UNHIDE" else "HIDE") { onUpdate { it.copy(hidden = if (hidden) it.hidden - app.key else it.hidden + app.key) }; onClose() }
             action("APP INFO", go = onInfo)
             action("UNINSTALL", accent, accent, onUninstall)
