@@ -56,7 +56,7 @@ class SettingsFlowTest {
         rule.onNodeWithTag("hexField").assertDoesNotExist()
         open("DISPLAY")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
-        rule.onNodeWithTag("section_DISPLAY").performClick()
+        open("DISPLAY") // scrolls back up to the title, then closes
         rule.onNodeWithTag("hexField").assertDoesNotExist()
     }
 
