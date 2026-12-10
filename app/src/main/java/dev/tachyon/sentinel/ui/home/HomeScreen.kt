@@ -40,6 +40,8 @@ import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.rate
 import dev.tachyon.sentinel.data.speedText
 import dev.tachyon.sentinel.system.network
+import dev.tachyon.sentinel.system.linkSpeed
+import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.system.trafficBytes
 import android.os.SystemClock
 import kotlinx.coroutines.delay
@@ -63,14 +65,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
     }
     // NET: the type in the label, the live speed as the value, refreshed every two seconds while shown
-    val net by produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
+    val net by produceState<Triple<String, String, String?>?>(null, Readout.NET in s.slots) {
         if (Readout.NET !in s.slots) return@produceState
         var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
         while (true) {
-            val type = withContext(Dispatchers.IO) { network(ctx) }
+            val (type, link) = withContext(Dispatchers.IO) { network(ctx) to linkSpeed(ctx) }
             delay(2000)
             val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
-            value = type to if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at))
+            value = Triple(type, if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at)), link)
             bytes = nowBytes; at = now
         }
     }
@@ -110,8 +112,12 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
-            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }), ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
-                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap())
+            if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally)) }
+            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }),
+                ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
+                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(),
+                notes = net?.third?.let { mapOf(Readout.NET to it) } ?: emptyMap())
+            if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {

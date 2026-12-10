@@ -19,7 +19,7 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 @Composable
-fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap()) {
+fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), notes: Map<Readout, String> = emptyMap()) {
     val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         for (r in slots) Column(
@@ -28,6 +28,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
         ) {
             Caption(labels[r] ?: r.name)
             HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else LocalTokens.current.fg)
+            notes[r]?.let { HudText(it, size = 9.sp, color = LocalTokens.current.dim, spacing = 0.1.em) }
         }
     }
 }

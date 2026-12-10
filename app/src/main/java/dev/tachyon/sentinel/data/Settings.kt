@@ -67,6 +67,10 @@ data class Settings(
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
+    // weather
+    val weather: WxMode = WxMode.OFF,
+    val wxUnit: WxUnit = WxUnit.C,
+    val wxCity: String = "",
     // media player
     val media: MediaMode = MediaMode.BAR,
     val mediaAuto: Boolean = true,

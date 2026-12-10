@@ -70,6 +70,8 @@ import dev.tachyon.sentinel.ui.theme.parseHex
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.data.MediaMode
+import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.data.WxUnit
 import java.io.File
 
 private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
@@ -100,7 +102,11 @@ fun SystemConfig(
                 Section("02", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
             }
             item {
-                Section("03", "ATMOS", "WEATHER ON THE HOME SCREEN") { Caption("AVAILABLE IN v0.2") }
+                Section("03", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
+                    Pair2({ OptionGroup("WEATHER", choices(s.weather, WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL") { v -> onUpdate { it.copy(weather = v) } }, 3, it) },
+                        { OptionGroup("UNIT", choices(s.wxUnit, WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH") { v -> onUpdate { it.copy(wxUnit = v) } }, 2, it) })
+                    Field("CITY · EMPTY FOLLOWS YOUR LOCATION", s.wxCity, "cityField") { v -> onUpdate { it.copy(wxCity = v.take(40)) } }
+                }
             }
             item {
                 Section("04", "HOME", "WHAT THE HOME SCREEN SHOWS · THE SETTINGS BUTTON ALWAYS STAYS") {
@@ -268,7 +274,7 @@ private fun UploadButton(text: String, onClick: () -> Unit) {
 /** Everything the launcher may ask Android for, in one place, each with its reason. */
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
-    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {},
+    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {},
 )
 
 @Composable
@@ -285,6 +291,7 @@ private fun AccessSection(access: Access, g: Grants) = Section("14", "ACCESS", "
     row("NOTIFICATION ACCESS", "SIGNALS PANEL, NOTIF COUNT AND RED DOTS", access.notifications, g.notifications)
     row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
     row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
+    row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
     row("MOBILE NETWORK", "5G / LTE IN THE NET READOUT · WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone)
     HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
 }

@@ -17,6 +17,14 @@ import androidx.compose.runtime.setValue
 import dev.tachyon.sentinel.system.SignalsListener
 import dev.tachyon.sentinel.system.readAccess
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.system.Atmos
+import dev.tachyon.sentinel.system.WeatherSource
 import android.graphics.Typeface
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -52,7 +60,7 @@ data class Nav(
 
 data class UiState(
     val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
-    val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null,
+    val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null,
 )
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
@@ -65,11 +73,27 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     val mediaVersion = MutableStateFlow(0)
 
     private val access = MutableStateFlow(readAccess(app))
+    private val atmos = MutableStateFlow<Atmos?>(null)
 
     val ui: StateFlow<UiState> = combine(
-        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, SignalsListener.track,
-    ) { (s, apps, uses), n, sig, acc, track -> UiState(s, apps, uses, n, sig, acc, track) }
+        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
+    ) { (s, apps, uses), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
+
+    init {
+        // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
+        viewModelScope.launch {
+            combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { Triple(s.wxUnit, s.wxCity.trim(), a.location) } }
+                .distinctUntilChanged()
+                .collectLatest { key ->
+                    if (key == null) { atmos.value = null; return@collectLatest }
+                    while (true) {
+                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it }
+                        delay(if (atmos.value == null) 60_000 else 30 * 60_000)
+                    }
+                }
+        }
+    }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
     fun refreshAccess() { access.value = readAccess(getApplication()) }

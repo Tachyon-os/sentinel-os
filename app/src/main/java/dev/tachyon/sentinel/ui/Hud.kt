@@ -117,7 +117,7 @@ fun rememberFeedback(): (Boolean) -> Unit {
     return remember(view, f) {
         { long ->
             if (f.haptics) view.performHapticFeedback(if (long) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONTEXT_CLICK)
-            if (f.sound && !long) view.playSoundEffect(SoundEffectConstants.CLICK)
+            if (f.sound) dev.tachyon.sentinel.system.Sounds.tap(long)
         }
     }
 }

@@ -1,0 +1,47 @@
+package dev.tachyon.sentinel.data
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.net.URLEncoder
+import java.util.Locale
+import kotlin.math.roundToInt
+
+enum class WxMode { OFF, LINE, PANEL }
+enum class WxUnit { C, F }
+
+/** Today's weather, rounded for display. [rain] is the day's highest chance of rain, in %. */
+data class Weather(val temp: Int, val cond: String, val wind: Int, val hi: Int, val lo: Int, val rain: Int)
+
+/** WMO weather code to a plain word. */
+fun condition(code: Int): String = when (code) {
+    0, 1 -> "CLEAR"; 2, 3 -> "CLOUDY"; 45, 48 -> "FOG"; in 51..57 -> "DRIZZLE"
+    in 61..67, in 80..82 -> "RAIN"; in 71..77, 85, 86 -> "SNOW"; in 95..99 -> "STORM"; else -> "--"
+}
+
+fun forecastUrl(lat: Double, lon: Double, unit: WxUnit) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+    "&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&timezone=auto&forecast_days=1" + if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else ""
+
+fun geocodeUrl(city: String) = "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city.trim(), "UTF-8")
+
+private fun JsonObject.num(key: String) = this[key]?.jsonPrimitive?.doubleOrNull ?: 0.0
+private fun JsonObject.first(key: String) = this[key]?.jsonArray?.firstOrNull()?.jsonPrimitive?.doubleOrNull ?: 0.0
+
+fun parseWeather(json: String): Weather? = runCatching {
+    val root = Json.parseToJsonElement(json).jsonObject
+    val now = root["current"]!!.jsonObject; val day = root["daily"]!!.jsonObject
+    Weather(
+        now.num("temperature_2m").roundToInt(), condition(now.num("weather_code").toInt()), now.num("wind_speed_10m").roundToInt(),
+        day.first("temperature_2m_max").roundToInt(), day.first("temperature_2m_min").roundToInt(), day.first("precipitation_probability_max").roundToInt(),
+    )
+}.getOrNull()
+
+/** First geocoding result as (latitude, longitude, NAME), or null when nothing matched. */
+fun parsePlace(json: String): Triple<Double, Double, String>? = runCatching {
+    val hit = Json.parseToJsonElement(json).jsonObject["results"]!!.jsonArray.first().jsonObject
+    Triple(hit.num("latitude"), hit.num("longitude"), hit["name"]!!.jsonPrimitive.content.uppercase(Locale.ROOT))
+}.getOrNull()

@@ -45,6 +45,7 @@ import dev.tachyon.sentinel.ui.settings.Grants
 import dev.tachyon.sentinel.ui.sheets.AccessSheet
 import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
+import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.ui.home.PlayerSheet
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.type
@@ -90,12 +91,18 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     LaunchedEffect(Readout.NEXT in s.slots) {
         if (Readout.NEXT in s.slots && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
+    // weather by location asks for rough location once it is turned on without a city
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    LaunchedEffect(s.weather != WxMode.OFF || Readout.WX in s.slots, s.wxCity.isBlank()) {
+        if ((s.weather != WxMode.OFF || Readout.WX in s.slots) && s.wxCity.isBlank() && !ui.access.location) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
         calendar = { askCalendar.launch(Manifest.permission.READ_CALENDAR) },
         phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
+        location = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }
