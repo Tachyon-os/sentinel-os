@@ -30,7 +30,7 @@ private val latteSurfaces = surfaces(0xFFEFF1F5, 0xFFE6E9EF, 0xFF4C4F69, 0xFF6C6
 private fun catppuccin(flavor: String, dark: Tokens, hex: List<Long>) =
     Palette("CATPPUCCIN · $flavor", flavorNames.zip(hex), dark, latteSurfaces, lightHex = latte)
 
-val Palettes = listOf(
+private val plain = listOf(
     Palette("SENTINEL", AccentPresets),
     catppuccin("MOCHA", mochaSurfaces, mocha),
     catppuccin("MACCHIATO", surfaces(0xFF24273A, 0xFF1E2030, 0xFFCAD3F5, 0xFF939AB7, 0xFF8890AD, 0xFFB8C0E0), macchiato),
@@ -61,6 +61,26 @@ val Palettes = listOf(
         surfaces(0xFFFDF6E3, 0xFFF4F0D9, 0xFF4B565C, 0xFF6A767D, 0xFF6F7A80, 0xFF5C6A72),
         "RED" to 0xFFE67E80, "ORANGE" to 0xFFE69875, "YELLOW" to 0xFFDBBC7F, "GREEN" to 0xFFA7C080, "AQUA" to 0xFF83C092, "BLUE" to 0xFF7FBBB3, "PURPLE" to 0xFFD699B6),
 )
+
+/**
+ * Each palette's signature hue (dark side, light side). Hairlines, frames, grids and the grey text lean towards it,
+ * so palettes look like themselves instead of the same grey with a different accent.
+ */
+private val hues = mapOf(
+    "CATPPUCCIN · MOCHA" to (0xFFB4BEFE to 0xFF7287FD), "CATPPUCCIN · MACCHIATO" to (0xFFC6A0F6 to 0xFF8839EF),
+    "CATPPUCCIN · FRAPPÉ" to (0xFF8CAAEE to 0xFF1E66F5), "CATPPUCCIN · LATTE" to (0xFFCBA6F7 to 0xFF8839EF),
+    "DRACULA" to (0xFFBD93F9 to 0xFF644AC9), "NORD" to (0xFF88C0D0 to 0xFF5E81AC), "GRUVBOX" to (0xFFFABD2F to 0xFFB57614),
+    "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFF2E7DE9), "ROSÉ PINE" to (0xFFC4A7E7 to 0xFF907AA9), "SOLARIZED" to (0xFF2AA198 to 0xFF2AA198),
+    "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101),
+)
+
+private fun Tokens.tinted(hue: Long) = Color(hue).let { h ->
+    copy(ink = h, dim = lerp(dim, h, .3f), mute = lerp(mute, h, .3f), soft = lerp(soft, h, .2f))
+}
+
+val Palettes = plain.map { p ->
+    hues[p.name]?.let { (dark, light) -> p.copy(dark = p.dark?.tinted(dark), light = p.light?.tinted(light)) } ?: p
+}
 
 /** The palette holding [accent], or null for a custom color. */
 fun paletteOf(accent: Long): Palette? = Palettes.firstOrNull { p -> p.colors.any { it.second == accent } }

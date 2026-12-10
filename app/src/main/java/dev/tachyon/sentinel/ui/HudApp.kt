@@ -123,7 +123,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             when (ui.nav.view) {
                 View.HOME -> HomeScreen(ui, clock, vm)
                 View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
-                View.INDEX -> IndexScreen(ui.apps, s, ui.uses, vm.repo::icon, vm::launch, vm::openMenu, vm::update, vm::close,
+                View.INDEX -> IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack) }, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet())
                 View.SETTINGS -> SystemConfig(
                     s, ui.apps, vm::update, vm::close,
@@ -132,7 +132,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
                 )
             }
-            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
+            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
             if (ui.nav.player) ui.track?.let { track ->
                 PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close)
             }

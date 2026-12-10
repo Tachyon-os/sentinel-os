@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
+import dev.tachyon.sentinel.system.IconPacks
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -65,8 +66,19 @@ class AppsRepository(private val context: Context, private val settings: Setting
 
     fun close() = launcher.unregisterCallback(callback)
 
-    fun icon(key: String): ImageBitmap? = icons[key] ?: targets[key]?.let { (c, user) ->
-        launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)?.toBitmap()?.asImageBitmap()?.also { icons.put(key, it) }
+    private var pack: IconPacks.Pack? = null
+
+    @Synchronized private fun packFor(pkg: String): IconPacks.Pack? {
+        if (pkg.isEmpty()) return null
+        if (pack?.pkg != pkg) pack = IconPacks.load(context, pkg)
+        return pack
+    }
+
+    /** The app's icon from [iconPack] when the pack has one for it, else the app's own. Call off the main thread. */
+    fun icon(key: String, iconPack: String = ""): ImageBitmap? = icons["$iconPack|$key"] ?: targets[key]?.let { (c, user) ->
+        val drawable = packFor(iconPack)?.icon("${c.packageName}/${c.className}")
+            ?: launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)
+        drawable?.toBitmap(192, 192)?.asImageBitmap()?.also { icons.put("$iconPack|$key", it) }
     }
 
     fun launch(key: String, bounds: Rect? = null) {

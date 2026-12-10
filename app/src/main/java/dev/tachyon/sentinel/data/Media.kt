@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 /** Where the player shows while music plays: nowhere, as a bar above the dock, or as a tab beside the clock. */
 enum class MediaMode { OFF, BAR, TAB }
 
+/** How the DOCK BAR player looks: the original strip, a card with the cover, or one thin line. */
+enum class BarStyle { CLASSIC, COVER, SLIM }
+
 enum class MediaAction { PREV, TOGGLE, NEXT, STOP }
 
 /** What the phone is playing. Times are in ms; [updatedAt] is on the elapsed-realtime clock, like Android's playback state. */

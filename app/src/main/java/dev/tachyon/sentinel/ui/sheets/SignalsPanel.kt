@@ -48,6 +48,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.IconStyle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -118,7 +119,7 @@ fun SignalsPanel(
                                     // apps without a launcher entry (screenshots, system) still have an icon
                                     app?.let { icon(it.key) } ?: runCatching { pm.getApplicationIcon(sig.pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()
                                 } }
-                                bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = mono) }
+                                bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 HudText(name, size = 12.sp, display = true, spacing = 0.06.em)

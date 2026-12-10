@@ -146,9 +146,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     HudText("ALL UNITS // ${ui.apps.size}", color = t.soft, spacing = 0.3.em)
                 }
             }
-            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss)
+            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle)
             Spacer(Modifier.height(8.dp))
-            Dock(dock, s, alerts, vm.repo::icon, vm::launch, vm::openMenu)
+            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack) }, vm::launch, vm::openMenu)
         }
     }
 }

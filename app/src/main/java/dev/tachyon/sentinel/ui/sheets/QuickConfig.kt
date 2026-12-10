@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.settings.OptionGrid
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.mutableStateOf
 import dev.tachyon.sentinel.data.MediaMode
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +93,17 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
 
 @Composable
 fun ChronoGroups(s: Settings, onUpdate: Update) {
-    OptionGroup("FACE", choices(s.face, *faceNames.toTypedArray()) { v -> onUpdate { it.copy(face = v) } }, 4)
+    // FACE folds into one row showing the current face; it opens on tap and closes on a pick
+    var faces by remember { mutableStateOf(false) }
+    val t = LocalTokens.current
+    HudButton({ faces = !faces }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (faces) LocalAccent.current else t.line(.3f)).testTag("faceList"), label = "Faces") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Caption("FACE", Modifier.weight(1f))
+            HudText(s.face.name, size = 11.sp, spacing = 0.2.em)
+            LineIcon(if (faces) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
+        }
+    }
+    if (faces) OptionGrid(choices(s.face, *faceNames.toTypedArray()) { v -> onUpdate { it.copy(face = v) }; faces = false }, 3)
     if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "HORIZONTAL") { v -> onUpdate { it.copy(block = v) } }, 2)
     Pair2(
         { OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2, it) },

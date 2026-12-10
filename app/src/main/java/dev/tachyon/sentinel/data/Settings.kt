@@ -4,7 +4,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT }
+enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, SPLIT }
 enum class BlockLayout { STACK, ROW }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
@@ -14,6 +14,8 @@ enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
+/** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
+enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class IconSize(val dp: Int) { S(28), M(36), L(44), XL(52) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
@@ -71,8 +73,12 @@ data class Settings(
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
     val keepFilters: Boolean = false,
+    val alphabet: AlphaMode = AlphaMode.TOUCH,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     val iconSize: IconSize = IconSize.M,
+    val iconStyle: IconStyle = IconStyle.MONO,
+    /** Package of the icon pack in use; empty means each app uses its own icon. */
+    val iconPack: String = "",
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",
     // weather
@@ -84,6 +90,7 @@ data class Settings(
     val media: MediaMode = MediaMode.BAR,
     val mediaAuto: Boolean = true,
     val mediaExpand: Boolean = true,
+    val barStyle: BarStyle = BarStyle.CLASSIC,
     // signals
     val badges: Boolean = true,
     val previews: Boolean = true,

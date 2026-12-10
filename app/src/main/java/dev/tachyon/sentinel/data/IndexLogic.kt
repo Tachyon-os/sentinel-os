@@ -60,3 +60,10 @@ fun List<String>.move(key: String, dir: Int): List<String> {
 
 /** The INDEX as it opens: filters cleared unless the user chose to keep them. Sort is a preference and stays. */
 fun Settings.freshIndex() = if (keepFilters) this else copy(catFilter = null, favFilter = false)
+
+/** The letter an app files under: accents dropped, anything that is not A–Z goes under '#'. */
+fun letterOf(label: String): Char =
+    java.text.Normalizer.normalize(label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
+
+/** Each letter's first position in the list, for the alphabet strip. */
+fun letterIndex(labels: List<String>): Map<Char, Int> = buildMap { labels.forEachIndexed { i, l -> putIfAbsent(letterOf(l), i) } }

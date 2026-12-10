@@ -39,5 +39,8 @@ private fun FaceContent(state: ClockState, s: Settings) {
         Face.WORDS -> WordsFace(state, s)
         Face.BINARY -> BinaryFace(state, s)
         Face.SEGMENT -> SegmentFace(state, s)
+        Face.TERMINAL -> TerminalFace(state, s)
+        Face.MATRIX -> MatrixFace(state, s)
+        Face.SPLIT -> SplitFace(state, s)
     }
 }

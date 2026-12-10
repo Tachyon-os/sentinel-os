@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.BarStyle
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.clockText
 import dev.tachyon.sentinel.data.elapsed
@@ -116,7 +117,12 @@ private fun Progress(value: Float) {
 
 /** DOCK BAR: a slim player above the dock. Tap the track to expand it. */
 @Composable
-fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit) {
+fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, style: BarStyle = BarStyle.CLASSIC) {
+    when (style) {
+        BarStyle.COVER -> return CoverBar(track, onMedia, onExpand, onDismiss)
+        BarStyle.SLIM -> return SlimBar(track, onMedia, onExpand, onDismiss)
+        BarStyle.CLASSIC -> Unit
+    }
     val t = LocalTokens.current
     val at = rememberElapsed(track)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(64.dp).brackets(t.line(.35f)).padding(start = 8.dp, end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
@@ -133,6 +139,58 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
         Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, border = false)
         Control(MediaAction.NEXT, track.playing, 44.dp, onMedia, border = false)
         HudButton(onDismiss, Modifier.size(44.dp), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 16.dp, color = t.dim) }
+    }
+}
+
+/** COVER: the album art up front, the track, a timed progress line and the three controls. */
+@Composable
+private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTokens.current
+    val at = rememberElapsed(track)
+    val art = remember(track.art) { track.art?.asImageBitmap() }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.35f)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            HudButton(onExpand, Modifier.weight(1f), label = "Expand player") {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Box(Modifier.size(64.dp).border(1.dp, t.line(.25f)), Alignment.Center) {
+                        if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Eq(track.playing, 4.dp, 22.dp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Caption(if (track.playing) "NOW PLAYING · ${track.app.uppercase()}" else "PAUSED · ${track.app.uppercase()}")
+                        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 13.sp, display = true, spacing = 0.06.em)
+                        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), size = 10.sp, color = t.dim)
+                    }
+                }
+            }
+            HudButton(onDismiss, Modifier.size(40.dp).align(Alignment.Top), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Caption(clockText(at))
+            Box(Modifier.weight(1f)) { Progress(track.progress(at)) }
+            Control(MediaAction.PREV, track.playing, 40.dp, onMedia)
+            Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, filled = true)
+            Control(MediaAction.NEXT, track.playing, 40.dp, onMedia)
+        }
+    }
+}
+
+/** SLIM: one 44 dp line, the progress drawn along its bottom edge. */
+@Composable
+private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val progress = track.progress(rememberElapsed(track))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(44.dp).drawBehind {
+        drawLine(t.line(.15f), Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx())
+        drawLine(accent, Offset(0f, size.height), Offset(size.width * progress.coerceIn(0f, 1f), size.height), 2.dp.toPx())
+    }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        HudButton(onExpand, Modifier.weight(1f).height(44.dp), label = "Expand player") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Eq(track.playing, 3.dp, 14.dp)
+                HudText(listOf(track.title.uppercase(), track.artist.uppercase()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "UNKNOWN TRACK" }, Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
+            }
+        }
+        Control(MediaAction.TOGGLE, track.playing, 40.dp, onMedia, border = false)
+        HudButton(onDismiss, Modifier.size(40.dp), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
     }
 }
 

@@ -75,6 +75,8 @@ import dev.tachyon.sentinel.ui.theme.parseHex
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.data.MediaMode
+import dev.tachyon.sentinel.data.BarStyle
+import dev.tachyon.sentinel.data.AlphaMode
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.data.WxSource
@@ -137,6 +139,7 @@ fun SystemConfig(
             item {
                 Section("04", "HOME", "WHAT THE HOME SCREEN SHOWS · THE SETTINGS BUTTON ALWAYS STAYS") {
                     OptionGroup("MEDIA PLAYER · WHILE MUSIC PLAYS", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
+                    if (s.media == MediaMode.BAR) OptionGroup("BAR STYLE", choices(s.barStyle, BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM") { v -> onUpdate { it.copy(barStyle = v) } }, 3)
                     if (s.media != MediaMode.OFF) Pair2(
                         { OptionGroup("TAP TO EXPAND", onOff(s.mediaExpand) { v -> onUpdate { it.copy(mediaExpand = v) } }, 2, it) },
                         { if (s.media == MediaMode.TAB) OptionGroup("SWITCH TO MEDIA ON PLAY", onOff(s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }, 2, it) },
@@ -176,6 +179,7 @@ fun SystemConfig(
                         { OptionGroup("OPEN KEYBOARD", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
                     Pair2({ OptionGroup("ENTER LAUNCHES 1ST", onOff(s.enterLaunch) { v -> onUpdate { it.copy(enterLaunch = v) } }, 2, it) },
                         { OptionGroup("REMEMBER FILTERS", onOff(s.keepFilters) { v -> onUpdate { it.copy(keepFilters = v) } }, 2, it) })
+                    OptionGroup("ALPHABET STRIP", choices(s.alphabet, AlphaMode.OFF to "OFF", AlphaMode.TOUCH to "ON TOUCH", AlphaMode.ALWAYS to "ALWAYS") { v -> onUpdate { it.copy(alphabet = v) } }, 3)
                 }
             }
             item {

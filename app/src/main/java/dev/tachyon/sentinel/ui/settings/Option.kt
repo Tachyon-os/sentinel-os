@@ -116,13 +116,13 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
     "DISPLAY" to "theme dark light auto accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
-    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment 24h 12h seconds date format",
-    "ATMOS" to "weather temperature celsius fahrenheit city location forecast",
-    "HOME" to "media player music dock bar clock tab expand header hint readouts dock labels",
+    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment terminal matrix split 24h 12h seconds date format",
+    "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
+    "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels",
     "READOUTS" to "slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar",
-    "DOCK" to "favorites favourites dock style brackets rail minimal slots",
+    "DOCK" to "favorites favourites dock style brackets rail minimal slots icon size pack color colour monochrome",
     "GESTURES" to "swipe up down double tap hold lock signals quick",
-    "INDEX" to "app list apps drawer search sort packages keyboard focus enter launch filters remember",
+    "INDEX" to "app list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "notifications badges dots preview text",
     "SYSTEM" to "haptics vibration sound tap launch fx animation status bar navigation nav bar",

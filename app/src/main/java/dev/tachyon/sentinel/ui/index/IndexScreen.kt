@@ -50,6 +50,8 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.data.move
 import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.AlphaMode
+import dev.tachyon.sentinel.data.letterIndex
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -122,7 +124,10 @@ fun IndexScreen(
             }
         }
         if (tab == "SORT") ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, 4.dp)
-        LazyColumn(Modifier.weight(1f).padding(top = 10.dp), listState) {
+        val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
+        val strip = s.alphabet != AlphaMode.OFF && list.size > 12
+        Box(Modifier.weight(1f).padding(top = 10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(end = if (strip) 30.dp else 0.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
                 IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
@@ -131,6 +136,8 @@ fun IndexScreen(
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
                     Modifier.padding(vertical = 24.dp), color = LocalAccent.current, spacing = 0.2.em)
             }
+        }
+        if (strip) AlphabetBar(letters, listState, s.alphabet)
         }
         if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.3f))) {
             HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)

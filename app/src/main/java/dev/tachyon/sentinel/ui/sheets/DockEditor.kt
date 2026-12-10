@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.settings.Opt
+import androidx.compose.ui.platform.LocalContext
+import dev.tachyon.sentinel.system.IconPacks
+import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.moveInDock
@@ -60,6 +64,11 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val byKey = remember(apps) { apps.associateBy { it.key } }
     val docked = s.dockKeys.mapNotNull { byKey[it] }
     OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL") { v -> onUpdate { it.copy(dockStyle = v) } }, 3)
+    OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
+    val ctx = LocalContext.current
+    val packs = remember { IconPacks.installed(ctx) }
+    if (packs.isEmpty()) Caption("ICON PACK // NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE")
+    else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
     OptionGroup("ICON SIZE", choices(s.iconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(iconSize = v) } }, 4)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Caption("DOCK // ${docked.size} OF $MAX_DOCK · LEFT TO RIGHT")
