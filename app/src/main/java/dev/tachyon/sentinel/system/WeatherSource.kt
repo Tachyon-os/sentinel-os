@@ -26,8 +26,8 @@ data class Atmos(val weather: Weather, val place: String)
 object WeatherSource {
     suspend fun fetch(ctx: Context, s: Settings): Atmos? = withContext(Dispatchers.IO) {
         runCatching {
-            val (lat, lon, place) = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "LOCAL") }
-                ?: return@runCatching null
+            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "LOCAL") }
+            val (lat, lon, place) = spot ?: return@runCatching null
             parseWeather(get(forecastUrl(lat, lon, s.wxUnit)))?.let { Atmos(it, place) }
         }.getOrNull()
     }
