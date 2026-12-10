@@ -68,7 +68,7 @@ class IndexLogicTest {
         val six = Settings(favs = (1..5).map { "k$it" }).toggleFav("k6")
         assertEquals((1..6).map { "k$it" }, six.favs)
         assertEquals((1..5).map { "k$it" }, six.dockKeys)
-        assertEquals(listOf("a"), Settings().toggleFav("a").dockKeys)
+        assertEquals(emptyList(), Settings().toggleFav("a").dockKeys) // favoriting never adds to the dock
     }
 
     @Test fun removingFromTheDockKeepsTheFavorite() {
