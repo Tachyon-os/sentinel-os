@@ -2,7 +2,7 @@
 
 # SENTINEL OS
 
-**A HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way.
+**A HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way, This is a passion project,I'm still learning so I hope we can see it improve even more as time goes on
 
 <img src="docs/screenshots/home-orbit.jpg" width="250" alt="Orbit face with the weather panel and colored dock icons">&nbsp;
 <img src="docs/screenshots/home-mocha.jpg" width="250" alt="Orbit face on the Catppuccin palette with the weather line">&nbsp;
@@ -69,32 +69,6 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 | Internet, network state | Weather and the NET readout |
 | Request uninstall | The UNINSTALL button |
 
-## Build
-
-Requires JDK 17 and the Android SDK (compile SDK 36).
-
-```sh
-./gradlew assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # unit tests
-./gradlew connectedDebugAndroidTest   # UI tests, on a device or emulator
-```
-
-Every push builds and tests on GitHub Actions, and the newest commit on the branch publishes the APK above.
-
-## Project layout
-
-```
-app/src/main/java/dev/tachyon/sentinel
-├── data/      settings, the app list, sorting and filtering, weather, media, icon packs
-├── system/    Android services: notifications, screen lock, readouts, weather, sounds
-└── ui/
-    ├── home/      header, readouts, dock, music player, weather
-    ├── faces/     the clock faces
-    ├── index/     the app list and the A–Z strip
-    ├── sheets/    hold menu, quick settings, signals, icon picker
-    ├── settings/  System Config
-    └── theme/     colors, palettes and fonts
-```
 
 ## Credits
 
