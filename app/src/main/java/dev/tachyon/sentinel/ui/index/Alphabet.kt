@@ -47,7 +47,7 @@ import kotlin.math.roundToInt
 private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".toList()
 
 /**
- * The A–Z strip on the list's right edge. Slide a finger along it to jump; the letter under the finger shows large
+ * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump; the letter under the finger shows large
  * beside it. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
  */
 @Composable
@@ -74,21 +74,22 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         target(c)?.let { scope.launch { list.scrollToItem(it) } }
     }
 
+    // both edges take the finger, so either thumb works; the letters always draw on the right
+    val drag = Modifier.pointerInput(letters) {
+        awaitEachGesture {
+            val down = awaitFirstDown(); down.consume()
+            touching = true; pick(down.position.y, size.height)
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull() ?: break
+                if (!change.pressed) break
+                change.consume(); pick(change.position.y, size.height)
+            }
+            touching = false; current = null
+        }
+    }
+    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(28.dp).testTag("alphabetLeft").then(drag))
     Column(
-        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(28.dp).testTag("alphabet")
-            .graphicsLayer { alpha = shown }
-            .pointerInput(letters) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(); down.consume()
-                    touching = true; pick(down.position.y, size.height)
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull() ?: break
-                        if (!change.pressed) break
-                        change.consume(); pick(change.position.y, size.height)
-                    }
-                    touching = false; current = null
-                }
-            },
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(28.dp).testTag("alphabet").graphicsLayer { alpha = shown }.then(drag),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
         alphabet.forEach { c ->

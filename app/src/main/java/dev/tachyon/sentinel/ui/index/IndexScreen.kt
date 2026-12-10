@@ -127,7 +127,7 @@ fun IndexScreen(
         val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         Box(Modifier.weight(1f).padding(top = 10.dp)) {
-        LazyColumn(Modifier.fillMaxSize().padding(end = if (strip) 30.dp else 0.dp), listState) {
+        LazyColumn(Modifier.fillMaxSize().padding(start = if (strip) 28.dp else 0.dp, end = if (strip) 30.dp else 0.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
                 IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
