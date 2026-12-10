@@ -14,6 +14,7 @@ enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
+enum class IconSize(val dp: Int) { S(28), M(36), L(44), XL(52) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
@@ -71,6 +72,7 @@ data class Settings(
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
     val keepFilters: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
+    val iconSize: IconSize = IconSize.M,
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",
     // weather

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.moveInDock
 import dev.tachyon.sentinel.data.toggleDock
@@ -59,6 +60,7 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val byKey = remember(apps) { apps.associateBy { it.key } }
     val docked = s.dockKeys.mapNotNull { byKey[it] }
     OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL") { v -> onUpdate { it.copy(dockStyle = v) } }, 3)
+    OptionGroup("ICON SIZE", choices(s.iconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(iconSize = v) } }, 4)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Caption("DOCK // ${docked.size} OF $MAX_DOCK · LEFT TO RIGHT")
         if (docked.isEmpty()) Caption("DOCK EMPTY // SEARCH BELOW TO ADD", color = t.mute)

@@ -51,17 +51,20 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
     }
     Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(if (s.dockStyle == DockStyle.BRACKETS) 8.dp else 0.dp)) {
         apps.forEachIndexed { i, app ->
+        // the cell grows with the icon so bigger icons never touch the frame
+        val icon = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
+        val tall = (icon + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
         val cell = when (s.dockStyle) {
-            DockStyle.BRACKETS -> Modifier.height(76.dp).brackets(t.fg)
-            DockStyle.RAIL -> Modifier.height(64.dp).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
-            DockStyle.MINIMAL -> Modifier.height(64.dp)
+            DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
+            DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
+            DockStyle.MINIMAL -> Modifier.height(tall)
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp).background(LocalAccent.current))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.dockLabel != DockLabel.NAME) {
                     val bmp by produceState<ImageBitmap?>(null, app.key) { value = withContext(Dispatchers.IO) { icon(app.key) } }
-                    bmp?.let { Image(it, null, Modifier.size(24.dp), colorFilter = mono) }
+                    bmp?.let { Image(it, null, Modifier.size(s.iconSize.dp.dp), colorFilter = mono) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = 4.dp), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
             }
