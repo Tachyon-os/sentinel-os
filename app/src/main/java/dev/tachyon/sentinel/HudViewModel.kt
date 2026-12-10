@@ -259,7 +259,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.QUICK -> openQuick(QuickTab.CHRONO)
         Action.FULL -> open(View.SETTINGS)
         Action.SIGNALS -> nav.update { if (access.value.notifications) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
-        Action.LOCK -> if (!LockService.lock() && !AdminLock.lock(getApplication())) showCard(AccessCard.LOCK)
+        Action.LOCK -> if (LockService.lock() || AdminLock.lock(getApplication())) Unit else showCard(AccessCard.LOCK)
         Action.NONE -> Unit
     }
 }
