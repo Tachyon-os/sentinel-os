@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.runtime.collectAsState
+import dev.tachyon.sentinel.ui.settings.BackupUi
+import android.net.Uri
 import android.Manifest
 import android.app.Activity
 import androidx.compose.runtime.derivedStateOf
@@ -104,6 +107,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     LaunchedEffect(s.weather != WxMode.OFF || Readout.WX in s.slots, s.wxCity.isBlank()) {
         if ((s.weather != WxMode.OFF || Readout.WX in s.slots) && s.wxCity.isBlank() && !ui.access.location) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
     }
+    // backups: a folder picked once, and any zip to restore from
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setBackupFolder) }
+    val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::restoreBackup) }
+    val backups by vm.backups.collectAsState()
+    LaunchedEffect(ui.nav.view == View.SETTINGS) { if (ui.nav.view == View.SETTINGS && s.backupFolder.isNotEmpty()) vm.listBackups() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
@@ -131,6 +139,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
+                    backup = BackupUi(
+                        s.backupFolder.takeIf { it.isNotEmpty() }?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':')?.ifEmpty { "STORAGE" }?.uppercase() },
+                        backups, { pickFolder.launch(null) }, vm::exportBackup, vm::restoreBackup,
+                        { pickBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
+                    ),
                 )
             }
             if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)

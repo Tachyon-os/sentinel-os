@@ -2,6 +2,15 @@ package dev.tachyon.sentinel
 
 import android.app.ActivityOptions
 import android.app.Application
+import android.content.Intent
+import android.provider.DocumentsContract
+import dev.tachyon.sentinel.data.backupName
+import dev.tachyon.sentinel.data.decodeSettings
+import dev.tachyon.sentinel.data.encodeSettings
+import dev.tachyon.sentinel.data.nextBackupNumber
+import dev.tachyon.sentinel.data.readBackup
+import dev.tachyon.sentinel.data.writeBackup
+import java.time.LocalDate
 import android.app.Notification
 import android.os.Build
 import dev.tachyon.sentinel.data.Signal
@@ -170,6 +179,56 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     fun clearSignals() = SignalsListener.dismissAll()
     fun dismissSignal(sig: Signal) { SignalsListener.dismiss(sig.key) }
     fun media(action: MediaAction) { SignalsListener.media(action) }
+
+    /** Backups in the chosen folder, newest first, as (file name, document URI). */
+    val backups = MutableStateFlow<List<Pair<String, Uri>>>(emptyList())
+
+    fun setBackupFolder(uri: Uri) {
+        val app = getApplication<Application>()
+        runCatching { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        update { it.copy(backupFolder = uri.toString()) }
+        listBackups(uri.toString())
+    }
+
+    fun listBackups(folder: String = ui.value.settings.backupFolder) = viewModelScope.launch(Dispatchers.IO) {
+        backups.value = folderFiles(folder).filter { (name, _) -> name.startsWith("Sentinel-") && name.endsWith(".zip") }.sortedByDescending { (name, _) -> nextBackupNumber(listOf(name)) }
+    }
+
+    private fun folderFiles(folder: String): List<Pair<String, Uri>> = runCatching {
+        val tree = Uri.parse(folder)
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        getApplication<Application>().contentResolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(1) to DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))) }
+        }.orEmpty()
+    }.getOrDefault(emptyList())
+
+    /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder: every setting, plus the wallpaper and font files. */
+    fun exportBackup() = viewModelScope.launch(Dispatchers.IO) {
+        val app = getApplication<Application>(); val s = store.settings.first()
+        val saved = runCatching {
+            val tree = Uri.parse(s.backupFolder)
+            val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            val name = backupName(nextBackupNumber(folderFiles(s.backupFolder).map { it.first }), LocalDate.now())
+            val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name)!!
+            app.contentResolver.openOutputStream(doc)!!.use { out ->
+                writeBackup(out, encodeSettings(s), media.wallpaper?.let { (media.wallpaperName ?: it.name) to it }, media.font?.let { (media.fontName ?: it.name) to it })
+            }
+            name
+        }.getOrNull()
+        toast(saved?.let { "SAVED // $it" } ?: "COULD NOT SAVE // PICK THE BACKUP FOLDER AGAIN")
+        listBackups(s.backupFolder)
+    }
+
+    /** Restores settings, wallpaper and font from a backup zip; this phone keeps its own backup folder. */
+    fun restoreBackup(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val backup = runCatching { getApplication<Application>().contentResolver.openInputStream(uri)?.use(::readBackup) }.getOrNull()
+            ?: return@launch toast("NOT A SENTINEL BACKUP")
+        backup.wallpaper?.let { (name, bytes) -> media.saveWallpaper(bytes.inputStream(), name) }
+        backup.font?.let { (name, bytes) -> media.saveFont(bytes.inputStream(), name) }
+        store.update { now -> decodeSettings(backup.settings).copy(backupFolder = now.backupFolder) }
+        mediaVersion.update { it + 1 }
+        toast("RESTORED // ${displayName(uri) ?: "BACKUP"}")
+    }
 
     /** Home-screen player state: which clock tab shows, and the track whose player was dismissed. */
     var mediaTab by mutableStateOf(false)
