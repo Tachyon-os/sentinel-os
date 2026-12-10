@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, SPLIT }
+
+/** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
+val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.ARCS || this == Face.RADAR
 enum class BlockLayout { STACK, ROW }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }

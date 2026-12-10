@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +50,6 @@ import androidx.compose.runtime.setValue
 import dev.tachyon.sentinel.data.rate
 import dev.tachyon.sentinel.data.speedText
 import dev.tachyon.sentinel.system.network
-import dev.tachyon.sentinel.system.linkSpeed
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.system.trafficBytes
 import android.os.SystemClock
@@ -71,16 +73,19 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, minute) {
         value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
     }
-    // NET: the type in the label, the live speed as the value, refreshed every two seconds while shown
-    val net by produceState<Triple<String, String, String?>?>(null, Readout.NET in s.slots) {
+    // NET: the type in the label, the live speed as the value, every two seconds while home is on screen
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val net by produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
         if (Readout.NET !in s.slots) return@produceState
-        var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
-        while (true) {
-            val (type, link) = withContext(Dispatchers.IO) { network(ctx) to linkSpeed(ctx) }
-            delay(2000)
-            val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
-            value = Triple(type, if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at)), link)
-            bytes = nowBytes; at = now
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
+            while (true) {
+                val type = withContext(Dispatchers.IO) { network(ctx) }
+                delay(2000)
+                val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
+                value = type to if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at))
+                bytes = nowBytes; at = now
+            }
         }
     }
     // battery: the sticky broadcast gives the level at once, then every change while home is on screen
@@ -132,23 +137,24 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp), s)
             else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
-            if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally)) }
+            if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)) }
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
-                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(),
-                notes = net?.third?.let { mapOf(Readout.NET to it) } ?: emptyMap(), power = power)
+                ui.signals.isNotEmpty(), Modifier.padding(top = 48.dp),
+                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power)
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
-            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
-                Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Icons.UP, size = 14.dp, color = t.soft)
-                    HudText("ALL UNITS // ${ui.apps.size}", color = t.soft, spacing = 0.3.em)
+            val bar = track?.takeIf { s.media == MediaMode.BAR }
+            bar?.let { MediaBar(it, vm::media, expand, dismiss, s.barStyle, s) }
+            Spacer(Modifier.height(if (bar != null) 24.dp else 8.dp))
+            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
+            // a small handle under the dock; swiping up does the same
+            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp)) {
+                Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon(Icons.UP, size = 10.dp, color = t.mute)
+                    HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.mute, spacing = 0.35.em)
                 }
             }
-            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle, s)
-            Spacer(Modifier.height(8.dp))
-            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
         }
     }
 }

@@ -1,9 +1,12 @@
 package dev.tachyon.sentinel.ui.faces
 
+import dev.tachyon.sentinel.data.round
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -19,7 +22,7 @@ import dev.tachyon.sentinel.data.Settings
 @Composable
 fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(300.dp).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
+        modifier.width(300.dp).then(if (s.face.round) Modifier.height(300.dp) else Modifier.height(IntrinsicSize.Min)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
     ) {
         // the face is a fixed 300 dp drawing, so the phone's font-size setting must not grow its digits past the box
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) { FaceContent(state, s) }

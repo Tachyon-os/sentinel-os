@@ -1,5 +1,17 @@
 package dev.tachyon.sentinel.ui.home
 
+import kotlinx.coroutines.launch
+import kotlin.math.sign
+import kotlin.math.abs
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.Animatable
 import android.os.SystemClock
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -122,7 +134,23 @@ private fun Progress(value: Float) {
     }
 }
 
-/** DOCK BAR: a slim player above the dock. Tap the track to expand it. */
+/** Swiping the bar sideways past a third of its width dismisses it; a shorter swipe springs back. */
+@Composable
+private fun Modifier.swipeAway(onDismiss: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope(); val dx = remember { Animatable(0f) }
+    val dismiss by rememberUpdatedState(onDismiss)
+    return testTag("mediaBar")
+        .semantics { customActions = listOf(CustomAccessibilityAction("Dismiss player") { dismiss(); true }) }
+        .graphicsLayer { translationX = dx.value; alpha = 1f - (abs(dx.value) / size.width).coerceIn(0f, 1f) }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragEnd = { scope.launch { if (abs(dx.value) > size.width / 3f) { dx.animateTo(sign(dx.value) * size.width); dismiss() } else dx.animateTo(0f) } },
+                onDragCancel = { scope.launch { dx.animateTo(0f) } },
+            ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + d) } }
+        }
+}
+
+/** DOCK BAR: a slim player above the dock. Tap the track to expand it, swipe it sideways to dismiss it. */
 @Composable
 fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, style: BarStyle = BarStyle.CLASSIC, s: Settings? = null) {
     when (style) {
@@ -132,7 +160,7 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
     }
     val t = LocalTokens.current
     val at = rememberElapsed(track)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(64.dp).brackets(t.line(.35f)).padding(start = 8.dp, end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = 8.dp).height(64.dp).brackets(t.line(.35f)).padding(start = 8.dp, end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(56.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).border(1.dp, t.line(.25f)).padding(bottom = 12.dp), Alignment.BottomCenter) { Levels(track.playing, s, 32.dp, 22.dp, 4.dp) }
@@ -145,7 +173,6 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
         }
         Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, border = false)
         Control(MediaAction.NEXT, track.playing, 44.dp, onMedia, border = false)
-        HudButton(onDismiss, Modifier.size(44.dp), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 16.dp, color = t.dim) }
     }
 }
 
@@ -155,7 +182,7 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
     val t = LocalTokens.current
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.35f)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = 8.dp).brackets(t.line(.35f)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             HudButton(onExpand, Modifier.weight(1f), label = "Expand player") {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -169,7 +196,6 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
                     }
                 }
             }
-            HudButton(onDismiss, Modifier.size(40.dp).align(Alignment.Top), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Caption(clockText(at))
@@ -186,7 +212,7 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
 private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, s: Settings?) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val progress = track.progress(rememberElapsed(track))
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(44.dp).drawBehind {
+    Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = 8.dp).height(44.dp).drawBehind {
         drawLine(t.line(.15f), Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx())
         drawLine(accent, Offset(0f, size.height), Offset(size.width * progress.coerceIn(0f, 1f), size.height), 2.dp.toPx())
     }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
@@ -197,7 +223,6 @@ private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -
             }
         }
         Control(MediaAction.TOGGLE, track.playing, 40.dp, onMedia, border = false)
-        HudButton(onDismiss, Modifier.size(40.dp), label = "Dismiss player") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
     }
 }
 
