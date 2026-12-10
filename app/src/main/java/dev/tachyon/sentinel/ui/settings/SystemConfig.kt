@@ -88,7 +88,7 @@ fun SystemConfig(
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("BUILD 0.1.0 // CHANGES APPLY LIVE")
+                Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
