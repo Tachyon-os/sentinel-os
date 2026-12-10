@@ -18,6 +18,11 @@ class FaceMathTest {
         assertEquals(listOf(true, true), bits(3, 2))
     }
 
+    @Test fun matrixDigitsAreFiveByseven() {
+        assertEquals(listOf("00100", "01100", "00100", "00100", "00100", "00100", "01110"), glyph('1'))
+        assertEquals(true, ('0'..'9').all { d -> glyph(d).size == 7 && glyph(d).all { it.length == 5 } })
+    }
+
     @Test fun sevenSegmentDigits() {
         assertEquals(setOf(1, 2), segments('1'))
         assertEquals(7, segments('8').size)

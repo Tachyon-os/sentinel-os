@@ -70,6 +70,12 @@ class IndexLogicTest {
         assertEquals(filtered.copy(keepFilters = true), filtered.copy(keepFilters = true).freshIndex())
     }
 
+    @Test fun alphabetJumpsToTheFirstAppOfEachLetter() {
+        assertEquals(mapOf('#' to 0, 'A' to 1, 'C' to 3), letterIndex(listOf("99 TAXI", "AMAZON", "ALIEXPRESS", "CHROME")))
+        assertEquals('#', letterOf("Ícone".drop(1).let { "_x" }))
+        assertEquals('E', letterOf("éclair"))
+    }
+
     @Test fun batteryCellsRoundUp() {
         assertEquals(7, litCells(69)); assertEquals(10, litCells(100)); assertEquals(0, litCells(0)); assertEquals(1, litCells(3))
     }

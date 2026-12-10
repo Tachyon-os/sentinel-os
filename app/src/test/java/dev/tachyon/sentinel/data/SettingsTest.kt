@@ -56,6 +56,12 @@ class SettingsTest {
         assertEquals("", Settings().wxCity)
     }
 
+    @Test fun newOptionDefaults() {
+        assertEquals(WxSource.BEST, Settings().wxSource)
+        assertEquals(AlphaMode.TOUCH, Settings().alphabet)
+        assertEquals(BarStyle.CLASSIC, Settings().barStyle)
+    }
+
     @Test fun dockIconsStartBiggerAndResize() {
         assertEquals(IconSize.M, Settings().iconSize)
         assertEquals(listOf(28, 36, 44, 52), IconSize.entries.map { it.dp })

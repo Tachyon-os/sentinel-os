@@ -23,6 +23,17 @@ class WeatherTest {
         assertTrue("fahrenheit" !in forecastUrl(-23.5, -46.6, WxUnit.C))
     }
 
+    @Test fun sourcePicksTheModel() {
+        assertTrue("models=gfs_seamless" in forecastUrl(1.0, 2.0, WxUnit.C, WxSource.GFS))
+        assertTrue("models=" !in forecastUrl(1.0, 2.0, WxUnit.C, WxSource.BEST))
+    }
+
+    @Test fun agreementIsTheShareOfModelsSeeingTheSameSky() {
+        val json = """{"current":{"weather_code_ecmwf_ifs025":61,"weather_code_gfs_seamless":63,"weather_code_icon_seamless":3,"weather_code_meteofrance_seamless":80}}"""
+        assertEquals(75, agreement(json, "RAIN"))
+        assertEquals(null, agreement("""{"current":{}}""", "RAIN"))
+    }
+
     @Test fun geocodingFindsTheFirstPlace() {
         assertEquals(Triple(-23.55, -46.63, "SÃO PAULO"), parsePlace("""{"results":[{"name":"São Paulo","latitude":-23.55,"longitude":-46.63}]}"""))
         assertEquals(null, parsePlace("""{"generationtime_ms":0.5}"""))

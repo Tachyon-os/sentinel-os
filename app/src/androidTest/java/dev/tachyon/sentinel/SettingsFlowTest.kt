@@ -71,6 +71,7 @@ class SettingsFlowTest {
 
     @Test fun quickConfigSwitchesFaceLive() {
         host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("faceList").performClick()
         rule.onNodeWithText("RADAR").performClick()
         rule.runOnIdle { assertEquals(Face.RADAR, current.face) }
     }
