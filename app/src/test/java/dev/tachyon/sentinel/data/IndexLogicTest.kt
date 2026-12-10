@@ -98,26 +98,48 @@ class IndexLogicTest {
 
     @Test fun categorizeUsesDeclaredThenNameHints() {
         assertEquals(AppCategory.GAMES, categorize("com.x", "Whatever", android.content.pm.ApplicationInfo.CATEGORY_GAME))
-        assertEquals(AppCategory.AUDIO, categorize("com.spotify.music", "Spotify", -1))
-        assertEquals(AppCategory.VIDEO, categorize("com.google.android.youtube", "YouTube", -1))
+        assertEquals(AppCategory.MEDIA, categorize("com.spotify.music", "Spotify", -1))
+        assertEquals(AppCategory.MEDIA, categorize("com.x", "Whatever", android.content.pm.ApplicationInfo.CATEGORY_VIDEO))
         assertEquals(AppCategory.SOCIAL, categorize("com.whatsapp", "WhatsApp", -1))
-        assertEquals(AppCategory.OTHER, categorize("com.bank.app", "Bradesco", -1))
+        assertEquals(AppCategory.SOCIAL, categorize("com.x", "Whatever", android.content.pm.ApplicationInfo.CATEGORY_NEWS))
+        assertEquals(AppCategory.MONEY, categorize("com.bradesco", "Bradesco", -1))
+        assertEquals(AppCategory.MONEY, categorize("com.alibaba.aliexpresshd", "AliExpress", -1))
+        assertEquals(AppCategory.HEALTH, categorize("com.strava", "Strava", -1))
+        assertEquals(AppCategory.TRAVEL, categorize("com.ubercab", "Uber", -1))
+        assertEquals(AppCategory.PHOTOS, categorize("com.sec.android.app.camera", "Camera", -1))
+        assertEquals(AppCategory.TOOLS, categorize("com.x.y", "Calculator", -1))
+    }
+
+    @Test fun categoriesReadLikeTheSamsungRooms() {
+        assertEquals(listOf("SOCIAL & NEWS", "MUSIC & VIDEO", "PHOTOS", "GAMES", "TRAVEL & MAPS", "PRODUCTIVITY", "MONEY & SHOPPING", "HEALTH & FITNESS", "TOOLS & MORE"),
+            AppCategory.entries.map { it.title })
+    }
+
+    @Test fun oldCategoryNamesStillLoad() {
+        val s = decodeSettings("""{"catFilter":"AUDIO","categories":{"a":"MAPS","b":"OTHER","c":"IMAGE","d":"NEWS"}}""")
+        assertEquals(AppCategory.MEDIA, s.catFilter)
+        assertEquals(mapOf("a" to AppCategory.TRAVEL, "b" to AppCategory.TOOLS, "c" to AppCategory.PHOTOS, "d" to AppCategory.SOCIAL), s.categories)
+    }
+
+    @Test fun videoAppsAreKnownForThePlayerPreview() {
+        assertEquals(true, isVideoApp("com.google.android.youtube"))
+        assertEquals(false, isVideoApp("com.spotify.music"))
     }
 
     @Test fun categoryFilterAndTypeSort() {
-        val spotify = AppEntry("s/.M#0", "com.spotify.music", "Spotify", 0, AppCategory.AUDIO)
-        val yt = AppEntry("y/.M#0", "com.google.android.youtube", "YouTube", 0, AppCategory.VIDEO)
-        val deezer = AppEntry("d/.M#0", "deezer.android", "Deezer", 0, AppCategory.AUDIO)
+        val spotify = AppEntry("s/.M#0", "com.spotify.music", "Spotify", 0, AppCategory.MEDIA)
+        val yt = AppEntry("y/.M#0", "com.google.android.youtube", "YouTube", 0, AppCategory.MEDIA)
+        val deezer = AppEntry("d/.M#0", "deezer.android", "Deezer", 0, AppCategory.MEDIA)
         val list = listOf(yt, spotify, deezer, calc)
-        assertEquals(listOf("Deezer", "Spotify"), names(visibleApps(list, Settings(catFilter = AppCategory.AUDIO), "", true, emptyMap())))
+        assertEquals(listOf("Deezer", "Spotify", "YouTube"), names(visibleApps(list, Settings(catFilter = AppCategory.MEDIA), "", true, emptyMap())))
         assertEquals(listOf("Deezer", "Spotify", "YouTube", "Calculator"), names(visibleApps(list, Settings(sort = Sort.TYPE), "", true, emptyMap())))
     }
 
     @Test fun manualTypeOverridesAutomatic() {
-        val bank = AppEntry("b/.M#0", "com.bank", "Bradesco", 0, AppCategory.OTHER)
+        val bank = AppEntry("b/.M#0", "com.bank", "Bradesco", 0, AppCategory.TOOLS)
         val s = Settings(categories = mapOf(bank.key to AppCategory.WORK), catFilter = AppCategory.WORK)
         assertEquals(AppCategory.WORK, bank.type(s))
         assertEquals(listOf("Bradesco"), names(visibleApps(listOf(bank, calc), s, "", true, emptyMap())))
-        assertEquals(AppCategory.OTHER, bank.type(Settings()))
+        assertEquals(AppCategory.TOOLS, bank.type(Settings()))
     }
 }

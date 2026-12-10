@@ -75,9 +75,23 @@ class PaletteThemeTest {
         assertEquals(null, Palettes.first().tokens)
     }
 
-    @Test fun lattePaletteIsLightWhateverTheThemeSays() {
-        assertEquals(true, isLight(Settings(palette = "CATPPUCCIN · LATTE", theme = Theme.DARK), 12, systemDark = true))
-        assertEquals(false, isLight(Settings(palette = "DRACULA", theme = Theme.LIGHT), 12, systemDark = false))
+    @Test fun everyPaletteHasALightAndADarkSide() {
+        assertEquals(Color(0xFFECEFF4), tokensFor(Settings(palette = "NORD"), light = true).bg)
+        assertEquals(Color(0xFF1E1E2E), tokensFor(Settings(palette = "CATPPUCCIN · LATTE"), light = false).bg)
+        assertEquals(Color(0xFFEFF1F5), tokensFor(Settings(palette = "CATPPUCCIN · MOCHA"), light = true).bg)
+        assertEquals(true, Palettes.drop(1).all { it.dark != null && it.light != null })
+        assertEquals(false, isLight(Settings(palette = "CATPPUCCIN · LATTE", theme = Theme.DARK), 12, systemDark = true))
+    }
+
+    @Test fun catppuccinSwapsToTheMatchingFlavorAccent() {
+        assertEquals(Color(0xFF8839EF), effectiveAccent(Settings(accent = 0xFFCBA6F7, palette = "CATPPUCCIN · MOCHA"), light = true))
+        assertEquals(Color(0xFFCBA6F7), effectiveAccent(Settings(accent = 0xFF8839EF, palette = "CATPPUCCIN · LATTE"), light = false))
+    }
+
+    @Test fun lightAccentsStayReadable() {
+        val s = Settings(accent = 0xFF8FBCBB, palette = "NORD")
+        assertTrue(contrast(effectiveAccent(s, light = true), tokensFor(s, light = true).bg) >= 3.0)
+        assertEquals(Color(0xFF8FBCBB), effectiveAccent(s, light = false))
     }
 
     @Test fun pickingAColorSetsThePaletteOrClearsIt() {
