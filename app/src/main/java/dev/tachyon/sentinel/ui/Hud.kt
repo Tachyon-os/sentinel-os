@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.MarqueeSpacing
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,15 +50,23 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** Single-line HUD text: mono body font by default, the display font with [display]. */
+/**
+ * Single-line HUD text: mono body font by default, the display font with [display]. A single line too long for its
+ * space rolls like a billboard (25 dp/s, after a second on screen); with motion off it ends in "…" instead.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HudText(
     text: String, modifier: Modifier = Modifier, size: TextUnit = 11.sp, color: Color = LocalTokens.current.fg,
     spacing: TextUnit = 0.12.em, display: Boolean = false, style: TextStyle = TextStyle.Default, maxLines: Int = 1,
-) = Text(
-    text, modifier, color = color, fontSize = size, letterSpacing = spacing, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
-    fontFamily = if (display) LocalDisplayFont.current else LocalTextFont.current, style = style, softWrap = maxLines > 1,
-)
+) {
+    val roll = maxLines == 1 && LocalMotion.current
+    Text(
+        text, if (roll) modifier.basicMarquee(initialDelayMillis = 1000, repeatDelayMillis = 1000, spacing = MarqueeSpacing(32.dp), velocity = 25.dp) else modifier,
+        color = color, fontSize = size, letterSpacing = spacing, maxLines = maxLines, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
+        fontFamily = if (display) LocalDisplayFont.current else LocalTextFont.current, style = style, softWrap = maxLines > 1,
+    )
+}
 
 /** Small dim caption, e.g. "LOCAL TIME". */
 @Composable
