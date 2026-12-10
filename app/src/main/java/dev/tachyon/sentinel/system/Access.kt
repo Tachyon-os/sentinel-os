@@ -10,7 +10,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 
 /** What special access the launcher has right now. */
-data class Access(val notifications: Boolean = false, val lock: Boolean = false, val calendar: Boolean = false)
+data class Access(val notifications: Boolean = false, val lock: Boolean = false, val calendar: Boolean = false, val phone: Boolean = false)
 
 enum class AccessCard { SIGNALS, LOCK }
 
@@ -18,6 +18,7 @@ fun readAccess(ctx: Context) = Access(
     notifications = ctx.packageName in NotificationManagerCompat.getEnabledListenerPackages(ctx),
     lock = LockService.enabled,
     calendar = ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
+    phone = ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED,
 )
 
 private fun Context.open(intent: Intent, fallback: Intent? = null) {

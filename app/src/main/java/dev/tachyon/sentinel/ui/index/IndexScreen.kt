@@ -125,7 +125,7 @@ fun IndexScreen(
         LazyColumn(Modifier.weight(1f).padding(top = 10.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).name}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
-                IndexRow(a, i, s, a.key in alerts, launch, onHold, if (s.sort == Sort.CUSTOM) ::move else null)
+                IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",

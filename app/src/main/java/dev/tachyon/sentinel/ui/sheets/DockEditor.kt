@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.settings.choices
+import dev.tachyon.sentinel.ui.settings.OptionGroup
+import dev.tachyon.sentinel.data.DockStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +55,7 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val byKey = remember(apps) { apps.associateBy { it.key } }
     val favs = s.favs.mapNotNull { byKey[it] }
+    OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL") { v -> onUpdate { it.copy(dockStyle = v) } }, 3)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Caption("FAVORITES // ${favs.size} OF $MAX_FAVS · LEFT TO RIGHT")
         if (favs.isEmpty()) Caption("NO FAVORITES YET // SEARCH BELOW TO ADD", color = t.mute)

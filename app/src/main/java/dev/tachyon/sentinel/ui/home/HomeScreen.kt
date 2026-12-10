@@ -36,6 +36,13 @@ import dev.tachyon.sentinel.QuickTab
 import dev.tachyon.sentinel.View
 import dev.tachyon.sentinel.UiState
 import dev.tachyon.sentinel.data.dockApps
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.rate
+import dev.tachyon.sentinel.data.speedText
+import dev.tachyon.sentinel.system.network
+import dev.tachyon.sentinel.system.trafficBytes
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.visible
 import dev.tachyon.sentinel.system.readout
@@ -54,6 +61,18 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val minute by remember { derivedStateOf { clock.value.mm } }
     val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, minute) {
         value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
+    }
+    // NET: the type in the label, the live speed as the value, refreshed every two seconds while shown
+    val net by produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
+        if (Readout.NET !in s.slots) return@produceState
+        var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
+        while (true) {
+            val type = withContext(Dispatchers.IO) { network(ctx) }
+            delay(2000)
+            val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
+            value = type to if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at))
+            bytes = nowBytes; at = now
+        }
     }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet() }
@@ -91,7 +110,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
-            if (s.showSlots) Readouts(s.slots, values + (dev.tachyon.sentinel.data.Readout.NOTIF to notif), ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp))
+            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }), ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
+                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap())
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {

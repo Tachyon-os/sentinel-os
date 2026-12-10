@@ -90,10 +90,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     LaunchedEffect(Readout.NEXT in s.slots) {
         if (Readout.NEXT in s.slots && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
+    val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
         calendar = { askCalendar.launch(Manifest.permission.READ_CALENDAR) },
+        phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }

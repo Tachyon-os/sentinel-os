@@ -23,6 +23,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DockLabel
+import dev.tachyon.sentinel.data.DockStyle
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.HudButton
@@ -39,8 +43,20 @@ private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation
 fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
     val t = LocalTokens.current
     if (apps.isEmpty()) return
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-        for (app in apps) HudButton({ onOpen(app.key) }, Modifier.weight(1f).height(76.dp).brackets(t.fg), label = app.label(s), onLongClick = { onHold(app.key) }) {
+    val line = t.line(.3f)
+    // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all
+    val row = when (s.dockStyle) {
+        DockStyle.RAIL -> Modifier.border(1.dp, line)
+        else -> Modifier
+    }
+    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(if (s.dockStyle == DockStyle.BRACKETS) 8.dp else 0.dp)) {
+        apps.forEachIndexed { i, app ->
+        val cell = when (s.dockStyle) {
+            DockStyle.BRACKETS -> Modifier.height(76.dp).brackets(t.fg)
+            DockStyle.RAIL -> Modifier.height(64.dp).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
+            DockStyle.MINIMAL -> Modifier.height(64.dp)
+        }
+        HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp).background(LocalAccent.current))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.dockLabel != DockLabel.NAME) {
@@ -49,6 +65,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = 4.dp), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
             }
+        }
         }
     }
 }

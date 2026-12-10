@@ -13,6 +13,7 @@ enum class Backdrop { DOTS, LINES, OFF }
 enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
+enum class DockStyle { BRACKETS, RAIL, MINIMAL }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
@@ -65,6 +66,7 @@ data class Settings(
     val enterLaunch: Boolean = true,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
+    val dockStyle: DockStyle = DockStyle.BRACKETS,
     // media player
     val media: MediaMode = MediaMode.BAR,
     val mediaAuto: Boolean = true,
