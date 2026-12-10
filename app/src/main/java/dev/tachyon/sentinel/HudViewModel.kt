@@ -18,7 +18,6 @@ import dev.tachyon.sentinel.data.relevant
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.LockService
-import dev.tachyon.sentinel.system.AdminLock
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Track
 import androidx.compose.runtime.getValue
@@ -108,7 +107,6 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
     fun refreshAccess() { access.value = readAccess(getApplication()) }
-    fun dropAdmin() = viewModelScope.launch { AdminLock.remove(getApplication()); delay(500); refreshAccess() }
     fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
     fun open(view: View) {
@@ -259,7 +257,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.QUICK -> openQuick(QuickTab.CHRONO)
         Action.FULL -> open(View.SETTINGS)
         Action.SIGNALS -> nav.update { if (access.value.notifications) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
-        Action.LOCK -> if (LockService.lock() || AdminLock.lock(getApplication())) Unit else showCard(AccessCard.LOCK)
+        Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
         Action.NONE -> Unit
     }
 }

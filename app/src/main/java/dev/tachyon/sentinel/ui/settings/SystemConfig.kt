@@ -329,7 +329,7 @@ private fun UploadButton(text: String, onClick: () -> Unit) {
 /** Everything the launcher may ask Android for, in one place, each with its reason. */
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
-    val lock: () -> Unit = {}, val admin: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
+    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
 )
 
 @Composable
@@ -339,13 +339,12 @@ private fun AccessSection(access: Access, g: Grants) = Section("16", "ACCESS", "
             GroupLabel(name)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 HudText(why, Modifier.weight(1f), size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
-                OptionButton(Opt(if (granted) "ACTIVE" else "GRANT", !granted, onClick = grant), Modifier.width(96.dp).testTag("grant_$name"))
+                OptionButton(Opt(if (granted) "ACTIVE" else "GRANT", !granted, onClick = grant), Modifier.width(96.dp))
             }
         }
     row("HOME APP", "MAKES SENTINEL YOUR HOME SCREEN", g.isHome, g.home)
     row("NOTIFICATION ACCESS", "SIGNALS PANEL, NOTIF COUNT AND RED DOTS", access.notifications, g.notifications)
-    row("SCREEN LOCK · DEVICE ADMIN", "DOUBLE-TAP TO LOCK · BANK APPS ALLOW IT · YOUR PIN IS NEEDED AFTER EACH LOCK · TAP ACTIVE TO TURN OFF, NEEDED BEFORE UNINSTALLING", access.admin, g.admin)
-    row("SCREEN LOCK · ACCESSIBILITY", "DOUBLE-TAP TO LOCK, FINGERPRINT STILL WORKS · READS NOTHING · SOME BANK APPS WON'T OPEN WHILE IT'S ON", access.lock, g.lock)
+    row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
     row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
     row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
     row("MICROPHONE", "LIVE VISUALIZER ONLY · READS THE LEVELS OF THE MUSIC PLAYING, RECORDS NOTHING", access.microphone, g.microphone)

@@ -61,8 +61,7 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 |---|---|
 | Home app role | Being your launcher |
 | Notification access | Signals panel, the NOTIF count, red dots and the music player |
-| Device admin | Double-tap to lock, the way bank apps accept; it can only lock the screen, and Android asks for your PIN after each lock. Turn it off in ACCESS before uninstalling |
-| Accessibility service | Double-tap to lock while keeping fingerprint unlock; it reads nothing on screen, but some bank apps refuse to open while it is on |
+| Accessibility service | Double-tap to lock; it reads nothing on screen |
 | Calendar | The NEXT readout |
 | Approximate location | Weather where you are; not needed if you type a city |
 | Phone state | Telling 5G from LTE in the NET readout |
