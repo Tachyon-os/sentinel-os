@@ -52,3 +52,18 @@ class ThemeTest {
         assertEquals(FontId.INTER, resolveFont(FontId.INTER, null, { false }, FontId.SHARE))
     }
 }
+
+class PaletteTest {
+    @Test fun sentinelPresetsComeFirstThenCatppuccin() {
+        assertEquals("SENTINEL", Palettes.first().name)
+        val mocha = Palettes.first { it.name == "CATPPUCCIN · MOCHA" }
+        assertEquals(14, mocha.colors.size)
+        assertEquals(0xFFCBA6F7, mocha.colors.first { it.first == "MAUVE" }.second)
+        assertEquals(setOf("LATTE", "FRAPPÉ", "MACCHIATO", "MOCHA"), Palettes.filter { it.name.startsWith("CATPPUCCIN") }.map { it.name.substringAfter("· ") }.toSet())
+    }
+
+    @Test fun paletteOfFindsTheGroupHoldingTheAccent() {
+        assertEquals("DRACULA", paletteOf(0xFFBD93F9)?.name)
+        assertEquals(null, paletteOf(0xFF123456))
+    }
+}
