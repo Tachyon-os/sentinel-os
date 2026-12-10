@@ -101,6 +101,13 @@ data class Settings(
     val mediaAuto: Boolean = true,
     val mediaExpand: Boolean = true,
     val barStyle: BarStyle = BarStyle.CLASSIC,
+    // visualizer in the music player
+    val viz: Boolean = true,
+    val vizStyle: VizStyle = VizStyle.BARS,
+    val vizSource: VizSource = VizSource.BEAT,
+    val vizBands: Int = 24,
+    val vizGain: VizGain = VizGain.MID,
+    val vizColor: VizColor = VizColor.ACCENT,
     // signals
     val badges: Boolean = true,
     val previews: Boolean = true,

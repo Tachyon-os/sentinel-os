@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.BarStyle
+import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.clockText
 import dev.tachyon.sentinel.data.elapsed
@@ -77,6 +78,12 @@ private fun rememberElapsed(track: Track): Long {
 
 private fun Track.progress(at: Long) = if (duration > 0) at.toFloat() / duration else 0f
 private fun Track.times(at: Long) = if (duration > 0) "${clockText(at)} / ${clockText(duration)}" else clockText(at)
+
+/** The visualizer when it's on in settings, else the four plain equaliser bars. */
+@Composable
+private fun Levels(playing: Boolean, s: Settings?, width: Dp, height: Dp, bar: Dp) =
+    if (s?.viz == true) Viz(s, playing, Modifier.size(width, height), bands = if (width < 80.dp) 6 else s.vizBands)
+    else Eq(playing, bar, height)
 
 /** Four accent bars that bounce while music plays and rest when it pauses. */
 @Composable
@@ -117,10 +124,10 @@ private fun Progress(value: Float) {
 
 /** DOCK BAR: a slim player above the dock. Tap the track to expand it. */
 @Composable
-fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, style: BarStyle = BarStyle.CLASSIC) {
+fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, style: BarStyle = BarStyle.CLASSIC, s: Settings? = null) {
     when (style) {
-        BarStyle.COVER -> return CoverBar(track, onMedia, onExpand, onDismiss)
-        BarStyle.SLIM -> return SlimBar(track, onMedia, onExpand, onDismiss)
+        BarStyle.COVER -> return CoverBar(track, onMedia, onExpand, onDismiss, s)
+        BarStyle.SLIM -> return SlimBar(track, onMedia, onExpand, onDismiss, s)
         BarStyle.CLASSIC -> Unit
     }
     val t = LocalTokens.current
@@ -128,7 +135,7 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(64.dp).brackets(t.line(.35f)).padding(start = 8.dp, end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(56.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).border(1.dp, t.line(.25f)).padding(bottom = 12.dp), Alignment.BottomCenter) { Eq(track.playing, 4.dp, 22.dp) }
+                Box(Modifier.size(48.dp).border(1.dp, t.line(.25f)).padding(bottom = 12.dp), Alignment.BottomCenter) { Levels(track.playing, s, 32.dp, 22.dp, 4.dp) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
                     HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim)
@@ -144,7 +151,7 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
 
 /** COVER: the album art up front, the track, a timed progress line and the three controls. */
 @Composable
-private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit) {
+private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, s: Settings?) {
     val t = LocalTokens.current
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
@@ -153,7 +160,7 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
             HudButton(onExpand, Modifier.weight(1f), label = "Expand player") {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Box(Modifier.size(64.dp).border(1.dp, t.line(.25f)), Alignment.Center) {
-                        if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Eq(track.playing, 4.dp, 22.dp)
+                        if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Levels(track.playing, s, 44.dp, 30.dp, 4.dp)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Caption(if (track.playing) "NOW PLAYING · ${track.app.uppercase()}" else "PAUSED · ${track.app.uppercase()}")
@@ -176,7 +183,7 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
 
 /** SLIM: one 44 dp line, the progress drawn along its bottom edge. */
 @Composable
-private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit) {
+private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, s: Settings?) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val progress = track.progress(rememberElapsed(track))
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(44.dp).drawBehind {
@@ -185,7 +192,7 @@ private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -
     }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(44.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                Eq(track.playing, 3.dp, 14.dp)
+                Levels(track.playing, s, 28.dp, 14.dp, 3.dp)
                 HudText(listOf(track.title.uppercase(), track.artist.uppercase()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "UNKNOWN TRACK" }, Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
             }
         }
@@ -210,7 +217,7 @@ fun ClockTabs(media: Boolean, onPick: (Boolean) -> Unit, modifier: Modifier = Mo
 
 /** The MEDIA face: a progress ring around the track, with its controls. */
 @Composable
-fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier, s: Settings? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val at = rememberElapsed(track)
     val turn by spin(24_000)
@@ -226,7 +233,7 @@ fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit
         Column(Modifier.fillMaxSize().padding(horizontal = 44.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             HudButton(onExpand, label = "Expand player") {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                    Eq(track.playing, 3.dp, 16.dp)
+                    Levels(track.playing, s, 120.dp, 28.dp, 3.dp)
                     Caption(if (track.playing) "NOW PLAYING" else "PAUSED")
                     HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 17.sp, display = true, spacing = 0.06.em)
                     if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
@@ -245,7 +252,7 @@ fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit
 
 /** The expanded player: album art, or a 16:9 preview for video apps, then the full controls. */
 @Composable
-fun PlayerSheet(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit) {
+fun PlayerSheet(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
@@ -278,6 +285,7 @@ fun PlayerSheet(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, on
             HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 18.sp, display = true, spacing = 0.06.em)
             if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
         }
+        if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(72.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Progress(track.progress(at))
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

@@ -112,6 +112,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::restoreBackup) }
     val backups by vm.backups.collectAsState()
     LaunchedEffect(ui.nav.view == View.SETTINGS) { if (ui.nav.view == View.SETTINGS && s.backupFolder.isNotEmpty()) vm.listBackups() }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
@@ -119,6 +120,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         calendar = { askCalendar.launch(Manifest.permission.READ_CALENDAR) },
         phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
         location = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+        microphone = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }
@@ -148,7 +150,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
             if (ui.nav.player) ui.track?.let { track ->
-                PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close)
+                PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close, s)
             }
             ui.nav.card?.let { card ->
                 AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)

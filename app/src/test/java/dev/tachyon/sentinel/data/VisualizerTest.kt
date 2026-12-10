@@ -1,0 +1,33 @@
+package dev.tachyon.sentinel.data
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class VisualizerTest {
+    @Test fun beatModeRestsWhenPausedAndMovesWhenPlaying() {
+        assertTrue(beatLevels(1.0, 16, playing = false).all { it == .06f })
+        val a = beatLevels(1.0, 16, true); val b = beatLevels(1.2, 16, true)
+        assertTrue(a.all { it in 0f..1f }); assertTrue(!a.contentEquals(b))
+        assertTrue(beatLevels(0.0, 16, true)[0] > beatLevels(0.0, 16, true)[15]) // the kick lives in the lows
+    }
+
+    @Test fun silenceIsFlatAndAToneLightsItsBand() {
+        assertTrue(fftToBands(ByteArray(1024), 32).all { it == 0f })
+        val tone = ByteArray(1024).also { it[2 * 20] = 120; it[2 * 20 + 1] = 0 } // bin 20
+        val bands = fftToBands(tone, 32)
+        assertEquals(bands.indices.maxBy { bands[it] }, bands.indexOfFirst { it > 0f })
+        assertTrue(bands.max() > .9f)
+    }
+
+    @Test fun smoothingRisesFastAndFallsSlowly() {
+        assertEquals(.6f, smooth(floatArrayOf(0f), floatArrayOf(1f))[0], 1e-4f)
+        assertEquals(.85f, smooth(floatArrayOf(1f), floatArrayOf(0f))[0], 1e-4f)
+    }
+
+    @Test fun visualizerDefaults() {
+        val s = Settings()
+        assertEquals(true, s.viz); assertEquals(VizStyle.BARS, s.vizStyle); assertEquals(VizSource.BEAT, s.vizSource)
+        assertEquals(24, s.vizBands); assertEquals(VizGain.MID, s.vizGain); assertEquals(VizColor.ACCENT, s.vizColor)
+    }
+}

@@ -34,7 +34,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 - 13 clock faces: Orbit, Dial, Block, Min, Radar, Tape, Arcs, Words, Binary, Segment, Terminal, Matrix and Split
 - Readouts under the clock: battery (with a charging bar), notifications, network type and live speed, storage, alarm, next event, weather
 - Weather from [Open-Meteo](https://open-meteo.com) as a line or a panel, with a choice of forecast model and how much the major models agree
-- A music player as a dock bar (classic, cover or slim) or a tab beside the clock, expanding to a full player
+- A music player as a dock bar (classic, cover or slim) or a tab beside the clock, expanding to a full player, with a visualizer in six styles that follows the beat or the live sound
 - Gestures for swipe up, swipe down, double tap and hold
 
 **Apps**
@@ -65,6 +65,7 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 | Calendar | The NEXT readout |
 | Approximate location | Weather where you are; not needed if you type a city |
 | Phone state | Telling 5G from LTE in the NET readout |
+| Microphone | The LIVE music visualizer; it reads the levels of what is playing and records nothing |
 | Internet, network state | Weather and the NET readout |
 | Request uninstall | The UNINSTALL button |
 

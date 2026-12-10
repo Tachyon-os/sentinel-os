@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.home.Viz
+import dev.tachyon.sentinel.data.VizColor
+import dev.tachyon.sentinel.data.VizGain
+import dev.tachyon.sentinel.data.VizSource
+import dev.tachyon.sentinel.data.VizStyle
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import dev.tachyon.sentinel.ui.theme.dynamicAccent
@@ -149,6 +154,7 @@ fun SystemConfig(
                         { OptionGroup("TAP TO EXPAND", onOff(s.mediaExpand) { v -> onUpdate { it.copy(mediaExpand = v) } }, 2, it) },
                         { if (s.media == MediaMode.TAB) OptionGroup("SWITCH TO MEDIA ON PLAY", onOff(s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }, 2, it) },
                     )
+                    if (s.media != MediaMode.OFF) VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
                     Pair2({ OptionGroup("HEADER", onOff(s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }, 2, it) },
                         { OptionGroup("GESTURE HINT", onOff(s.showHint) { v -> onUpdate { it.copy(showHint = v) } }, 2, it) })
                     Pair2({ OptionGroup("READOUTS", onOff(s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }, 2, it) },
@@ -319,7 +325,7 @@ private fun UploadButton(text: String, onClick: () -> Unit) {
 /** Everything the launcher may ask Android for, in one place, each with its reason. */
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
-    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {},
+    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
 )
 
 @Composable
@@ -337,6 +343,7 @@ private fun AccessSection(access: Access, g: Grants) = Section("15", "ACCESS", "
     row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
     row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
     row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
+    row("MICROPHONE", "LIVE VISUALIZER ONLY · READS THE LEVELS OF THE MUSIC PLAYING, RECORDS NOTHING", access.microphone, g.microphone)
     row("MOBILE NETWORK", "5G / LTE IN THE NET READOUT · WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone)
     HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
 }
@@ -416,4 +423,29 @@ private fun BackupSection(b: BackupUi) = Section("14", "BACKUP", "EXPORT EVERYTH
     }
     HudText("A BACKUP HOLDS EVERY SETTING, THE DOCK, RENAMES, HIDDEN APPS, PICKED ICONS, YOUR WALLPAPER AND FONT · APPS MATCH BY PACKAGE ON ANOTHER PHONE",
         size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 4)
+}
+
+/** The visualizer's options, with a live preview on a demo beat at the top. */
+@Composable
+private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, askMic: () -> Unit) {
+    val t = LocalTokens.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        GroupLabel("VISUALIZER")
+        Box(Modifier.fillMaxWidth().height(120.dp).brackets(t.line(.35f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = 18.dp), preview = true)
+            HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
+        }
+    }
+    OptionGroup("SHOW", onOff(s.viz) { v -> onUpdate { it.copy(viz = v) } }, 2)
+    if (!s.viz) return
+    OptionGroup("STYLE", choices(s.vizStyle, *VizStyle.entries.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(vizStyle = v) } }, 3)
+    OptionGroup("SOURCE", choices(s.vizSource, VizSource.BEAT to "BEAT", VizSource.LIVE to "LIVE AUDIO") { v ->
+        if (v == VizSource.LIVE && !micGranted) askMic()
+        onUpdate { it.copy(vizSource = v) }
+    }, 2)
+    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (15) · UNTIL THEN IT FOLLOWS THE BEAT",
+        size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
+    Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },
+        { OptionGroup("SENSITIVITY", choices(s.vizGain, VizGain.LOW to "LOW", VizGain.MID to "MID", VizGain.HIGH to "HIGH") { v -> onUpdate { it.copy(vizGain = v) } }, 3, it) })
+    OptionGroup("COLOR", choices(s.vizColor, VizColor.ACCENT to "ACCENT", VizColor.TEXT to "TEXT", VizColor.DUAL to "TEXT + ACCENT PEAKS") { v -> onUpdate { it.copy(vizColor = v) } }, 3)
 }
