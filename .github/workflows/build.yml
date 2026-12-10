@@ -68,7 +68,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: New tests against the old code
         run: |
-          git checkout HEAD~1 -- app/src/main
+          rm -rf app/src/main && git checkout HEAD~1 -- app/src/main
           if ./gradlew testDebugUnitTest --console=plain > red.log 2>&1; then
             echo "RED-CHECK: PASSED ON OLD CODE (the new tests do not cover this change)"
           else
