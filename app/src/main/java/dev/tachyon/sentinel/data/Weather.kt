@@ -13,6 +13,15 @@ import kotlin.math.roundToInt
 enum class WxMode { OFF, LINE, PANEL }
 enum class WxUnit { C, F }
 
+/** Forecast model, all served free by Open-Meteo. BEST lets Open-Meteo pick the best one for the place. */
+enum class WxSource(val title: String, val model: String?) {
+    BEST("AUTO", null), ECMWF("ECMWF", "ecmwf_ifs025"), GFS("NOAA GFS", "gfs_seamless"), ICON("DWD ICON", "icon_seamless"),
+    METEOFRANCE("MÉTÉO-FRANCE", "meteofrance_seamless"), UKMO("UK MET OFFICE", "ukmo_seamless"), JMA("JMA JAPAN", "jma_seamless"), GEM("CANADA GEM", "gem_seamless"),
+}
+
+/** The four models compared for [agreement]. */
+private val panel = listOf("ecmwf_ifs025", "gfs_seamless", "icon_seamless", "meteofrance_seamless")
+
 /** Today's weather, rounded for display. [rain] is the day's highest chance of rain, in %. */
 data class Weather(val temp: Int, val cond: String, val wind: Int, val hi: Int, val lo: Int, val rain: Int)
 
@@ -22,9 +31,23 @@ fun condition(code: Int): String = when (code) {
     in 61..67, in 80..82 -> "RAIN"; in 71..77, 85, 86 -> "SNOW"; in 95..99 -> "STORM"; else -> "--"
 }
 
-fun forecastUrl(lat: Double, lon: Double, unit: WxUnit) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSource.BEST) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
     "&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-    "&timezone=auto&forecast_days=1" + if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else ""
+    "&timezone=auto&forecast_days=1" + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else "") +
+    (source.model?.let { "&models=$it" } ?: "")
+
+/** Current weather codes from four big models at once, for [agreement]. */
+fun panelUrl(lat: Double, lon: Double) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=weather_code&models=${panel.joinToString(",")}"
+
+/**
+ * No free provider publishes its accuracy, so this is the honest stand-in: the share of four major models that see the
+ * same sky as the forecast shown, in %. Null when the models gave nothing.
+ */
+fun agreement(json: String, cond: String): Int? = runCatching {
+    val now = Json.parseToJsonElement(json).jsonObject["current"]!!.jsonObject
+    val seen = panel.mapNotNull { now["weather_code_$it"]?.jsonPrimitive?.doubleOrNull?.toInt()?.let(::condition) }
+    if (seen.isEmpty()) null else seen.count { it == cond } * 100 / seen.size
+}.getOrNull()
 
 fun geocodeUrl(city: String) = "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city.trim(), "UTF-8")
 

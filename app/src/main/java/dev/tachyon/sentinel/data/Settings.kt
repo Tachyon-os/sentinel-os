@@ -79,6 +79,7 @@ data class Settings(
     val weather: WxMode = WxMode.OFF,
     val wxUnit: WxUnit = WxUnit.C,
     val wxCity: String = "",
+    val wxSource: WxSource = WxSource.BEST,
     // media player
     val media: MediaMode = MediaMode.BAR,
     val mediaAuto: Boolean = true,

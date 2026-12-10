@@ -77,6 +77,7 @@ import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.data.WxUnit
+import dev.tachyon.sentinel.data.WxSource
 import java.io.File
 
 private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
@@ -128,6 +129,8 @@ fun SystemConfig(
                 Section("03", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
                     Pair2({ OptionGroup("WEATHER", choices(s.weather, WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL") { v -> onUpdate { it.copy(weather = v) } }, 3, it) },
                         { OptionGroup("UNIT", choices(s.wxUnit, WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH") { v -> onUpdate { it.copy(wxUnit = v) } }, 2, it) })
+                    OptionGroup("SOURCE", choices(s.wxSource, *WxSource.entries.map { it to it.title }.toTypedArray()) { v -> onUpdate { it.copy(wxSource = v) } }, 2)
+                    HudText("NO FREE SERVICE PUBLISHES ITS ACCURACY · THE PANEL SHOWS AGREEMENT: HOW MANY OF 4 MAJOR MODELS SEE THE SAME SKY", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
                     Field("CITY · EMPTY FOLLOWS YOUR LOCATION", s.wxCity, "cityField") { v -> onUpdate { it.copy(wxCity = v.take(40)) } }
                 }
             }

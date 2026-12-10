@@ -52,6 +52,7 @@ fun WeatherPanel(a: Atmos, unit: WxUnit, modifier: Modifier = Modifier) {
             Caption("ATMOS // ${a.place}")
             HudText("${w.cond} · H${w.hi} L${w.lo}", size = 12.sp, spacing = 0.12.em)
             HudText("RAIN ${w.rain}% · WIND ${w.wind} ${if (unit == WxUnit.F) "MPH" else "KM/H"}", size = 10.sp, color = t.dim, spacing = 0.12.em)
+            HudText(listOfNotNull(a.source, a.agree?.let { "AGREEMENT $it%" }).joinToString(" · "), size = 10.sp, color = t.dim, spacing = 0.12.em)
         }
         HudText(deg(w.temp), size = 26.sp, display = true, spacing = 0.em)
     }

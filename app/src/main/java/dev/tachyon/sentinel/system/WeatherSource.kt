@@ -8,6 +8,8 @@ import android.location.LocationManager
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Weather
 import dev.tachyon.sentinel.data.forecastUrl
+import dev.tachyon.sentinel.data.agreement
+import dev.tachyon.sentinel.data.panelUrl
 import dev.tachyon.sentinel.data.geocodeUrl
 import dev.tachyon.sentinel.data.parsePlace
 import dev.tachyon.sentinel.data.parseWeather
@@ -20,7 +22,7 @@ import java.net.URL
 import kotlin.coroutines.resume
 
 /** Weather plus the name of the place it is for. */
-data class Atmos(val weather: Weather, val place: String)
+data class Atmos(val weather: Weather, val place: String, val source: String = "AUTO", val agree: Int? = null)
 
 /** Open-Meteo, no account or key: the city you typed, else your rough location. */
 object WeatherSource {
@@ -28,7 +30,9 @@ object WeatherSource {
         runCatching {
             val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "LOCAL") }
             val (lat, lon, place) = spot ?: return@runCatching null
-            parseWeather(get(forecastUrl(lat, lon, s.wxUnit)))?.let { Atmos(it, place) }
+            parseWeather(get(forecastUrl(lat, lon, s.wxUnit, s.wxSource)))?.let { w ->
+                Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull())
+            }
         }.getOrNull()
     }
 

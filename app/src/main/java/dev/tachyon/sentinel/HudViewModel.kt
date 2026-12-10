@@ -84,7 +84,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
         viewModelScope.launch {
-            combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { Triple(s.wxUnit, s.wxCity.trim(), a.location) } }
+            combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
                 .distinctUntilChanged()
                 .collectLatest { key ->
                     if (key == null) { atmos.value = null; return@collectLatest }
