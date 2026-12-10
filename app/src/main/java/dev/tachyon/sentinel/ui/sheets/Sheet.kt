@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
@@ -39,7 +40,7 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { translationY = size.height * rise.value }
                 .background(t.panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
                 .pointerInput(Unit) { detectTapGestures { } } // taps inside the sheet must not reach the scrim
-                .navigationBarsPadding().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
+                .navigationBarsPadding().imePadding().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
         )
     }

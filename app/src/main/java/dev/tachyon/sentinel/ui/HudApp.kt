@@ -67,6 +67,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val hour by remember { derivedStateOf { now.value.hour } }
 
     val view = LocalView.current
+    // a sheet opening over the INDEX search closes the keyboard; the window-level call works even after focus moved
+    val sheetOpen = ui.nav.menuKey != null || ui.nav.quick != null || ui.nav.card != null || ui.nav.player
+    LaunchedEffect(sheetOpen) {
+        val window = (view.context as? Activity)?.window
+        if (sheetOpen && window != null) WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.ime())
+    }
+
     // re-applied when the view changes: a pull from the top edge makes Android reveal the bars, and they should not stay
     LaunchedEffect(s.hideStatusBar, s.hideNavBar, ui.nav) {
         val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
