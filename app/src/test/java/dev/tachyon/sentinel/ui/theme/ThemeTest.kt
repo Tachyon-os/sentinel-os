@@ -67,3 +67,22 @@ class PaletteTest {
         assertEquals(null, paletteOf(0xFF123456))
     }
 }
+
+class PaletteThemeTest {
+    @Test fun themedPalettesRepaintTheSurfaces() {
+        assertEquals(Color(0xFF2E3440), tokensFor(Settings(palette = "NORD"), light = false).bg)
+        assertEquals(DarkTokens, tokensFor(Settings(), light = false))
+        assertEquals(null, Palettes.first().tokens)
+    }
+
+    @Test fun lattePaletteIsLightWhateverTheThemeSays() {
+        assertEquals(true, isLight(Settings(palette = "CATPPUCCIN · LATTE", theme = Theme.DARK), 12, systemDark = true))
+        assertEquals(false, isLight(Settings(palette = "DRACULA", theme = Theme.LIGHT), 12, systemDark = false))
+    }
+
+    @Test fun pickingAColorSetsThePaletteOrClearsIt() {
+        val nord = Palettes.first { it.name == "NORD" }
+        assertEquals(Settings(accent = 0xFF88C0D0, palette = "NORD"), pick(Settings(), nord, 0xFF88C0D0))
+        assertEquals(Settings(accent = 0xFFE5322D), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFE5322D))
+    }
+}
