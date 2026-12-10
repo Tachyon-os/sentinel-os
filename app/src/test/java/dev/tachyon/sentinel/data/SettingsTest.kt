@@ -56,6 +56,12 @@ class SettingsTest {
         assertEquals("", Settings().wxCity)
     }
 
+    @Test fun identityDefaultsKeepTheOriginalHeader() {
+        val s = Settings()
+        assertEquals("SEC_HOME RCN.002", s.unitSub); assertEquals("LIVE", s.statusWord)
+        assertEquals(true, s.headerSecs && s.headerStatus && s.hatch)
+    }
+
     @Test fun newOptionDefaults() {
         assertEquals(WxSource.BEST, Settings().wxSource)
         assertEquals(AlphaMode.TOUCH, Settings().alphabet)

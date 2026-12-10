@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -25,7 +26,9 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-private val outline = TextStyle(drawStyle = Stroke(width = 2f))
+// stacked digits sit line to line, so the row under them fits inside the 300 dp face
+private val tight = TextStyle(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
+private val outline = tight.copy(drawStyle = Stroke(width = 2f))
 
 @Composable
 fun BlockFace(c: ClockState, s: Settings) {
@@ -34,8 +37,8 @@ fun BlockFace(c: ClockState, s: Settings) {
         Column(verticalArrangement = Arrangement.spacedBy(if (s.block == BlockLayout.ROW) 10.dp else 6.dp)) {
             Caption("CHRONO // ${c.ampm}")
             if (s.block == BlockLayout.STACK) {
-                HudText(c.hh, size = 92.sp, display = true, spacing = 0.em)
-                HudText(c.mm, size = 92.sp, display = true, spacing = 0.em, style = outline)
+                HudText(c.hh, size = 88.sp, display = true, spacing = 0.em, style = tight)
+                HudText(c.mm, size = 88.sp, display = true, spacing = 0.em, style = outline)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     HudText(c.hh, size = 66.sp, display = true, spacing = 0.em)

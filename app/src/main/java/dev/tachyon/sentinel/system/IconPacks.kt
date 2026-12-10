@@ -13,8 +13,11 @@ object IconPacks {
     private val actions = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.teslacoilsw.launcher.THEME", "app.lawnchair.icons.THEMED_ICON")
 
     class Pack(val pkg: String, private val res: Resources, private val map: Map<String, String>) {
-        fun icon(component: String): Drawable? = map[component]
-            ?.let { res.getIdentifier(it, "drawable", pkg).takeIf { id -> id != 0 } }
+        /** Every icon the pack maps to an app, by drawable name, for the picker. */
+        val names: List<String> by lazy { map.values.distinct().sorted() }
+
+        fun icon(component: String): Drawable? = map[component]?.let(::named)
+        fun named(name: String): Drawable? = res.getIdentifier(name, "drawable", pkg).takeIf { it != 0 }
             ?.let { runCatching { res.getDrawable(it, null) }.getOrNull() }
     }
 

@@ -28,6 +28,7 @@ fun dockApps(apps: List<AppEntry>, s: Settings): List<AppEntry> {
 fun Settings.pruned(existing: Set<String>): Settings = copy(
     favs = favs.filter { it in existing },
     dock = dock?.filter { it in existing },
+    customIcons = customIcons.filterKeys { it in existing },
     hidden = hidden.filter { it in existing },
     order = order.filter { it in existing },
     labels = labels.filterKeys { it in existing },

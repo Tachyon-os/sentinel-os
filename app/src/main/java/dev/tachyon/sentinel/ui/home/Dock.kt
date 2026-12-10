@@ -64,7 +64,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
             if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp).background(LocalAccent.current))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.dockLabel != DockLabel.NAME) {
-                    val bmp by produceState<ImageBitmap?>(null, app.key, s.iconPack) { value = withContext(Dispatchers.IO) { icon(app.key) } }
+                    val bmp by produceState<ImageBitmap?>(null, app.key, s.iconPack, s.customIcons[app.key]) { value = withContext(Dispatchers.IO) { icon(app.key) } }
                     bmp?.let { Image(it, null, Modifier.size(s.iconSize.dp.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = 4.dp), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)

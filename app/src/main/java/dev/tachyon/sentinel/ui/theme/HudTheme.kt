@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -28,11 +29,12 @@ private fun loads(f: File) = f.exists() && runCatching { Typeface.Builder(f).bui
 @Composable
 fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) {
     val light = isLight(s, hour, isSystemInDarkTheme())
+    val ctx = LocalContext.current; val you = s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
     CompositionLocalProvider(
-        LocalTokens provides tokensFor(s, light),
-        LocalAccent provides effectiveAccent(s, light),
+        LocalTokens provides if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light),
+        LocalAccent provides if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
         LocalMotion provides s.motion,

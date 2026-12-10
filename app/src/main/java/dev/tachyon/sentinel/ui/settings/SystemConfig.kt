@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
+import dev.tachyon.sentinel.ui.theme.dynamicAccent
+import dev.tachyon.sentinel.ui.theme.dynamicTokens
+import dev.tachyon.sentinel.ui.theme.MATERIAL_YOU
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -82,8 +86,8 @@ import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.data.WxSource
 import java.io.File
 
-private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
-private val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
+private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.TEKTUR to "TEKTUR", FontId.QUANTICO to "QUANTICO", FontId.MAJOR to "MAJOR MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
+private val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
 private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page, sections 01–13. */
@@ -219,8 +223,13 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "IDENTITY", "THE NAME IN THE TOP LEFT, AND A CLEAN SLATE") {
+                Section("13", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
                     Field("UNIT ID · SHOWN TOP LEFT", s.unitId, "unitField") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
+                    Field("SUBTITLE · UNDER THE UNIT ID, EMPTY HIDES IT", s.unitSub, "subField") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
+                    Field("STATUS WORD · NEXT TO THE BLINKING SQUARE", s.statusWord, "statusField") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
+                    Pair2({ OptionGroup("SECONDS COUNTER", onOff(s.headerSecs) { v -> onUpdate { it.copy(headerSecs = v) } }, 2, it) },
+                        { OptionGroup("STATUS", onOff(s.headerStatus) { v -> onUpdate { it.copy(headerStatus = v) } }, 2, it) })
+                    OptionGroup("HATCH BAR", onOff(s.hatch) { v -> onUpdate { it.copy(hatch = v) } }, 2)
                     val accent = LocalAccent.current
                     var armed by remember { mutableStateOf(false) }
                     LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
@@ -243,6 +252,7 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GroupLabel("ACCENT")
             HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
+            YouButton(s, onUpdate)
             Palettes.forEach { PaletteList(it, s, onUpdate) }
         }
         CustomAccent(s, onUpdate)
@@ -333,7 +343,7 @@ private fun AccessSection(access: Access, g: Grants) = Section("14", "ACCESS", "
 @Composable
 private fun PaletteList(p: Palette, s: Settings, onUpdate: Update) {
     val t = LocalTokens.current
-    val custom = p == Palettes.first() && paletteOf(s.accent) == null
+    val custom = p == Palettes.first() && paletteOf(s.accent) == null && s.palette.isEmpty()
     val holds = custom || (p.colors.any { it.second == s.accent } && s.palette == (if (p.dark == null) "" else p.name))
     var open by rememberSaveable(p.name) { mutableStateOf(holds) }
     HudButton({ open = !open }, Modifier.fillMaxWidth().height(40.dp).border(1.dp, if (holds) LocalAccent.current else t.line(.2f)), label = "${if (open) "Close" else "Open"} ${p.name}") {
@@ -348,4 +358,21 @@ private fun PaletteList(p: Palette, s: Settings, onUpdate: Update) {
     }
     if (open) OptionGrid(p.colors.map { (name, c) -> Opt(name, s.accent == c && s.palette == (if (p.dark == null) "" else p.name), Color(c)) { onUpdate { pick(it, p, c) } } } +
         if (custom) listOf(Opt("CUSTOM", true, Color(s.accent)) {}) else emptyList(), 3)
+}
+
+/** MATERIAL YOU: the whole HUD takes the phone's wallpaper colors, and changes with them. */
+@Composable
+private fun YouButton(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val ctx = LocalContext.current; val on = s.palette == MATERIAL_YOU
+    val preview = remember { listOf(false, true).flatMap { light -> dynamicTokens(ctx, light).let { listOf(it.bg, it.ink) } } + dynamicAccent(ctx, false) }
+    HudButton({ onUpdate { it.copy(palette = if (on) "" else MATERIAL_YOU) } }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (on) LocalAccent.current else t.line(.2f)),
+        label = if (on) "Turn off Material You" else "Use Material You colors") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                HudText(MATERIAL_YOU, size = 10.sp, color = if (on) t.fg else t.soft, spacing = 0.2.em)
+                HudText(if (on) "ON · FOLLOWS YOUR WALLPAPER COLORS" else "FOLLOW YOUR WALLPAPER COLORS", size = 9.sp, color = t.dim, spacing = 0.1.em)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { preview.forEach { Box(Modifier.size(10.dp).background(it).border(0.5.dp, t.line(.3f))) } }
+        }
+    }
 }

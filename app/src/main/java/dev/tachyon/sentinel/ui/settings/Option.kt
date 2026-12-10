@@ -115,7 +115,7 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
-    "DISPLAY" to "theme dark light auto accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
+    "DISPLAY" to "theme dark light auto material you dynamic wallpaper colors accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
     "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment terminal matrix split 24h 12h seconds date format",
     "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
     "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels",
@@ -127,7 +127,7 @@ private val sectionWords = mapOf(
     "SIGNALS" to "notifications badges dots preview text",
     "SYSTEM" to "haptics vibration sound tap launch fx animation status bar navigation nav bar",
     "WALLPAPER" to "image photo background backdrop dots lines grid dim blur",
-    "IDENTITY" to "unit id name reset defaults",
+    "IDENTITY" to "unit id name subtitle status live word seconds counter hatch bar header reset defaults",
     "ACCESS" to "permissions home app notification access lock accessibility calendar location mobile network restricted",
 )
 

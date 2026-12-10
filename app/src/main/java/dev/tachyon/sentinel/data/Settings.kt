@@ -10,7 +10,7 @@ enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
-enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, CUSTOM }
+enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, AURORA, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
@@ -20,7 +20,7 @@ enum class IconSize(val dp: Int) { S(28), M(36), L(44), XL(52) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
-enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, SHARE, INTER, JET, SYSTEM, CUSTOM }
+enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, TEKTUR, QUANTICO, MAJOR, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
 /** Every option of the launcher. App references are [AppEntry.key] strings. */
 @Serializable
@@ -49,6 +49,12 @@ data class Settings(
     val showSlots: Boolean = true,
     val dockLabel: DockLabel = DockLabel.BOTH,
     val unitId: String = "TACHY-01",
+    // identity: the rest of the header
+    val unitSub: String = "SEC_HOME RCN.002",
+    val statusWord: String = "LIVE",
+    val headerSecs: Boolean = true,
+    val headerStatus: Boolean = true,
+    val hatch: Boolean = true,
     // apps
     val favs: List<String> = emptyList(),
     /** Dock apps in order; null means "your first favorites", as before the dock had its own list. */
@@ -79,6 +85,8 @@ data class Settings(
     val iconStyle: IconStyle = IconStyle.MONO,
     /** Package of the icon pack in use; empty means each app uses its own icon. */
     val iconPack: String = "",
+    /** Icons picked by hand from a pack, per app key, as "pack/drawable". */
+    val customIcons: Map<String, String> = emptyMap(),
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",
     // weather

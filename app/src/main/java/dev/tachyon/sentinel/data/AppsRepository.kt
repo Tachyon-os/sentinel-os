@@ -13,6 +13,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
 import dev.tachyon.sentinel.system.IconPacks
+import dev.tachyon.sentinel.data.parseIconRef
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -66,19 +67,21 @@ class AppsRepository(private val context: Context, private val settings: Setting
 
     fun close() = launcher.unregisterCallback(callback)
 
-    private var pack: IconPacks.Pack? = null
+    private val packs = HashMap<String, IconPacks.Pack?>()
 
-    @Synchronized private fun packFor(pkg: String): IconPacks.Pack? {
-        if (pkg.isEmpty()) return null
-        if (pack?.pkg != pkg) pack = IconPacks.load(context, pkg)
-        return pack
-    }
+    /** Packs load once, when first asked for. */
+    @Synchronized fun packFor(pkg: String): IconPacks.Pack? = if (pkg.isEmpty()) null else packs.getOrPut(pkg) { IconPacks.load(context, pkg) }
+
+    /** One drawable from a pack, for the picker grid. Off the main thread. */
+    fun packIcon(pkg: String, name: String): ImageBitmap? = icons["@$pkg/$name"]
+        ?: packFor(pkg)?.named(name)?.toBitmap(144, 144)?.asImageBitmap()?.also { icons.put("@$pkg/$name", it) }
 
     /** The app's icon from [iconPack] when the pack has one for it, else the app's own. Call off the main thread. */
-    fun icon(key: String, iconPack: String = ""): ImageBitmap? = icons["$iconPack|$key"] ?: targets[key]?.let { (c, user) ->
-        val drawable = packFor(iconPack)?.icon("${c.packageName}/${c.className}")
+    fun icon(key: String, iconPack: String = "", picked: String? = null): ImageBitmap? = icons["$iconPack|$picked|$key"] ?: targets[key]?.let { (c, user) ->
+        val drawable = picked?.let(::parseIconRef)?.let { (pkg, name) -> packFor(pkg)?.named(name) }
+            ?: packFor(iconPack)?.icon("${c.packageName}/${c.className}")
             ?: launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)
-        drawable?.toBitmap(192, 192)?.asImageBitmap()?.also { icons.put("$iconPack|$key", it) }
+        drawable?.toBitmap(192, 192)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
     }
 
     fun launch(key: String, bounds: Rect? = null) {

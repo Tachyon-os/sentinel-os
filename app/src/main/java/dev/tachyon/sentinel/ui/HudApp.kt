@@ -45,6 +45,7 @@ import dev.tachyon.sentinel.ui.settings.Grants
 import dev.tachyon.sentinel.ui.sheets.AccessSheet
 import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
+import dev.tachyon.sentinel.ui.sheets.IconPicker
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.ui.home.PlayerSheet
 import dev.tachyon.sentinel.data.AppCategory
@@ -68,7 +69,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
 
     val view = LocalView.current
     // a sheet opening over the INDEX search closes the keyboard; the window-level call works even after focus moved
-    val sheetOpen = ui.nav.menuKey != null || ui.nav.quick != null || ui.nav.card != null || ui.nav.player
+    val sheetOpen = ui.nav.iconFor != null || ui.nav.menuKey != null || ui.nav.quick != null || ui.nav.card != null || ui.nav.player
     LaunchedEffect(sheetOpen) {
         val window = (view.context as? Activity)?.window
         if (sheetOpen && window != null) WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.ime())
@@ -123,7 +124,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             when (ui.nav.view) {
                 View.HOME -> HomeScreen(ui, clock, vm)
                 View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
-                View.INDEX -> IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack) }, vm::launch, vm::openMenu, vm::update, vm::close,
+                View.INDEX -> IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet())
                 View.SETTINGS -> SystemConfig(
                     s, ui.apps, vm::update, vm::close,
@@ -132,7 +133,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
                 )
             }
-            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
+            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
             if (ui.nav.player) ui.track?.let { track ->
                 PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close)
             }
@@ -141,8 +142,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             ui.nav.quick?.let { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }?.let { app ->
-                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close)
+                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close) { vm.pickIcon(app.key) }
             }
+            ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key }?.let { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } } }
             ui.nav.toast?.let { text ->
                 LaunchedEffect(text) { delay(2200); vm.toast(null) }
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)

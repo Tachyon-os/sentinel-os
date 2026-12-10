@@ -56,7 +56,7 @@ enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
 data class Nav(
     val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null, val launching: AppEntry? = null,
-    val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false,
+    val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false, val iconFor: String? = null,
 )
 
 data class UiState(
@@ -111,6 +111,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     /** Back: closes the top sheet first, then returns to home. */
     fun close() = nav.update {
         when {
+            it.iconFor != null -> it.copy(iconFor = null)
             it.card != null -> it.copy(card = null)
             it.menuKey != null -> it.copy(menuKey = null)
             it.quick != null -> it.copy(quick = null)
@@ -175,6 +176,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     var dismissed by mutableStateOf<String?>(null)
 
     fun expandPlayer() = nav.update { it.copy(player = true) }
+    fun pickIcon(key: String?) = nav.update { it.copy(iconFor = key, menuKey = null) }
     /** Closing the player stops the music too; Android does not let a launcher force-close another app. */
     fun dismissPlayer(track: Track) { SignalsListener.media(MediaAction.STOP); dismissed = track.id; mediaTab = false }
 

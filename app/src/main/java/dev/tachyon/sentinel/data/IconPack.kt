@@ -3,6 +3,11 @@ package dev.tachyon.sentinel.data
 /** Icons: Sentinel's monochrome look, or each app's own colors. */
 enum class IconStyle { MONO, COLOR }
 
+/** A hand-picked icon, stored per app as "pack/drawable". */
+fun iconRef(pack: String, drawable: String) = "$pack/$drawable"
+
+fun parseIconRef(ref: String): Pair<String, String>? = ref.split('/', limit = 2).takeIf { it.size == 2 && it.all(String::isNotBlank) }?.let { it[0] to it[1] }
+
 /** "ComponentInfo{pkg/activity}" from an icon pack's appfilter to "pkg/activity"; null for anything else. */
 fun componentOf(raw: String): String? =
     raw.trim().takeIf { it.startsWith("ComponentInfo{") && it.endsWith("}") }?.removePrefix("ComponentInfo{")?.removeSuffix("}")?.takeIf { '/' in it }

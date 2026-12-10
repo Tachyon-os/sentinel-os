@@ -50,7 +50,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 /** Hold menu for one app: label, favorite, hide, app info, uninstall. */
 @Composable
-fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit) {
+fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit, onIcon: () -> Unit = {}) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     var renaming by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(cleanLabel(app.label(s))) }
@@ -100,6 +100,7 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
             action(if (docked) "− DOCK" else "+ DOCK") {
                 if (!docked && s.toggleDock(app.key) == s) note = "DOCK FULL // $MAX_DOCK MAX · REMOVE ONE FIRST" else onUpdate { it.toggleDock(app.key) }
             }
+            action("ICON", go = onIcon)
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
             @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =

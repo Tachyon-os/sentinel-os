@@ -121,8 +121,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             )
         })
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
-            Header(s.unitId, { clock.value.ss }, s.showHeader) { vm.open(View.SETTINGS) }
-            Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+            Header(s, { clock.value.ss }) { vm.open(View.SETTINGS) }
+            Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
             // the player follows the prototype: a tab beside the clock, or a bar above the dock
             val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
             val expand = { if (s.mediaExpand) vm.expandPlayer() }
@@ -148,7 +148,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             }
             if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle)
             Spacer(Modifier.height(8.dp))
-            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack) }, vm::launch, vm::openMenu)
+            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
         }
     }
 }
