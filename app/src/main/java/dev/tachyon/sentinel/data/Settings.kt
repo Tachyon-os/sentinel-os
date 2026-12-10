@@ -67,6 +67,8 @@ data class Settings(
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
+    // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
+    val palette: String = "",
     // weather
     val weather: WxMode = WxMode.OFF,
     val wxUnit: WxUnit = WxUnit.C,

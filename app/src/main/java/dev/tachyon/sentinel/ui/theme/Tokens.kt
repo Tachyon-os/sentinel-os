@@ -16,7 +16,7 @@ val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111)
 
 val AccentPresets = listOf("RED" to 0xFFE5322D, "WHITE" to 0xFFE8E8E8, "AMBER" to 0xFFFFB020, "CYAN" to 0xFF3AD6E0, "LIME" to 0xFF9BE15D)
 
-fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.theme) {
+fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = Palettes.firstOrNull { it.name == s.palette }?.tokens?.let { it.bg.luminance() > .5f } ?: when (s.theme) {
     Theme.DARK -> false
     Theme.LIGHT -> true
     Theme.AUTO -> if (s.autoBy == AutoBy.SCHEDULE) hour in 7..18 else !systemDark

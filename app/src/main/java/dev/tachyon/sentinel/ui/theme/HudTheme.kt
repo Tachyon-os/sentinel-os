@@ -31,7 +31,7 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
     CompositionLocalProvider(
-        LocalTokens provides if (light) LightTokens else DarkTokens,
+        LocalTokens provides tokensFor(s, light),
         LocalAccent provides effectiveAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
