@@ -61,6 +61,14 @@ class SettingsFlowTest {
         rule.onNodeWithTag("hexField").assertDoesNotExist()
     }
 
+    @Test fun searchShowsAndOpensMatchingSections() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNodeWithTag("settingsSearch").performTextInput("weather")
+        rule.onNodeWithTag("section_ATMOS").assertExists()
+        rule.onNodeWithTag("cityField").assertExists()
+        rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
+    }
+
     @Test fun quickConfigSwitchesFaceLive() {
         host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
         rule.onNodeWithText("RADAR").performClick()
