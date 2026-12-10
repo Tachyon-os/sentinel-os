@@ -8,7 +8,7 @@
 <img src="docs/screenshots/home-mocha.jpg" width="250" alt="Orbit face on the Catppuccin palette with the weather line">&nbsp;
 <img src="docs/screenshots/home-block.jpg" width="250" alt="Block face while charging, with the battery bar">
 
-[**Download the latest APK**](https://github.com/Tachyon-os/sentinel-os/releases/download/latest/sentinel-os.apk)
+[**Download the newest release**](https://github.com/Tachyon-os/sentinel-os/releases/latest) · [preview build](https://github.com/Tachyon-os/sentinel-os/releases/download/latest/sentinel-os.apk) (every change, before it ships)
 
 Kotlin · Jetpack Compose · Android 12+
 
