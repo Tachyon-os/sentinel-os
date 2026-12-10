@@ -50,6 +50,8 @@ class SettingsTest {
         assertEquals(emptyMap(), Settings().categories)
     }
 
+    @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)
+
     @Test fun mediaDefaultsMatchThePrototype() {
         assertEquals(MediaMode.BAR, Settings().media)
         assertEquals(true, Settings().mediaAuto)

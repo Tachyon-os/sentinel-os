@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -80,6 +82,14 @@ class IndexFlowTest {
     @Test fun emptyDockShowsNothing() {
         host(Settings())
         rule.onNodeWithText("NO FAVORITES // HOLD AN APP TO ADD").assertDoesNotExist()
+    }
+
+    @Test fun holdingAUnitClosesTheKeyboard() {
+        host(Settings())
+        rule.onNodeWithTag("query").performTextInput("g")
+        rule.onNodeWithTag("query").assertIsFocused()
+        rule.onNodeWithText("GMAIL").performTouchInput { longClick() }
+        rule.onNodeWithTag("query").assertIsNotFocused()
     }
 
     @Test fun sortTabOpensAndClosesOnPick() {
