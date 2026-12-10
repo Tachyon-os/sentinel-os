@@ -106,7 +106,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
-    fun refreshAccess() { access.value = readAccess(getApplication()) }
+    // several permission and binder checks: off the main thread, so coming back home never waits on them
+    fun refreshAccess() { viewModelScope.launch(Dispatchers.Default) { access.value = readAccess(getApplication()) } }
     fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
     fun open(view: View) {

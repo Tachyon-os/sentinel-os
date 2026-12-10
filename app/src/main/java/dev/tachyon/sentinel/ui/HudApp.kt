@@ -131,8 +131,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         LaunchedEffect(inIndex) { if (inIndex != seen) { buzz(false); seen = inIndex } }
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version)
+            // home stays alive under the launch effect, so it is ready and listening the moment you come back
+            if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)
             when (ui.nav.view) {
-                View.HOME -> HomeScreen(ui, clock, vm)
+                View.HOME -> Unit
                 View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
                 View.INDEX -> IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet())
