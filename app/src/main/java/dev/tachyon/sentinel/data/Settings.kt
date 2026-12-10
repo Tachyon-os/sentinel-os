@@ -1,0 +1,120 @@
+package dev.tachyon.sentinel.data
+
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, SPLIT }
+enum class BlockLayout { STACK, ROW }
+enum class DateFmt { DMY, ISO, OFF }
+enum class Theme { DARK, LIGHT, AUTO }
+enum class AutoBy { SYSTEM, SCHEDULE }
+enum class Backdrop { DOTS, LINES, OFF }
+enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, AURORA, CUSTOM }
+enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
+enum class DockLabel { BOTH, ICON, NAME }
+enum class DockStyle { BRACKETS, RAIL, MINIMAL }
+/** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
+enum class AlphaMode { OFF, TOUCH, ALWAYS }
+enum class IconSize(val dp: Int) { S(28), M(36), L(44), XL(52) }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
+enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
+enum class Fx { FULL, FAST, OFF }
+enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, TEKTUR, QUANTICO, MAJOR, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
+
+/** Every option of the launcher. App references are [AppEntry.key] strings. */
+@Serializable
+data class Settings(
+    // chrono
+    val face: Face = Face.ORBIT,
+    val block: BlockLayout = BlockLayout.STACK,
+    val h24: Boolean = true,
+    val secs: Boolean = false,
+    val date: DateFmt = DateFmt.DMY,
+    val motion: Boolean = true,
+    // look
+    val theme: Theme = Theme.DARK,
+    val autoBy: AutoBy = AutoBy.SYSTEM,
+    val accent: Long = 0xFFE5322D,
+    val font: FontId = FontId.MICHROMA,
+    val body: FontId = FontId.SHARE,
+    val backdrop: Backdrop = Backdrop.DOTS,
+    val wallpaper: Wallpaper = Wallpaper.NONE,
+    val wpDim: Float = 0.4f,
+    val wpBlur: Int = 0,
+    // home
+    val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
+    val showHeader: Boolean = true,
+    val showHint: Boolean = true,
+    val showSlots: Boolean = true,
+    val dockLabel: DockLabel = DockLabel.BOTH,
+    val unitId: String = "TACHY-01",
+    // identity: the rest of the header
+    val unitSub: String = "SEC_HOME RCN.002",
+    val statusWord: String = "LIVE",
+    val headerSecs: Boolean = true,
+    val headerStatus: Boolean = true,
+    val hatch: Boolean = true,
+    // apps
+    val favs: List<String> = emptyList(),
+    /** Dock apps in order; null means "your first favorites", as before the dock had its own list. */
+    val dock: List<String>? = null,
+    val labels: Map<String, String> = emptyMap(),
+    val categories: Map<String, AppCategory> = emptyMap(),
+    val hidden: List<String> = emptyList(),
+    val order: List<String> = emptyList(),
+    // gestures
+    val swipeUp: Action = Action.INDEX,
+    val swipeDown: Action = Action.SIGNALS,
+    val doubleTap: Action = Action.NONE,
+    val hold: Action = Action.QUICK,
+    // index
+    val sort: Sort = Sort.AZ,
+    val favFilter: Boolean = false,
+    val catFilter: AppCategory? = null,
+    val showPkg: Boolean = true,
+    val autoFocus: Boolean = false,
+    val enterLaunch: Boolean = true,
+    val listHidden: Boolean = false,
+    val hiddenSearch: Boolean = true,
+    /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
+    val keepFilters: Boolean = false,
+    val alphabet: AlphaMode = AlphaMode.TOUCH,
+    val dockStyle: DockStyle = DockStyle.BRACKETS,
+    val iconSize: IconSize = IconSize.M,
+    val iconStyle: IconStyle = IconStyle.MONO,
+    /** Package of the icon pack in use; empty means each app uses its own icon. */
+    val iconPack: String = "",
+    /** Icons picked by hand from a pack, per app key, as "pack/drawable". */
+    val customIcons: Map<String, String> = emptyMap(),
+    // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
+    val palette: String = "",
+    // weather
+    val weather: WxMode = WxMode.OFF,
+    val wxUnit: WxUnit = WxUnit.C,
+    val wxCity: String = "",
+    val wxSource: WxSource = WxSource.BEST,
+    // media player
+    val media: MediaMode = MediaMode.BAR,
+    val mediaAuto: Boolean = true,
+    val mediaExpand: Boolean = true,
+    val barStyle: BarStyle = BarStyle.CLASSIC,
+    // signals
+    val badges: Boolean = true,
+    val previews: Boolean = true,
+    // system
+    val fx: Fx = Fx.FULL,
+    val haptics: Boolean = true,
+    val sound: Boolean = true,
+    val hideStatusBar: Boolean = false,
+    val hideNavBar: Boolean = false,
+)
+
+private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true }
+
+fun encodeSettings(s: Settings): String = json.encodeToString(s)
+
+/** Missing keys take defaults, unknown keys are ignored, broken JSON gives defaults. */
+fun decodeSettings(text: String?): Settings =
+    if (text == null) Settings()
+    else try { json.decodeFromString<Settings>(text) } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }

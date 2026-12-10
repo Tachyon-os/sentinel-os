@@ -1,0 +1,204 @@
+package dev.tachyon.sentinel
+
+import android.app.ActivityOptions
+import android.app.Application
+import android.app.Notification
+import android.os.Build
+import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.relevant
+import dev.tachyon.sentinel.system.Access
+import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.LockService
+import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.Track
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.tachyon.sentinel.system.SignalsListener
+import dev.tachyon.sentinel.system.readAccess
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.freshIndex
+import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.system.Atmos
+import dev.tachyon.sentinel.system.WeatherSource
+import android.graphics.Typeface
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import dev.tachyon.sentinel.data.Action
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.AppsRepository
+import dev.tachyon.sentinel.data.FontId
+import dev.tachyon.sentinel.data.Fx
+import dev.tachyon.sentinel.data.MediaFiles
+import dev.tachyon.sentinel.data.Wallpaper
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.SettingsStore
+import dev.tachyon.sentinel.data.UsageStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class View { HOME, INDEX, SETTINGS, LAUNCH }
+enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
+
+/** Where the user is: the screen plus whatever sheet sits on top of it. */
+data class Nav(
+    val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null, val launching: AppEntry? = null,
+    val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false, val iconFor: String? = null,
+)
+
+data class UiState(
+    val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
+    val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null,
+)
+
+class HudViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = SettingsStore(app)
+    private val usage = UsageStore(app)
+    val repo = AppsRepository(app, store, viewModelScope)
+    private val nav = MutableStateFlow(Nav())
+    val media = MediaFiles(app.filesDir) { f -> runCatching { Typeface.Builder(f).build() }.getOrNull() != null }
+    /** Bumped whenever the wallpaper or font file changes, so the UI reloads them. */
+    val mediaVersion = MutableStateFlow(0)
+
+    private val access = MutableStateFlow(readAccess(app))
+    private val atmos = MutableStateFlow<Atmos?>(null)
+
+    val ui: StateFlow<UiState> = combine(
+        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
+    ) { (s, apps, uses), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
+
+    init {
+        // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
+        viewModelScope.launch {
+            combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
+                .distinctUntilChanged()
+                .collectLatest { key ->
+                    if (key == null) { atmos.value = null; return@collectLatest }
+                    while (true) {
+                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it }
+                        delay(if (atmos.value == null) 60_000 else 30 * 60_000)
+                    }
+                }
+        }
+    }
+
+    /** Re-checks special access; called on resume, since the user grants it in system settings. */
+    fun refreshAccess() { access.value = readAccess(getApplication()) }
+    fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
+
+    fun open(view: View) {
+        if (view == View.INDEX) ui.value.settings.let { if (it.freshIndex() != it) update { s -> s.freshIndex() } }
+        nav.update { Nav(view = view) }
+    }
+    fun openQuick(tab: QuickTab) = nav.update { it.copy(quick = tab) }
+    fun openMenu(key: String) = nav.update { it.copy(menuKey = key) }
+    fun toast(text: String?) = nav.update { it.copy(toast = text) }
+
+    /** Back: closes the top sheet first, then returns to home. */
+    fun close() = nav.update {
+        when {
+            it.iconFor != null -> it.copy(iconFor = null)
+            it.card != null -> it.copy(card = null)
+            it.menuKey != null -> it.copy(menuKey = null)
+            it.quick != null -> it.copy(quick = null)
+            it.signals -> it.copy(signals = false)
+            it.player -> it.copy(player = false)
+            else -> Nav()
+        }
+    }
+
+    fun update(change: (Settings) -> Settings) { viewModelScope.launch { store.update(change) } }
+
+    /** Starts the app right away; the launch FX (if on) covers the transition. */
+    fun launch(key: String) {
+        repo.launch(key)
+        viewModelScope.launch { usage.bump(key) }
+        val app = ui.value.apps.firstOrNull { it.key == key }
+        nav.update { if (app != null && ui.value.settings.fx != Fx.OFF) Nav(view = View.LAUNCH, launching = app) else Nav() }
+    }
+
+    fun saveWallpaper(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        val saved = runCatching { app.contentResolver.openInputStream(uri)?.let { media.saveWallpaper(it, displayName(uri) ?: "image.jpg") } }.getOrNull()
+        if (saved == null) return@launch toast("COULD NOT READ THAT IMAGE // TRY ANOTHER")
+        store.update { it.copy(wallpaper = Wallpaper.CUSTOM) }
+        mediaVersion.update { it + 1 }
+    }
+
+    fun saveFont(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val saved = runCatching {
+            getApplication<Application>().contentResolver.openInputStream(uri)?.let { media.saveFont(it, displayName(uri) ?: "font.ttf") }
+        }.getOrNull()
+        if (saved == null) return@launch toast("COULD NOT READ THAT FILE // TRY ANOTHER")
+        store.update { it.copy(font = FontId.CUSTOM) }
+        mediaVersion.update { it + 1 }
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching { getApplication<Application>().contentResolver
+        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
+
+    /** Back from a launched app (or Recents) lands on home, not on a frozen launch screen. */
+    fun finishLaunch() = nav.update { if (it.view == View.LAUNCH) Nav() else it }
+
+    override fun onCleared() = repo.close()
+
+    /** Opens the app behind a notification, like tapping it in the shade. */
+    fun openSignal(sig: Signal) {
+        val intent = SignalsListener.intentFor(sig.key)
+        val sent = intent != null && runCatching {
+            intent.send(getApplication(), 0, null, null, null, null, startOptions())
+        }.isSuccess
+        if (!sent) ui.value.apps.firstOrNull { it.pkg == sig.pkg && it.userId == sig.userId }?.let { repo.launch(it.key) }
+        if ((SignalsListener.find(sig.key)?.notification?.flags ?: 0) and Notification.FLAG_AUTO_CANCEL != 0) SignalsListener.dismiss(sig.key)
+        nav.update { Nav() }
+    }
+
+    fun clearSignals() = SignalsListener.dismissAll()
+    fun dismissSignal(sig: Signal) { SignalsListener.dismiss(sig.key) }
+    fun media(action: MediaAction) { SignalsListener.media(action) }
+
+    /** Home-screen player state: which clock tab shows, and the track whose player was dismissed. */
+    var mediaTab by mutableStateOf(false)
+    var dismissed by mutableStateOf<String?>(null)
+
+    fun expandPlayer() = nav.update { it.copy(player = true) }
+    fun pickIcon(key: String?) = nav.update { it.copy(iconFor = key, menuKey = null) }
+    /** Closing the player stops the music too; Android does not let a launcher force-close another app. */
+    fun dismissPlayer(track: Track) { SignalsListener.media(MediaAction.STOP); dismissed = track.id; mediaTab = false }
+
+    /** Opens the app that is playing, at its own player screen when it offers one. */
+    fun openPlayer() {
+        val sent = runCatching { SignalsListener.playerIntent()!!.send(getApplication(), 0, null, null, null, null, startOptions()) }.isSuccess
+        if (!sent) ui.value.track?.let { t -> ui.value.apps.firstOrNull { it.pkg == t.pkg }?.let { repo.launch(it.key) } }
+        nav.update { Nav() }
+    }
+
+    private fun startOptions() = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
+        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
+
+    fun openInfo(key: String) = repo.openInfo(key)
+    fun uninstall(key: String) = repo.uninstall(key)
+
+    fun act(action: Action) = when (action) {
+        Action.INDEX -> open(View.INDEX)
+        Action.QUICK -> openQuick(QuickTab.CHRONO)
+        Action.FULL -> open(View.SETTINGS)
+        Action.SIGNALS -> nav.update { if (access.value.notifications) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
+        Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
+        Action.NONE -> Unit
+    }
+}

@@ -1,0 +1,153 @@
+package dev.tachyon.sentinel.ui.index
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import dev.tachyon.sentinel.data.AppCategory
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Sort
+import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.type
+import dev.tachyon.sentinel.data.move
+import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.AlphaMode
+import dev.tachyon.sentinel.data.letterIndex
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.settings.Opt
+import dev.tachyon.sentinel.ui.settings.OptionButton
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+
+@Composable
+fun IndexScreen(
+    apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
+    onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
+    alerts: Set<String> = emptySet(),
+) {
+    val t = LocalTokens.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
+    val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
+    fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
+    val launch = { key: String -> dismiss(); onLaunch(key) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
+
+    // CUSTOM moves start from the order the user currently sees
+    fun move(key: String, dir: Int) = onUpdate { cur ->
+        val base = cur.order + apps.map { it.key }.filter { it !in cur.order }.sortedBy { k -> apps.first { it.key == k }.label(cur) }
+        cur.copy(order = base.move(key, dir))
+    }
+
+    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = 22.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
+            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = 16.dp), color = t.soft, spacing = 0.25.em) }
+        }
+        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = 6.dp))
+        Caption("QUERY", Modifier.padding(top = 18.dp))
+        BasicTextField(
+            query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
+            cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
+                    if (query.isEmpty()) HudText("TYPE TO FILTER", size = 14.sp, color = t.mute, spacing = 0.15.em)
+                    field()
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(t.line(.35f)))
+                }
+            },
+        )
+        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), 12.dp)
+        // TYPE and SORT fold into two tabs that show the current choice; picking an option folds them back
+        val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
+        var tab by rememberSaveable { mutableStateOf<String?>(null) }
+        fun tab(name: String, value: String) = Opt("$name · $value ${if (tab == name) "▴" else "▾"}", tab == name) { tab = if (tab == name) null else name }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Caption("VIEW", Modifier.width(44.dp))
+            OptionButton(tab("TYPE", s.catFilter?.title ?: "ALL"), Modifier.weight(1f).testTag("typeTab"))
+            OptionButton(tab("SORT", sorts.first { it.first == s.sort }.second), Modifier.weight(1f).testTag("sortTab"))
+        }
+        // categories present on this phone, filled in automatically; tap again to clear
+        if (tab == "TYPE") Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
+            OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
+            AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
+                OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
+            }
+        }
+        if (tab == "SORT") ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, 4.dp)
+        val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
+        val strip = s.alphabet != AlphaMode.OFF && list.size > 12
+        Box(Modifier.weight(1f).padding(top = 10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(start = if (strip) 28.dp else 0.dp, end = if (strip) 30.dp else 0.dp), listState) {
+            itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
+                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
+                IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
+            }
+            if (list.isEmpty()) item {
+                HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
+                    Modifier.padding(vertical = 24.dp), color = LocalAccent.current, spacing = 0.2.em)
+            }
+        }
+        if (strip) AlphabetBar(letters, listState, s.alphabet)
+        }
+        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.3f))) {
+            HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
+        }
+    }
+}
+
+@Composable
+private fun ControlRow(label: String, options: List<Opt>, top: androidx.compose.ui.unit.Dp) =
+    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Caption(label, Modifier.width(44.dp))
+        options.forEach { OptionButton(it, Modifier.weight(1f)) }
+    }

@@ -1,0 +1,150 @@
+package dev.tachyon.sentinel
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Face
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.SettingsStore
+import dev.tachyon.sentinel.data.dockKeys
+import dev.tachyon.sentinel.ui.settings.SystemConfig
+import dev.tachyon.sentinel.ui.sheets.QuickConfig
+import dev.tachyon.sentinel.ui.theme.HudTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class SettingsFlowTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun app(name: String) = AppEntry("pkg.${name.lowercase()}/.Main#0", "pkg.${name.lowercase()}", name, 0)
+    private val apps = listOf(app("Camera"), app("Chrome"), app("Phone"))
+    private var current = Settings()
+
+    private fun host(initial: Settings, screen: @Composable (Settings, ((Settings) -> Settings) -> Unit) -> Unit) = rule.setContent {
+        var s by remember { mutableStateOf(initial) }
+        SideEffect { current = s }
+        HudTheme(s, 12, null) { screen(s) { change -> s = change(s) } }
+    }
+
+    /** Sections start closed; this scrolls to one and opens it. */
+    private fun open(title: String) {
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
+        rule.onNodeWithTag("section_$title").performClick()
+    }
+
+    @Test fun sectionsStartClosedAndOpenOnTap() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNodeWithTag("hexField").assertDoesNotExist()
+        open("DISPLAY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
+        open("DISPLAY") // scrolls back up to the title, then closes
+        rule.onNodeWithTag("hexField").assertDoesNotExist()
+    }
+
+    @Test fun searchShowsAndOpensMatchingSections() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNodeWithTag("settingsSearch").performTextInput("weather")
+        rule.onNodeWithTag("section_ATMOS").assertExists()
+        rule.onNodeWithTag("cityField").assertExists()
+        rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
+    }
+
+    @Test fun quickConfigSwitchesFaceLive() {
+        host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("faceList").performClick()
+        rule.onNodeWithText("RADAR").performClick()
+        rule.runOnIdle { assertEquals(Face.RADAR, current.face) }
+    }
+
+    @Test fun customHexAppliesAndRejectsInvalid() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DISPLAY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
+        rule.onNodeWithTag("hexField").performTextClearance()
+        rule.onNodeWithTag("hexField").performTextInput("7B5CFF")
+        rule.onNodeWithText("APPLY").performClick()
+        rule.runOnIdle { assertEquals(0xFF7B5CFF, current.accent) }
+        rule.onNodeWithTag("hexField").performTextClearance()
+        rule.onNodeWithTag("hexField").performTextInput("12")
+        rule.onNodeWithText("APPLY").performClick()
+        rule.onNodeWithText("INVALID // USE #RRGGBB").assertExists()
+        rule.runOnIdle { assertEquals(0xFF7B5CFF, current.accent) }
+    }
+
+    @Test fun lowContrastAccentShowsWarning() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DISPLAY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
+        rule.onNodeWithTag("hexField").performTextClearance()
+        rule.onNodeWithTag("hexField").performTextInput("101010")
+        rule.onNodeWithText("APPLY").performClick()
+        rule.onNodeWithText("LOW CONTRAST ON THIS THEME // HARD TO READ").assertExists()
+    }
+
+    @Test fun dockTabReordersAndRemoves() {
+        host(Settings(favs = apps.map { it.key })) { s, update -> QuickConfig(QuickTab.DOCK, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithContentDescription("Move PHONE left").performClick()
+        rule.runOnIdle { assertEquals(listOf("Camera", "Phone", "Chrome").map { app(it).key }, current.dockKeys) }
+        rule.onNodeWithContentDescription("Remove CAMERA").performClick()
+        rule.runOnIdle {
+            assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.dockKeys)
+            assertEquals(apps.map { it.key }, current.favs) // still a favorite
+        }
+    }
+
+    @Test fun settingsDockListsFavoritesAndSearchesToAdd() {
+        host(Settings(favs = listOf(app("Camera").key))) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DOCK")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("dockSearch"))
+        rule.onNodeWithContentDescription("Remove CAMERA").assertExists()
+        rule.onNodeWithContentDescription("Add CHROME").assertDoesNotExist()
+        rule.onNodeWithTag("dockSearch").performTextInput("chr")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Add CHROME")) // the keyboard covers the lower half
+        rule.onNodeWithContentDescription("Add CHROME").performClick()
+        rule.runOnIdle { assertEquals(listOf("Camera", "Chrome").map { app(it).key }, current.dockKeys) }
+    }
+
+    @Test fun resetAllRestoresDefaults() {
+        host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("IDENTITY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("RESET ALL TO DEFAULTS"))
+        rule.onNodeWithText("RESET ALL TO DEFAULTS").performClick()
+        rule.runOnIdle { assertEquals(Face.TAPE, current.face) }
+        rule.onNodeWithText("TAP AGAIN TO RESET EVERYTHING").performClick()
+        rule.runOnIdle { assertEquals(Settings(), current) }
+    }
+
+    @Test fun sheetIgnoresTapsInside() {
+        var closed = false
+        host(Settings()) { s, update -> QuickConfig(QuickTab.SLOTS, s, apps, {}, update, {}, { closed = true }) }
+        rule.onNodeWithText("READOUTS UNDER THE CLOCK").performClick()
+        rule.runOnIdle { assertEquals(false, closed) }
+    }
+
+    @Test fun settingsSurviveRecreate() = runBlocking {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        SettingsStore(ctx).update { it.copy(face = Face.ARCS) }
+        assertEquals(Face.ARCS, SettingsStore(ctx).settings.first().face)
+        SettingsStore(ctx).update { Settings() }
+    }
+}

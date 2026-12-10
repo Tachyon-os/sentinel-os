@@ -1,0 +1,111 @@
+package dev.tachyon.sentinel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.foundation.layout.Column
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Sort
+import dev.tachyon.sentinel.data.dockApps
+import dev.tachyon.sentinel.ui.home.Dock
+import dev.tachyon.sentinel.ui.index.IndexScreen
+import dev.tachyon.sentinel.ui.sheets.UnitMenu
+import dev.tachyon.sentinel.ui.theme.HudTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class IndexFlowTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun app(name: String) = AppEntry("pkg.${name.lowercase()}/.Main#0", "pkg.${name.lowercase()}", name, 0)
+    private val apps = listOf(app("Calculator"), app("Calendar"), app("Gmail"), app("Maps"))
+    private var launched: String? = null
+
+    private fun host(initial: Settings) = rule.setContent {
+        var s by remember { mutableStateOf(initial) }
+        var menu by remember { mutableStateOf<String?>(null) }
+        HudTheme(s, 12, null) {
+            Column {
+                Dock(dockApps(apps, s), s, emptySet(), { null }, {}, {})
+                IndexScreen(apps, s, emptyMap(), { null }, onLaunch = { launched = it }, onHold = { menu = it }, onUpdate = { s = it(s) }, onClose = {})
+            }
+            menu?.let { key -> UnitMenu(apps.first { it.key == key }, s, onUpdate = { s = it(s) }, onInfo = {}, onUninstall = {}, onClose = { menu = null }) }
+        }
+    }
+
+    @Test fun searchThenEnterLaunchesFirstMatch() {
+        host(Settings())
+        rule.onNodeWithTag("query").performTextInput("cal")
+        rule.onNodeWithTag("query").performImeAction()
+        assertEquals("pkg.calculator/.Main#0", launched)
+    }
+
+    @Test fun holdOpensMenuAndRenameShowsEverywhere() {
+        host(Settings())
+        rule.onNodeWithText("GMAIL").performTouchInput { longClick() }
+        rule.onNodeWithText("RENAME").performClick()
+        rule.onNodeWithTag("labelField").performTextClearance()
+        rule.onNodeWithTag("labelField").performTextInput("work mail")
+        rule.onNodeWithText("SAVE").performClick()
+        rule.onNodeWithTag("menuClose").performClick()
+        rule.onNodeWithText("WORK MAIL").assertExists()
+        rule.onAllNodesWithText("GMAIL").assertCountEquals(0)
+    }
+
+    @Test fun hideRemovesFromIndexAndDock() {
+        host(Settings(favs = listOf(app("Maps").key)))
+        rule.onAllNodesWithText("MAPS").assertCountEquals(2)
+        rule.onAllNodesWithText("MAPS")[1].performTouchInput { longClick() }
+        rule.onNodeWithText("HIDE").performClick()
+        rule.onAllNodesWithText("MAPS").assertCountEquals(0)
+    }
+
+    @Test fun emptyDockShowsNothing() {
+        host(Settings())
+        rule.onNodeWithText("NO FAVORITES // HOLD AN APP TO ADD").assertDoesNotExist()
+    }
+
+    @Test fun holdingAUnitClosesTheKeyboard() {
+        host(Settings())
+        rule.onNodeWithTag("query").performTextInput("g")
+        rule.onNodeWithTag("query").assertIsFocused()
+        rule.onNodeWithText("GMAIL").performTouchInput { longClick() }
+        rule.onNodeWithTag("query").assertIsNotFocused()
+    }
+
+    @Test fun sortTabOpensAndClosesOnPick() {
+        host(Settings())
+        rule.onNodeWithText("CUSTOM").assertDoesNotExist()
+        rule.onNodeWithTag("sortTab").performClick()
+        rule.onNodeWithText("Z–A").performClick()
+        rule.onNodeWithText("CUSTOM").assertDoesNotExist()
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("MAPS")
+    }
+
+    @Test fun customSortArrowsReorder() {
+        host(Settings(sort = Sort.CUSTOM))
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALCULATOR")
+        rule.onNodeWithContentDescription("Move CALCULATOR down").performClick()
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALENDAR")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[1].assertTextEquals("CALCULATOR")
+    }
+}

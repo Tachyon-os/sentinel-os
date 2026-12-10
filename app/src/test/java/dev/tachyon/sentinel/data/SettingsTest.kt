@@ -1,0 +1,83 @@
+package dev.tachyon.sentinel.data
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SettingsTest {
+    @Test fun defaultsMatchMockup() {
+        val s = Settings()
+        assertEquals(Face.ORBIT, s.face)
+        assertEquals(0xFFE5322D, s.accent)
+        assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.NET), s.slots)
+        assertEquals("TACHY-01", s.unitId)
+        assertEquals(Fx.FULL, s.fx)
+        assertEquals(Action.INDEX, s.swipeUp)
+        assertEquals(Action.QUICK, s.hold)
+    }
+
+    @Test fun roundTrip() {
+        val s = Settings(face = Face.RADAR, favs = listOf("a/b#0"), labels = mapOf("a/b#0" to "WORK MAIL"), wpDim = 0.7f)
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
+    @Test fun decodesOldAndUnknownKeys() {
+        val s = decodeSettings("""{"face":"TAPE","legacyThing":1}""")
+        assertEquals(Settings(face = Face.TAPE), s)
+    }
+
+    @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
+
+    @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
+
+    @Test fun unknownEnumValueOnlyResetsThatField() {
+        val s = decodeSettings("""{"face":"HOLO","unitId":"X-9","hidden":["a/b#0"]}""")
+        assertEquals(Face.ORBIT, s.face)
+        assertEquals("X-9", s.unitId)
+        assertEquals(listOf("a/b#0"), s.hidden)
+    }
+
+    @Test fun feedbackAndBarsDefaults() {
+        val s = Settings()
+        assertEquals(true, s.haptics)
+        assertEquals(true, s.sound)
+        assertEquals(false, s.hideStatusBar)
+        assertEquals(false, s.hideNavBar)
+    }
+
+    @Test fun signalDefaults() {
+        assertEquals(true, Settings().badges)
+        assertEquals(true, Settings().previews)
+        assertEquals(emptyMap(), Settings().categories)
+    }
+
+    @Test fun weatherStartsOffInCelsiusFollowingTheLocation() {
+        assertEquals(WxMode.OFF, Settings().weather)
+        assertEquals(WxUnit.C, Settings().wxUnit)
+        assertEquals("", Settings().wxCity)
+    }
+
+    @Test fun identityDefaultsKeepTheOriginalHeader() {
+        val s = Settings()
+        assertEquals("SEC_HOME RCN.002", s.unitSub); assertEquals("LIVE", s.statusWord)
+        assertEquals(true, s.headerSecs && s.headerStatus && s.hatch)
+    }
+
+    @Test fun newOptionDefaults() {
+        assertEquals(WxSource.BEST, Settings().wxSource)
+        assertEquals(AlphaMode.TOUCH, Settings().alphabet)
+        assertEquals(BarStyle.CLASSIC, Settings().barStyle)
+    }
+
+    @Test fun dockIconsStartBiggerAndResize() {
+        assertEquals(IconSize.M, Settings().iconSize)
+        assertEquals(listOf(28, 36, 44, 52), IconSize.entries.map { it.dp })
+    }
+
+    @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)
+
+    @Test fun mediaDefaultsMatchThePrototype() {
+        assertEquals(MediaMode.BAR, Settings().media)
+        assertEquals(true, Settings().mediaAuto)
+        assertEquals(true, Settings().mediaExpand)
+    }
+}

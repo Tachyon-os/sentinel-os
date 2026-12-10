@@ -1,0 +1,106 @@
+package dev.tachyon.sentinel.ui.index
+
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.AlphaMode
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalFeedback
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".toList()
+
+/**
+ * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump; the letter under the finger shows large
+ * beside it. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
+ */
+@Composable
+fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val view = LocalView.current; val haptics = LocalFeedback.current.haptics
+    val scope = rememberCoroutineScope()
+    var touching by remember { mutableStateOf(false) }
+    var current by remember { mutableStateOf<Char?>(null) }
+    var fingerY by remember { mutableFloatStateOf(0f) }
+    var lingering by remember { mutableStateOf(false) }
+    val active = touching || list.isScrollInProgress
+    LaunchedEffect(active) { if (active) lingering = true else { delay(900); lingering = false } }
+    val shown by animateFloatAsState(if (mode == AlphaMode.ALWAYS || active || lingering) 1f else 0f, tween(250), label = "alphabet")
+
+    // a letter with no app jumps to the next one that has some, else the last before it
+    fun target(c: Char): Int? = alphabet.indexOf(c).let { i -> (alphabet.drop(i) + alphabet.take(i).reversed()).firstNotNullOfOrNull { letters[it] } }
+    fun pick(y: Float, height: Int) {
+        fingerY = y
+        val c = alphabet[(y / height * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)]
+        if (c == current) return
+        current = c
+        if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        target(c)?.let { scope.launch { list.scrollToItem(it) } }
+    }
+
+    // both edges take the finger, so either thumb works; the letters always draw on the right
+    val drag = Modifier.pointerInput(letters) {
+        awaitEachGesture {
+            val down = awaitFirstDown(); down.consume()
+            touching = true; pick(down.position.y, size.height)
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull() ?: break
+                if (!change.pressed) break
+                change.consume(); pick(change.position.y, size.height)
+            }
+            touching = false; current = null
+        }
+    }
+    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(28.dp).testTag("alphabetLeft").then(drag))
+    Column(
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(28.dp).testTag("alphabet").graphicsLayer { alpha = shown }.then(drag),
+        Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
+    ) {
+        alphabet.forEach { c ->
+            HudText(c.toString(), size = 10.sp, spacing = 0.em, color = when { c == current -> accent; c in letters -> t.soft; else -> t.line(.25f) })
+        }
+    }
+    current?.let { c ->
+        val half = with(LocalDensity.current) { 32.dp.toPx() }
+        Box(Modifier.align(Alignment.TopEnd).padding(end = 44.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
+            .size(64.dp).background(t.panel), Alignment.Center) {
+            HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
+        }
+    }
+}

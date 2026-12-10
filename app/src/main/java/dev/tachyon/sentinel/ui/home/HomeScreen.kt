@@ -1,0 +1,159 @@
+package dev.tachyon.sentinel.ui.home
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import dev.tachyon.sentinel.ui.rememberFeedback
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.HudViewModel
+import dev.tachyon.sentinel.QuickTab
+import dev.tachyon.sentinel.View
+import dev.tachyon.sentinel.UiState
+import dev.tachyon.sentinel.data.dockApps
+import dev.tachyon.sentinel.data.Readout
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.setValue
+import dev.tachyon.sentinel.data.rate
+import dev.tachyon.sentinel.data.speedText
+import dev.tachyon.sentinel.system.network
+import dev.tachyon.sentinel.system.linkSpeed
+import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.system.trafficBytes
+import android.os.SystemClock
+import kotlinx.coroutines.delay
+import dev.tachyon.sentinel.data.MediaMode
+import dev.tachyon.sentinel.data.visible
+import dev.tachyon.sentinel.system.readout
+import dev.tachyon.sentinel.ui.Hatch
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.faces.ClockFace
+import dev.tachyon.sentinel.ui.faces.ClockState
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+
+@Composable
+fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
+    val s = ui.settings; val t = LocalTokens.current; val ctx = LocalContext.current
+    val minute by remember { derivedStateOf { clock.value.mm } }
+    val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, minute) {
+        value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
+    }
+    // NET: the type in the label, the live speed as the value, refreshed every two seconds while shown
+    val net by produceState<Triple<String, String, String?>?>(null, Readout.NET in s.slots) {
+        if (Readout.NET !in s.slots) return@produceState
+        var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
+        while (true) {
+            val (type, link) = withContext(Dispatchers.IO) { network(ctx) to linkSpeed(ctx) }
+            delay(2000)
+            val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
+            value = Triple(type, if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at)), link)
+            bytes = nowBytes; at = now
+        }
+    }
+    // battery: the sticky broadcast gives the level at once, then every change while home is on screen
+    var power by remember { mutableStateOf<Power?>(null) }
+    DisposableEffect(Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                if (level >= 0) power = Power(level, status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
+            }
+        }
+        ctx.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { receiver.onReceive(ctx, it) }
+        onDispose { ctx.unregisterReceiver(receiver) }
+    }
+    val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
+    val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet() }
+    val notif = if (ui.access.notifications) ui.signals.size.toString().padStart(2, '0') else "--"
+    val buzz = rememberFeedback()
+    fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
+    val dragged = remember { mutableStateOf(0f) }
+    // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
+    Box(Modifier.fillMaxSize().pointerInput(s.swipeUp, s.swipeDown) {
+                val threshold = 70.dp.toPx()
+                detectVerticalDragGestures(
+                    onDragStart = { dragged.value = 0f },
+                    onVerticalDrag = { _, dy -> dragged.value += dy },
+                    onDragEnd = {
+                        val dy = dragged.value
+                        if (dy < -threshold) act(Gesture.SWIPE_UP) else if (dy > threshold) act(Gesture.SWIPE_DOWN)
+                    },
+                )
+            }) {
+        Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
+            detectTapGestures(
+                onDoubleTap = { act(Gesture.DOUBLE_TAP) },
+                onLongPress = { act(Gesture.HOLD) },
+            )
+        })
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
+            Header(s, { clock.value.ss }) { vm.open(View.SETTINGS) }
+            Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+            // the player follows the prototype: a tab beside the clock, or a bar above the dock
+            val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
+            val expand = { if (s.mediaExpand) vm.expandPlayer() }
+            val dismiss = { track?.let(vm::dismissPlayer); Unit }
+            LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
+            if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
+                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+            if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
+            if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally)) }
+            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
+                ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
+                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(),
+                notes = net?.third?.let { mapOf(Readout.NET to it) } ?: emptyMap(), power = power)
+            if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit) }
+            Spacer(Modifier.weight(1f))
+            if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
+            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
+                Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon(Icons.UP, size = 14.dp, color = t.soft)
+                    HudText("ALL UNITS // ${ui.apps.size}", color = t.soft, spacing = 0.3.em)
+                }
+            }
+            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle)
+            Spacer(Modifier.height(8.dp))
+            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
+        }
+    }
+}
+
+/** Reads the clock state itself, so only the face redraws when the time changes. */
+@Composable
+private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, modifier: Modifier) =
+    ClockFace(clock.value, s, onClick, modifier)

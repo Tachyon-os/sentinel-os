@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Orbit mark: ring, dotted inner ring, tilted orbit, red arc, core and satellite (108dp adaptive grid) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,31a23,23 0 1,1 0,46a23,23 0 1,1 0,-46" android:strokeColor="#E8E8E8" android:strokeWidth="1.6" />
+    <path android:pathData="M54.00,36.00A18,18 0 0,1 55.57,36.07M58.66,36.61A18,18 0 0,1 60.16,37.09M63.00,38.41A18,18 0 0,1 64.32,39.26M66.73,41.27A18,18 0 0,1 67.79,42.43M69.59,45.00A18,18 0 0,1 70.31,46.39M71.39,49.34A18,18 0 0,1 71.73,50.87M72.00,54.00A18,18 0 0,1 71.93,55.57M71.39,58.66A18,18 0 0,1 70.91,60.16M69.59,63.00A18,18 0 0,1 68.74,64.32M66.73,66.73A18,18 0 0,1 65.57,67.79M63.00,69.59A18,18 0 0,1 61.61,70.31M58.66,71.39A18,18 0 0,1 57.13,71.73M54.00,72.00A18,18 0 0,1 52.43,71.93M49.34,71.39A18,18 0 0,1 47.84,70.91M45.00,69.59A18,18 0 0,1 43.68,68.74M41.27,66.73A18,18 0 0,1 40.21,65.57M38.41,63.00A18,18 0 0,1 37.69,61.61M36.61,58.66A18,18 0 0,1 36.27,57.13M36.00,54.00A18,18 0 0,1 36.07,52.43M36.61,49.34A18,18 0 0,1 37.09,47.84M38.41,45.00A18,18 0 0,1 39.26,43.68M41.27,41.27A18,18 0 0,1 42.43,40.21M45.00,38.41A18,18 0 0,1 46.39,37.69M49.34,36.61A18,18 0 0,1 50.87,36.27" android:strokeColor="#B3E8E8E8" android:strokeWidth="0.8" />
+    <group android:rotation="-18" android:pivotX="54" android:pivotY="54">
+        <path android:pathData="M21,54a33,8.5 0 1,0 66,0a33,8.5 0 1,0 -66,0" android:strokeColor="#CCE8E8E8" android:strokeWidth="1.2" />
+    </group>
+    <path android:pathData="M54,31A23,23 0 0,1 73.92,42.5" android:strokeColor="@color/icon_accent" android:strokeWidth="2.6" />
+    <path android:pathData="M54,51a3,3 0 1,1 0,6a3,3 0 1,1 0,-6" android:fillColor="#E8E8E8" />
+    <path android:pathData="M24.8,64.1a2,2 0 1,1 0,4a2,2 0 1,1 0,-4" android:fillColor="#E8E8E8" />
+</vector>

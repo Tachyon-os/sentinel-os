@@ -1,0 +1,37 @@
+package dev.tachyon.sentinel.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import dev.tachyon.sentinel.data.AutoBy
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Theme
+
+/** Surface colors; [ink] is drawn with alpha for hairlines, grids and fills. */
+data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color) {
+    fun line(alpha: Float) = ink.copy(alpha = alpha)
+}
+
+val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(0xFFE8E8E8), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color.White)
+val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111), Color(0xFF5A5A57), Color(0xFF62625F), Color(0xFF2E2E2C), Color(0xFF111111))
+
+val AccentPresets = listOf("RED" to 0xFFE5322D, "WHITE" to 0xFFE8E8E8, "AMBER" to 0xFFFFB020, "CYAN" to 0xFF3AD6E0, "LIME" to 0xFF9BE15D)
+
+fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.theme) {
+    Theme.DARK -> false
+    Theme.LIGHT -> true
+    Theme.AUTO -> if (s.autoBy == AutoBy.SCHEDULE) hour in 7..18 else !systemDark
+}
+
+/** A white accent would vanish on the light theme, so it turns near-black there. */
+fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light) ?:
+    if (light && s.accent == 0xFFE8E8E8) Color(0xFF111111) else Color(s.accent or 0xFF000000)
+
+/** WCAG contrast ratio, 1.0–21.0. */
+fun contrast(a: Color, b: Color): Double {
+    val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+    return (hi + 0.05) / (lo + 0.05)
+}
+
+/** "#7b5cff" / "7B5CFF" → 0xFF7B5CFF, anything else → null. */
+fun parseHex(text: String): Long? =
+    text.trim().removePrefix("#").takeIf { it.length == 6 && it.all { c -> c.isDigit() || c.uppercaseChar() in 'A'..'F' } }?.toLong(16)?.or(0xFF000000)

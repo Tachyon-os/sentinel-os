@@ -1,0 +1,70 @@
+package dev.tachyon.sentinel.data
+
+const val MAX_DOCK = 5
+
+fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
+    val q = query.trim()
+    val byLabel = compareBy<AppEntry> { it.label(s) }
+    val order = when (s.sort) {
+        Sort.AZ -> byLabel
+        Sort.ZA -> byLabel.reversed()
+        Sort.USAGE -> compareByDescending<AppEntry> { uses[it.key] ?: 0 }.then(byLabel)
+        Sort.TYPE -> compareBy<AppEntry> { it.type(s).ordinal }.then(byLabel)
+        Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
+    }
+    return apps.filter { a ->
+        val shown = a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch)))
+        shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
+            (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
+    }.sortedWith(order)
+}
+
+fun dockApps(apps: List<AppEntry>, s: Settings): List<AppEntry> {
+    val byKey = apps.associateBy { it.key }
+    return s.dockKeys.filter { it !in s.hidden }.mapNotNull { byKey[it] }.take(MAX_DOCK)
+}
+
+/** Drops references to apps that are no longer installed. */
+fun Settings.pruned(existing: Set<String>): Settings = copy(
+    favs = favs.filter { it in existing },
+    dock = dock?.filter { it in existing },
+    customIcons = customIcons.filterKeys { it in existing },
+    hidden = hidden.filter { it in existing },
+    order = order.filter { it in existing },
+    labels = labels.filterKeys { it in existing },
+    categories = categories.filterKeys { it in existing },
+)
+
+/** The dock's own list, or the first favorites when none was set yet. */
+val Settings.dockKeys: List<String> get() = dock ?: favs
+
+private val Settings.dockFull get() = dockKeys.count { it !in hidden } >= MAX_DOCK
+
+/** Favorites have no limit and never touch the dock (the dock's list is pinned first, so it cannot follow them). */
+fun Settings.toggleFav(key: String): Settings = copy(favs = if (key in favs) favs - key else favs + key, dock = dockKeys)
+
+/** Adds to or removes from the dock only; favorites stay as they are. Unchanged when the dock is full. */
+fun Settings.toggleDock(key: String): Settings = when {
+    key in dockKeys -> copy(dock = dockKeys - key)
+    dockFull -> this
+    else -> copy(dock = dockKeys + key)
+}
+
+fun Settings.moveInDock(key: String, dir: Int) = copy(dock = dockKeys.move(key, dir))
+
+/** Swaps [key] with its neighbour in direction [dir]; unchanged at the edges or when absent. */
+fun List<String>.move(key: String, dir: Int): List<String> {
+    val i = indexOf(key); val j = i + dir
+    if (i < 0 || j !in indices) return this
+    return toMutableList().apply { this[i] = this[j]; this[j] = key }
+}
+
+/** The INDEX as it opens: filters cleared unless the user chose to keep them. Sort is a preference and stays. */
+fun Settings.freshIndex() = if (keepFilters) this else copy(catFilter = null, favFilter = false)
+
+/** The letter an app files under: accents dropped, anything that is not A–Z goes under '#'. */
+fun letterOf(label: String): Char =
+    java.text.Normalizer.normalize(label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
+
+/** Each letter's first position in the list, for the alphabet strip. */
+fun letterIndex(labels: List<String>): Map<Char, Int> = buildMap { labels.forEachIndexed { i, l -> putIfAbsent(letterOf(l), i) } }

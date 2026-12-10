@@ -1,0 +1,55 @@
+package dev.tachyon.sentinel.system
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Weather
+import dev.tachyon.sentinel.data.forecastUrl
+import dev.tachyon.sentinel.data.agreement
+import dev.tachyon.sentinel.data.panelUrl
+import dev.tachyon.sentinel.data.geocodeUrl
+import dev.tachyon.sentinel.data.parsePlace
+import dev.tachyon.sentinel.data.parseWeather
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.coroutines.resume
+
+/** Weather plus the name of the place it is for. */
+data class Atmos(val weather: Weather, val place: String, val source: String = "AUTO", val agree: Int? = null)
+
+/** Open-Meteo, no account or key: the city you typed, else your rough location. */
+object WeatherSource {
+    suspend fun fetch(ctx: Context, s: Settings): Atmos? = withContext(Dispatchers.IO) {
+        runCatching {
+            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "LOCAL") }
+            val (lat, lon, place) = spot ?: return@runCatching null
+            parseWeather(get(forecastUrl(lat, lon, s.wxUnit, s.wxSource)))?.let { w ->
+                Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull())
+            }
+        }.getOrNull()
+    }
+
+    private fun get(url: String): String = (URL(url).openConnection() as HttpURLConnection).run {
+        connectTimeout = 8000; readTimeout = 8000
+        try { inputStream.bufferedReader().readText() } finally { disconnect() }
+    }
+
+    private suspend fun here(ctx: Context): Location? {
+        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
+        val lm = ctx.getSystemService(LocationManager::class.java)
+        val providers = lm.getProviders(true)
+        providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+            ?.takeIf { System.currentTimeMillis() - it.time < 3 * 3_600_000 }?.let { return it }
+        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers } ?: return null
+        return withTimeoutOrNull(15_000) {
+            suspendCancellableCoroutine { cont -> lm.getCurrentLocation(provider, null, ctx.mainExecutor) { cont.resume(it) } }
+        }
+    }
+}
