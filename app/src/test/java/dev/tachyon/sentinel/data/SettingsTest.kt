@@ -50,6 +50,12 @@ class SettingsTest {
         assertEquals(emptyMap(), Settings().categories)
     }
 
+    @Test fun weatherStartsOffInCelsiusFollowingTheLocation() {
+        assertEquals(WxMode.OFF, Settings().weather)
+        assertEquals(WxUnit.C, Settings().wxUnit)
+        assertEquals("", Settings().wxCity)
+    }
+
     @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)
 
     @Test fun mediaDefaultsMatchThePrototype() {
