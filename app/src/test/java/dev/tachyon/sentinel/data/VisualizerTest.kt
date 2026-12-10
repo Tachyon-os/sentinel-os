@@ -20,6 +20,13 @@ class VisualizerTest {
         assertTrue(bands.max() > .9f)
     }
 
+    // some phones hand the visualizer zeros (offloaded or protected playback), which must not count as music
+    @Test fun zerosAndNoiseAreSilentButMusicIsNot() {
+        assertTrue(isSilent(fftToBands(ByteArray(1024), 24)))
+        assertTrue(isSilent(fftToBands(ByteArray(1024) { 1 }, 24)))
+        assertTrue(!isSilent(fftToBands(ByteArray(1024).also { it[40] = 60 }, 24)))
+    }
+
     @Test fun smoothingRisesFastAndFallsSlowly() {
         assertEquals(.6f, smooth(floatArrayOf(0f), floatArrayOf(1f))[0], 1e-4f)
         assertEquals(.85f, smooth(floatArrayOf(1f), floatArrayOf(0f))[0], 1e-4f)

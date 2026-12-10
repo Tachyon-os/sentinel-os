@@ -40,6 +40,9 @@ fun fftToBands(fft: ByteArray, n: Int, gain: Float = 1f): FloatArray {
     }
 }
 
+/** True when the read audio has nothing in it: zeros or a whisper of noise, never real music. */
+fun isSilent(bands: FloatArray) = bands.all { it < .2f }
+
 /** Fast rise, slow fall, so bars snap up with a hit and settle back down. */
 fun smooth(prev: FloatArray, next: FloatArray, rise: Float = .6f, fall: Float = .15f): FloatArray =
     FloatArray(next.size) { i -> val p = prev.getOrElse(i) { 0f }; p + (next[i] - p) * if (next[i] > p) rise else fall }
