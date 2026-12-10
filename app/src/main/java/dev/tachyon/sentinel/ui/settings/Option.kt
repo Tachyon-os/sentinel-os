@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -84,6 +85,9 @@ fun onOff(current: Boolean, set: (Boolean) -> Unit) = choices(current, true to "
 @Composable
 fun Section(num: String, title: String, desc: String, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTokens.current
+    // the settings search hides sections that do not match and opens the ones that do
+    val query = LocalSettingsSearch.current.trim()
+    if (query.isNotEmpty() && !"$title $desc ${sectionWords[title].orEmpty()}".contains(query, ignoreCase = true)) return
     // closed by default so the page reads as a short index; tap the title to open
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(
@@ -102,9 +106,30 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
                 LineIcon(if (open) Icons.UP else Icons.DOWN, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
             }
         }
-        if (open) content()
+        if (open || query.isNotEmpty()) content()
     }
 }
+
+/** What the settings search box holds; empty shows every section. */
+val LocalSettingsSearch = compositionLocalOf { "" }
+
+/** Words for the settings inside each section, so the search finds a section by what it changes. */
+private val sectionWords = mapOf(
+    "DISPLAY" to "theme dark light auto accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
+    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment 24h 12h seconds date format",
+    "ATMOS" to "weather temperature celsius fahrenheit city location forecast",
+    "HOME" to "media player music dock bar clock tab expand header hint readouts dock labels",
+    "READOUTS" to "slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar",
+    "DOCK" to "favorites favourites dock style brackets rail minimal slots",
+    "GESTURES" to "swipe up down double tap hold lock signals quick",
+    "INDEX" to "app list apps drawer search sort packages keyboard focus enter launch filters remember",
+    "HIDDEN UNITS" to "hide hidden apps unhide",
+    "SIGNALS" to "notifications badges dots preview text",
+    "SYSTEM" to "haptics vibration sound tap launch fx animation status bar navigation nav bar",
+    "WALLPAPER" to "image photo background backdrop dots lines grid dim blur",
+    "IDENTITY" to "unit id name reset defaults",
+    "ACCESS" to "permissions home app notification access lock accessibility calendar location mobile network restricted",
+)
 
 /** Two option groups side by side. */
 @Composable

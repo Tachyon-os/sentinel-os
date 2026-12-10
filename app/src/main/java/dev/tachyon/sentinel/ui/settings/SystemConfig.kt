@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +98,25 @@ fun SystemConfig(
                 Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
             }
         }
+        var search by rememberSaveable { mutableStateOf("") }
+        val keyboard = LocalSoftwareKeyboardController.current
+        BasicTextField(
+            search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(44.dp).testTag("settingsSearch"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            decorationBox = { field ->
+                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f), Alignment.CenterStart) {
+                        if (search.isEmpty()) HudText("SEARCH SETTINGS", size = 14.sp, color = t.mute, spacing = 0.15.em)
+                        field()
+                    }
+                    if (search.isNotEmpty()) HudButton({ search = "" }, Modifier.size(44.dp), label = "Clear search") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
+                }
+            },
+        )
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
+        CompositionLocalProvider(LocalSettingsSearch provides search) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 22.dp)) {
             item {
                 Display(s, onUpdate, onPickFont, customFont)
@@ -148,7 +170,7 @@ fun SystemConfig(
                 Section("08", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
                     Pair2({ OptionGroup("PACKAGES", onOff(s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }, 2, it) },
-                        { OptionGroup("FOCUS SEARCH", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
+                        { OptionGroup("OPEN KEYBOARD", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
                     Pair2({ OptionGroup("ENTER LAUNCHES 1ST", onOff(s.enterLaunch) { v -> onUpdate { it.copy(enterLaunch = v) } }, 2, it) },
                         { OptionGroup("REMEMBER FILTERS", onOff(s.keepFilters) { v -> onUpdate { it.copy(keepFilters = v) } }, 2, it) })
                 }
@@ -201,6 +223,7 @@ fun SystemConfig(
                 }
             }
             item { AccessSection(access, grants) }
+        }
         }
     }
 }
