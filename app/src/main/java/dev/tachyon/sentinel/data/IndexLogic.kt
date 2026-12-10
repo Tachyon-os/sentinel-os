@@ -57,3 +57,6 @@ fun List<String>.move(key: String, dir: Int): List<String> {
     if (i < 0 || j !in indices) return this
     return toMutableList().apply { this[i] = this[j]; this[j] = key }
 }
+
+/** The INDEX as it opens: filters cleared unless the user chose to keep them. Sort is a preference and stays. */
+fun Settings.freshIndex() = if (keepFilters) this else copy(catFilter = null, favFilter = false)

@@ -35,6 +35,11 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.sign
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -64,8 +69,9 @@ private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation
 @Composable
 fun SignalsPanel(
     signals: List<Signal>, apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?,
-    onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
+    onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit, onDismiss: (Signal) -> Unit = {},
 ) {
+    val scope = rememberCoroutineScope()
     val pm = LocalContext.current.packageManager
     val t = LocalTokens.current; val accent = LocalAccent.current
     val motion = LocalMotion.current
@@ -92,7 +98,19 @@ fun SignalsPanel(
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(signals, key = { it.key }) { sig ->
                     val app = appFor[sig.pkg to sig.userId]
+                    val name = app?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
+                    // swipe sideways past a third of the width to dismiss; a shorter swipe springs back
+                    val dx = remember { Animatable(0f) }
                     HudButton({ onOpen(sig) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                        .graphicsLayer { translationX = dx.value; alpha = 1f - (abs(dx.value) / size.width).coerceIn(0f, 1f) }
+                        .pointerInput(sig.key) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = { scope.launch {
+                                    if (abs(dx.value) > size.width / 3f) { dx.animateTo(sign(dx.value) * size.width); onDismiss(sig) } else dx.animateTo(0f)
+                                } },
+                                onDragCancel = { scope.launch { dx.animateTo(0f) } },
+                            ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + d) } }
+                        }
                         .drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) {
@@ -103,10 +121,11 @@ fun SignalsPanel(
                                 bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = mono) }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                HudText(app?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
+                                HudText(name, size = 12.sp, display = true, spacing = 0.06.em)
                                 HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
                                     size = 11.sp, color = t.dim, spacing = 0.02.em, maxLines = 2)
                             }
+                            HudButton({ onDismiss(sig) }, Modifier.size(44.dp), label = "Dismiss $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
                         }
                     }
                 }

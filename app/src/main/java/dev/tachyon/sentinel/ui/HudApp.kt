@@ -132,7 +132,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
                 )
             }
-            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close)
+            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
             if (ui.nav.player) ui.track?.let { track ->
                 PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close)
             }

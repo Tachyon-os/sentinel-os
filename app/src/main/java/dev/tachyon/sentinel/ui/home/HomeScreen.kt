@@ -37,6 +37,13 @@ import dev.tachyon.sentinel.View
 import dev.tachyon.sentinel.UiState
 import dev.tachyon.sentinel.data.dockApps
 import dev.tachyon.sentinel.data.Readout
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.setValue
 import dev.tachyon.sentinel.data.rate
 import dev.tachyon.sentinel.data.speedText
 import dev.tachyon.sentinel.system.network
@@ -76,6 +83,19 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             bytes = nowBytes; at = now
         }
     }
+    // battery: the sticky broadcast gives the level at once, then every change while home is on screen
+    var power by remember { mutableStateOf<Power?>(null) }
+    DisposableEffect(Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                if (level >= 0) power = Power(level, status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
+            }
+        }
+        ctx.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { receiver.onReceive(ctx, it) }
+        onDispose { ctx.unregisterReceiver(receiver) }
+    }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet() }
     val notif = if (ui.access.notifications) ui.signals.size.toString().padStart(2, '0') else "--"
@@ -113,10 +133,10 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally)) }
-            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }),
+            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
                 ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
                 labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(),
-                notes = net?.third?.let { mapOf(Readout.NET to it) } ?: emptyMap())
+                notes = net?.third?.let { mapOf(Readout.NET to it) } ?: emptyMap(), power = power)
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)

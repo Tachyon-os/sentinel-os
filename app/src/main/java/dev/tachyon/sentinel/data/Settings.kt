@@ -68,6 +68,8 @@ data class Settings(
     val enterLaunch: Boolean = true,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
+    /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
+    val keepFilters: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",

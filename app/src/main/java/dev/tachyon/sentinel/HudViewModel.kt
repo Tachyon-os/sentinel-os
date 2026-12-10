@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.freshIndex
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.system.Atmos
 import dev.tachyon.sentinel.system.WeatherSource
@@ -99,7 +100,10 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshAccess() { access.value = readAccess(getApplication()) }
     fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
-    fun open(view: View) = nav.update { Nav(view = view) }
+    fun open(view: View) {
+        if (view == View.INDEX) ui.value.settings.let { if (it.freshIndex() != it) update { s -> s.freshIndex() } }
+        nav.update { Nav(view = view) }
+    }
     fun openQuick(tab: QuickTab) = nav.update { it.copy(quick = tab) }
     fun openMenu(key: String) = nav.update { it.copy(menuKey = key) }
     fun toast(text: String?) = nav.update { it.copy(toast = text) }
@@ -163,6 +167,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearSignals() = SignalsListener.dismissAll()
+    fun dismissSignal(sig: Signal) { SignalsListener.dismiss(sig.key) }
     fun media(action: MediaAction) { SignalsListener.media(action) }
 
     /** Home-screen player state: which clock tab shows, and the track whose player was dismissed. */
