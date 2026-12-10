@@ -2,7 +2,7 @@
 
 # SENTINEL OS
 
-**A sci-fi HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way.
+**A HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way.
 
 <img src="docs/screenshots/home-orbit.jpg" width="250" alt="Orbit face with the weather panel and colored dock icons">&nbsp;
 <img src="docs/screenshots/home-mocha.jpg" width="250" alt="Orbit face on the Catppuccin palette with the weather line">&nbsp;
