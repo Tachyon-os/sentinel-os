@@ -39,11 +39,8 @@ val Settings.dockKeys: List<String> get() = dock ?: favs
 
 private val Settings.dockFull get() = dockKeys.count { it !in hidden } >= MAX_DOCK
 
-/** Favorites have no limit. A new favorite also joins the dock when there is room; unfavoriting leaves the dock as it is. */
-fun Settings.toggleFav(key: String): Settings = when {
-    key in favs -> copy(favs = favs - key, dock = dockKeys)
-    else -> copy(favs = favs + key, dock = if (dockFull || key in dockKeys) dockKeys else dockKeys + key)
-}
+/** Favorites have no limit and never touch the dock (the dock's list is pinned first, so it cannot follow them). */
+fun Settings.toggleFav(key: String): Settings = copy(favs = if (key in favs) favs - key else favs + key, dock = dockKeys)
 
 /** Adds to or removes from the dock only; favorites stay as they are. Unchanged when the dock is full. */
 fun Settings.toggleDock(key: String): Settings = when {
