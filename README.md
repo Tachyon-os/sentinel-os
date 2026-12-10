@@ -26,7 +26,7 @@ Kotlin · Jetpack Compose · Android 12+
 > Android locks notification and accessibility access for apps installed from an APK. If a switch is greyed out,
 > open **App info → ⋮ → Allow restricted settings**, then try again.
 
-New builds install over the old one as updates and keep your settings.
+New builds install over the old one as updates and keep your settings. Only builds signed with the project's release key are published, so only those can update an installed copy.
 
 ## What it does
 

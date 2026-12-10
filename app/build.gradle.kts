@@ -20,11 +20,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // fixed sideload key so every CI build installs over the last one (move to a secret before going public)
+    // The release key never lives in the repo: CI writes it from Actions secrets, and on your own machine you point
+    // SENTINEL_KEYSTORE at the .jks. Without it the release build falls back to the debug key, and CI won't publish it.
+    val releaseKey = System.getenv("SENTINEL_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
     signingConfigs {
-        create("sideload") {
-            storeFile = file("sideload.jks"); storePassword = "sentinel-sideload"
-            keyAlias = "sentinel"; keyPassword = "sentinel-sideload"
+        if (releaseKey != null) create("release") {
+            storeFile = releaseKey; storePassword = System.getenv("SENTINEL_KEYSTORE_PASSWORD")
+            keyAlias = "sentinel"; keyPassword = System.getenv("SENTINEL_KEYSTORE_PASSWORD")
         }
     }
     buildTypes {
@@ -32,7 +34,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("sideload")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
         }
     }
 

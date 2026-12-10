@@ -5,3 +5,6 @@ build/
 *.iml
 .superpowers/
 .kotlin/
+# signing keys never go in the repo
+*.jks
+*.keystore

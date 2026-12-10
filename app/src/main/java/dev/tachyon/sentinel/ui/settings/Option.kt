@@ -128,6 +128,7 @@ private val sectionWords = mapOf(
     "SYSTEM" to "haptics vibration sound tap launch fx animation status bar navigation nav bar",
     "WALLPAPER" to "image photo background backdrop dots lines grid dim blur",
     "IDENTITY" to "unit id name subtitle status live word seconds counter hatch bar header reset defaults",
+    "BACKUP" to "backup export import restore save zip file folder copy",
     "ACCESS" to "permissions home app notification access lock accessibility calendar location mobile network restricted",
 )
 

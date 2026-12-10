@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import dev.tachyon.sentinel.ui.theme.dynamicAccent
 import dev.tachyon.sentinel.ui.theme.dynamicTokens
@@ -94,7 +95,7 @@ private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS"
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
-    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, access: Access = Access(), grants: Grants = Grants(),
+    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
 ) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
@@ -198,7 +199,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (14)") {
+                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (15)") {
                     Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
                 }
@@ -238,6 +239,7 @@ fun SystemConfig(
                     }
                 }
             }
+            item { BackupSection(backup) }
             item { AccessSection(access, grants) }
         }
         }
@@ -321,7 +323,7 @@ data class Grants(
 )
 
 @Composable
-private fun AccessSection(access: Access, g: Grants) = Section("14", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+private fun AccessSection(access: Access, g: Grants) = Section("15", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GroupLabel(name)
@@ -375,4 +377,43 @@ private fun YouButton(s: Settings, onUpdate: Update) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { preview.forEach { Box(Modifier.size(10.dp).background(it).border(0.5.dp, t.line(.3f))) } }
         }
     }
+}
+
+/** What the BACKUP section shows and does; the activity supplies the folder and file pickers. */
+data class BackupUi(
+    val folder: String? = null, val files: List<Pair<String, Uri>> = emptyList(),
+    val pickFolder: () -> Unit = {}, val export: () -> Unit = {}, val restore: (Uri) -> Unit = {}, val importFile: () -> Unit = {},
+)
+
+@Composable
+private fun BackupSection(b: BackupUi) = Section("14", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        GroupLabel("FOLDER")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            HudText(b.folder ?: "NONE PICKED YET", Modifier.weight(1f), size = 10.sp, color = t.dim, spacing = 0.08.em)
+            OptionButton(Opt(if (b.folder == null) "PICK" else "CHANGE", b.folder == null, onClick = b.pickFolder), Modifier.width(96.dp))
+        }
+    }
+    HudButton(if (b.folder == null) b.pickFolder else b.export, Modifier.fillMaxWidth().height(44.dp).background(t.fg), label = "Export a backup") {
+        HudText("EXPORT BACKUP", size = 10.sp, color = t.bg, spacing = 0.25.em)
+    }
+    if (b.files.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        GroupLabel("IN THE FOLDER · TAP RESTORE TWICE")
+        b.files.take(6).forEach { (name, uri) ->
+            var armed by remember(name) { mutableStateOf(false) }
+            LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                HudText(name.removeSuffix(".zip"), Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
+                HudButton({ if (armed) b.restore(uri) else armed = true }, Modifier.width(110.dp).height(40.dp).border(1.dp, if (armed) accent else t.line(.3f))) {
+                    HudText(if (armed) "SURE?" else "RESTORE", size = 10.sp, color = if (armed) accent else t.fg, spacing = 0.2.em)
+                }
+            }
+        }
+    }
+    HudButton(b.importFile, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)), label = "Restore from a file") {
+        HudText("RESTORE FROM ANOTHER FILE", size = 10.sp, spacing = 0.2.em)
+    }
+    HudText("A BACKUP HOLDS EVERY SETTING, THE DOCK, RENAMES, HIDDEN APPS, PICKED ICONS, YOUR WALLPAPER AND FONT · APPS MATCH BY PACKAGE ON ANOTHER PHONE",
+        size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 4)
 }

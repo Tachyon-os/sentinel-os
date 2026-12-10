@@ -79,6 +79,8 @@ data class Settings(
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
     val keepFilters: Boolean = false,
+    /** Folder the user picked for backups (a document-tree URI); stays with the phone, never restored from a backup. */
+    val backupFolder: String = "",
     val alphabet: AlphaMode = AlphaMode.TOUCH,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     val iconSize: IconSize = IconSize.M,
