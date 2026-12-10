@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- only to tell 5G from LTE in the NET readout; asked from the ACCESS section, never on its own -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- LIVE visualizer only: Android reads the output levels through the microphone permission; nothing is recorded -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <queries>
         <!-- icon packs made for other launchers -->

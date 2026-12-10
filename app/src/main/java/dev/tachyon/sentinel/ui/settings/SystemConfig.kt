@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.home.Viz
+import dev.tachyon.sentinel.data.VizColor
+import dev.tachyon.sentinel.data.VizGain
+import dev.tachyon.sentinel.data.VizSource
+import dev.tachyon.sentinel.data.VizStyle
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import dev.tachyon.sentinel.ui.theme.dynamicAccent
@@ -156,7 +161,12 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("05", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                Section("05", "VISUALIZER", "THE MUSIC PLAYER'S LEVELS · SIX STYLES, ON THE BEAT OR THE LIVE SOUND") {
+                    VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
+                }
+            }
+            item {
+                Section("06", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     s.slots.forEachIndexed { i, cur ->
                         OptionGroup("SLOT 0${i + 1}", choices(cur, *Readout.entries.map { it to it.name }.toTypedArray()) { v ->
                             onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = v }) }
@@ -165,10 +175,10 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("06", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
+                Section("07", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
             }
             item {
-                Section("07", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Section("08", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     @Composable fun gesture(label: String, current: Action, options: List<Action>, set: (Settings, Action) -> Settings) =
                         OptionGroup(label, options.map { a -> Opt(actions.getValue(a), current == a) { onUpdate { set(it, a) } } }, 3)
                     gesture("SWIPE UP", s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) }
@@ -178,7 +188,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("08", "INDEX", "THE APP LIST AND ITS SEARCH") {
+                Section("09", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
                     Pair2({ OptionGroup("PACKAGES", onOff(s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }, 2, it) },
                         { OptionGroup("OPEN KEYBOARD", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
@@ -188,7 +198,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("09", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
+                Section("10", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
                     val byKey = apps.associateBy { it.key }
                     val hidden = s.hidden.mapNotNull { byKey[it] }
                     if (hidden.isEmpty()) Caption("NOTHING HIDDEN // HOLD AN APP › HIDE")
@@ -199,13 +209,13 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (15)") {
+                Section("11", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (16)") {
                     Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
                 }
             }
             item {
-                Section("11", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
+                Section("12", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
                     OptionGroup("LAUNCH FX", choices(s.fx, Fx.FULL to "FULL", Fx.FAST to "FAST", Fx.OFF to "OFF") { v -> onUpdate { it.copy(fx = v) } }, 3)
                     Pair2({ OptionGroup("HAPTICS", onOff(s.haptics) { v -> onUpdate { it.copy(haptics = v) } }, 2, it) },
                         { OptionGroup("TAP SOUND", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
@@ -215,7 +225,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("12", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
+                Section("13", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
                     UploadButton(wallpaperName?.let { "REPLACE // ${it.uppercase().take(18)}" } ?: "UPLOAD IMAGE", onPickWallpaper)
                     OptionGroup("SOURCE", choices(s.wallpaper, *Wallpaper.entries.filter { it != Wallpaper.CUSTOM || wallpaperName != null }.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(wallpaper = v) } }, 4)
                     Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
@@ -224,7 +234,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
+                Section("14", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
                     Field("UNIT ID · SHOWN TOP LEFT", s.unitId, "unitField") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                     Field("SUBTITLE · UNDER THE UNIT ID, EMPTY HIDES IT", s.unitSub, "subField") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
                     Field("STATUS WORD · NEXT TO THE BLINKING SQUARE", s.statusWord, "statusField") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
@@ -319,11 +329,11 @@ private fun UploadButton(text: String, onClick: () -> Unit) {
 /** Everything the launcher may ask Android for, in one place, each with its reason. */
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
-    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {},
+    val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
 )
 
 @Composable
-private fun AccessSection(access: Access, g: Grants) = Section("15", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+private fun AccessSection(access: Access, g: Grants) = Section("16", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GroupLabel(name)
@@ -337,6 +347,7 @@ private fun AccessSection(access: Access, g: Grants) = Section("15", "ACCESS", "
     row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
     row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
     row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
+    row("MICROPHONE", "LIVE VISUALIZER ONLY · READS THE LEVELS OF THE MUSIC PLAYING, RECORDS NOTHING", access.microphone, g.microphone)
     row("MOBILE NETWORK", "5G / LTE IN THE NET READOUT · WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone)
     HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
 }
@@ -386,7 +397,7 @@ data class BackupUi(
 )
 
 @Composable
-private fun BackupSection(b: BackupUi) = Section("14", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
+private fun BackupSection(b: BackupUi) = Section("15", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         GroupLabel("FOLDER")
@@ -416,4 +427,27 @@ private fun BackupSection(b: BackupUi) = Section("14", "BACKUP", "EXPORT EVERYTH
     }
     HudText("A BACKUP HOLDS EVERY SETTING, THE DOCK, RENAMES, HIDDEN APPS, PICKED ICONS, YOUR WALLPAPER AND FONT · APPS MATCH BY PACKAGE ON ANOTHER PHONE",
         size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 4)
+}
+
+/** The visualizer's options, with a live preview on a demo beat at the top. */
+@Composable
+private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, askMic: () -> Unit) {
+    val t = LocalTokens.current
+    Box(Modifier.fillMaxWidth().height(120.dp).brackets(t.line(.35f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = 18.dp), preview = true)
+        HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
+    }
+    if (s.media == MediaMode.OFF) Caption("THE MEDIA PLAYER IS OFF IN HOME (04) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
+    OptionGroup("SHOW", onOff(s.viz) { v -> onUpdate { it.copy(viz = v) } }, 2)
+    if (!s.viz) return
+    OptionGroup("STYLE", choices(s.vizStyle, *VizStyle.entries.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(vizStyle = v) } }, 3)
+    OptionGroup("SOURCE", choices(s.vizSource, VizSource.BEAT to "BEAT", VizSource.LIVE to "LIVE AUDIO") { v ->
+        if (v == VizSource.LIVE && !micGranted) askMic()
+        onUpdate { it.copy(vizSource = v) }
+    }, 2)
+    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (16) · UNTIL THEN IT FOLLOWS THE BEAT",
+        size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
+    Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },
+        { OptionGroup("SENSITIVITY", choices(s.vizGain, VizGain.LOW to "LOW", VizGain.MID to "MID", VizGain.HIGH to "HIGH") { v -> onUpdate { it.copy(vizGain = v) } }, 3, it) })
+    OptionGroup("COLOR", choices(s.vizColor, VizColor.ACCENT to "ACCENT", VizColor.TEXT to "TEXT", VizColor.DUAL to "TEXT + ACCENT PEAKS") { v -> onUpdate { it.copy(vizColor = v) } }, 3)
 }

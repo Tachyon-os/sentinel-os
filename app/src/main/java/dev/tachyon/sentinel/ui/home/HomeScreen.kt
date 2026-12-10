@@ -129,7 +129,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val dismiss = { track?.let(vm::dismissPlayer); Unit }
             LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
-                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp), s)
             else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally)) }
@@ -146,7 +146,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     HudText("ALL UNITS // ${ui.apps.size}", color = t.soft, spacing = 0.3.em)
                 }
             }
-            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle)
+            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle, s)
             Spacer(Modifier.height(8.dp))
             Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
         }
