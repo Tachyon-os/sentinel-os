@@ -40,6 +40,7 @@ class SignalsListener : NotificationListenerService() {
                 MediaAction.PREV -> skipToPrevious()
                 MediaAction.TOGGLE -> if (_track.value?.playing == true) pause() else play()
                 MediaAction.NEXT -> skipToNext()
+                MediaAction.STOP -> stop()
             }
         }
         fun playerIntent(): PendingIntent? = instance?.player?.sessionActivity

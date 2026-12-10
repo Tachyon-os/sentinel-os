@@ -4,7 +4,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS }
+enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT }
 enum class BlockLayout { STACK, ROW }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }

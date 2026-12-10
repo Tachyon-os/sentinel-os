@@ -146,7 +146,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     var dismissed by mutableStateOf<String?>(null)
 
     fun expandPlayer() = nav.update { it.copy(player = true) }
-    fun dismissPlayer(track: Track) { dismissed = track.id; mediaTab = false }
+    /** Closing the player stops the music too; Android does not let a launcher force-close another app. */
+    fun dismissPlayer(track: Track) { SignalsListener.media(MediaAction.STOP); dismissed = track.id; mediaTab = false }
 
     /** Opens the app that is playing, at its own player screen when it offers one. */
     fun openPlayer() {

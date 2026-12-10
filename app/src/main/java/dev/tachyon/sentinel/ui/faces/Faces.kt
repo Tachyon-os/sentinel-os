@@ -36,5 +36,8 @@ private fun FaceContent(state: ClockState, s: Settings) {
         Face.RADAR -> RadarFace(state, s)
         Face.TAPE -> TapeFace(state, s)
         Face.ARCS -> ArcsFace(state, s)
+        Face.WORDS -> WordsFace(state, s)
+        Face.BINARY -> BinaryFace(state, s)
+        Face.SEGMENT -> SegmentFace(state, s)
     }
 }

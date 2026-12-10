@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +58,9 @@ import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.sheets.ChronoGroups
 import dev.tachyon.sentinel.ui.sheets.DockEditor
 import dev.tachyon.sentinel.ui.sheets.Update
-import dev.tachyon.sentinel.ui.theme.AccentPresets
+import dev.tachyon.sentinel.ui.theme.Palette
+import dev.tachyon.sentinel.ui.theme.Palettes
+import dev.tachyon.sentinel.ui.theme.paletteOf
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
@@ -199,9 +202,10 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
     Section("01", "DISPLAY", "THEME, COLOR AND TYPE OF THE WHOLE HUD") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
-        val presets = AccentPresets.map { (name, c) -> Opt(name, s.accent == c, Color(c)) { onUpdate { it.copy(accent = c) } } }
-        val custom = if (AccentPresets.none { it.second == s.accent }) listOf(Opt("CUSTOM", true, Color(s.accent)) {}) else emptyList()
-        OptionGroup("ACCENT", presets + custom, 3)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            GroupLabel("ACCENT")
+            Palettes.forEach { PaletteList(it, s, onUpdate) }
+        }
         CustomAccent(s, onUpdate)
         val withCustom = { list: List<Pair<FontId, String>> -> if (customFont != null) list + (FontId.CUSTOM to "CUSTOM") else list }
         OptionGroup("DISPLAY TYPEFACE", withCustom(displayFonts).map { (id, n) -> Opt(n, s.font == id, font = fontFamily(id, customFont)) { onUpdate { it.copy(font = id) } } }, 3)
@@ -282,4 +286,22 @@ private fun AccessSection(access: Access, g: Grants) = Section("14", "ACCESS", "
     row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
     row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
     HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
+}
+
+/** One palette as a collapsing list; the one holding the current accent starts open. A custom accent sits under SENTINEL. */
+@Composable
+private fun PaletteList(p: Palette, s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    val custom = p == Palettes.first() && paletteOf(s.accent) == null
+    val holds = custom || p.colors.any { it.second == s.accent }
+    var open by rememberSaveable(p.name) { mutableStateOf(holds) }
+    HudButton({ open = !open }, Modifier.fillMaxWidth().height(40.dp).border(1.dp, if (holds) LocalAccent.current else t.line(.2f)), label = "${if (open) "Close" else "Open"} ${p.name}") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            HudText(p.name, Modifier.weight(1f), size = 10.sp, color = if (holds) t.fg else t.soft, spacing = 0.2.em)
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { p.colors.take(8).forEach { Box(Modifier.size(8.dp).background(Color(it.second))) } }
+            LineIcon(if (open) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
+        }
+    }
+    if (open) OptionGrid(p.colors.map { (name, c) -> Opt(name, s.accent == c, Color(c)) { onUpdate { it.copy(accent = c) } } } +
+        if (custom) listOf(Opt("CUSTOM", true, Color(s.accent)) {}) else emptyList(), 3)
 }

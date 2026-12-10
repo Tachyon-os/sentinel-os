@@ -97,7 +97,7 @@ private fun Control(action: MediaAction, playing: Boolean, size: Dp, onMedia: (M
     val t = LocalTokens.current
     val (path, label) = when (action) {
         MediaAction.PREV -> Icons.PREV to "Previous track"
-        MediaAction.NEXT -> Icons.NEXT to "Next track"
+        MediaAction.NEXT, MediaAction.STOP -> Icons.NEXT to "Next track"
         MediaAction.TOGGLE -> if (playing) Icons.PAUSE to "Pause" else Icons.PLAY to "Play"
     }
     val look = when { filled -> Modifier.background(t.fg); border -> Modifier.border(1.dp, t.line(.3f)); else -> Modifier }
