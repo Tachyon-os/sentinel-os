@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.settings.HudSlider
 import dev.tachyon.sentinel.ui.settings.OptionGrid
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,7 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
         }
     }
     if (faces) OptionGrid(choices(s.face, *faceNames.toTypedArray()) { v -> onUpdate { it.copy(face = v) }; faces = false }, 3)
+    HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
     if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "HORIZONTAL") { v -> onUpdate { it.copy(block = v) } }, 2)
     Pair2(
         { OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2, it) },

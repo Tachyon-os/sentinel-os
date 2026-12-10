@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.faces
 
+import dev.tachyon.sentinel.data.fitScale
+import dev.tachyon.sentinel.data.faceScale
+import androidx.compose.ui.platform.LocalConfiguration
 import dev.tachyon.sentinel.data.round
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -21,11 +24,13 @@ import dev.tachyon.sentinel.data.Settings
 /** The 300 dp clock area. Tapping it opens the quick config. */
 @Composable
 fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // home has 22 dp of padding each side
+    val k = fitScale(s.faceScale, LocalConfiguration.current.screenWidthDp - 44)
     Box(
-        modifier.width(300.dp).then(if (s.face.round) Modifier.height(300.dp) else Modifier.height(IntrinsicSize.Min)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
+        modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
     ) {
-        // the face is a fixed 300 dp drawing, so the phone's font-size setting must not grow its digits past the box
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) { FaceContent(state, s) }
+        // the face is a 300 dp drawing scaled as a whole by its size setting; the phone's font-size setting must not grow its digits past the box
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * k, 1f)) { FaceContent(state, s) }
     }
 }
 

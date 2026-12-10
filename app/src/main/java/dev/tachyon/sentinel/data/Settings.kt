@@ -8,6 +8,12 @@ enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEG
 
 /** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
 val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.ARCS || this == Face.RADAR
+
+/** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
+val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
+
+/** Never wider than the screen: the face is 300 dp at normal size. */
+fun fitScale(scale: Float, availableDp: Int) = minOf(scale, availableDp / 300f)
 enum class BlockLayout { STACK, ROW }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
@@ -30,6 +36,7 @@ enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, TE
 data class Settings(
     // chrono
     val face: Face = Face.ORBIT,
+    val faceSizes: Map<Face, Int> = emptyMap(),
     val block: BlockLayout = BlockLayout.STACK,
     val h24: Boolean = true,
     val secs: Boolean = false,

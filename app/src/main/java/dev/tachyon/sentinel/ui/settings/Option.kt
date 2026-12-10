@@ -1,5 +1,14 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +125,7 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
     "DISPLAY" to "theme dark light auto material you dynamic wallpaper colors accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
-    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment terminal matrix split 24h 12h seconds date format",
+    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment terminal matrix split 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
     "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels",
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",
@@ -137,3 +146,35 @@ private val sectionWords = mapOf(
 @Composable
 fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+
+/** A stepped slider: a thin track, the filled part in accent and a bracket for the thumb. Drag or tap anywhere on it. */
+@Composable
+fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: String = "", onChange: (Int) -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val change by rememberUpdatedState(onChange)
+    val span = (range.last - range.first).toFloat()
+    fun at(x: Float, width: Int) = (range.first + (x / width).coerceIn(0f, 1f) * span).let { (it / step).roundToInt() * step }.coerceIn(range)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Caption(label, Modifier.weight(1f))
+            HudText("$value$unit", size = 11.sp, spacing = 0.15.em)
+        }
+        Box(
+            Modifier.fillMaxWidth().height(44.dp).testTag("slider_$label")
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat(), range.count() / step - 1)
+                    setProgress { v -> change(((v / step).roundToInt() * step).coerceIn(range)); true }
+                }
+                .pointerInput(range, step) { detectTapGestures { change(at(it.x, size.width)) } }
+                .pointerInput(range, step) { detectHorizontalDragGestures { c, _ -> c.consume(); change(at(c.position.x, size.width)) } }
+                .drawBehind {
+                    val y = size.height / 2; val x = (value - range.first) / span * size.width
+                    drawLine(t.line(.3f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    drawLine(accent, Offset(0f, y), Offset(x, y), 2.dp.toPx())
+                    val h = 9.dp.toPx(); val w = 4.dp.toPx(); val s = 1.5.dp.toPx()
+                    drawLine(t.fg, Offset(x - w, y - h), Offset(x - w, y + h), s)
+                    drawLine(t.fg, Offset(x + w, y - h), Offset(x + w, y + h), s)
+                },
+        )
+    }
+}
