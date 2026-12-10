@@ -52,6 +52,7 @@ class IndexLogicTest {
             labels = mapOf("gone/.X#0" to "OLD", phone.key to "CALL"))
         val p = s.pruned(all.map { it.key }.toSet())
         assertEquals(listOf(maps.key), p.favs)
+        assertEquals(listOf(phone.key), Settings(dock = listOf(phone.key, "gone/.X#0")).pruned(setOf(phone.key)).dock)
         assertEquals(emptyList(), p.hidden)
         assertEquals(listOf(phone.key), p.order)
         assertEquals(mapOf(phone.key to "CALL"), p.labels)
@@ -63,11 +64,31 @@ class IndexLogicTest {
         assertEquals(2, visibleApps(listOf(personal, work), Settings(), "", true, emptyMap()).size)
     }
 
-    @Test fun toggleFavCapsAtFive() {
-        val five = Settings(favs = (1..5).map { "k$it" })
-        assertEquals(five, five.toggleFav("k6"))
-        assertEquals((2..5).map { "k$it" }, five.toggleFav("k1").favs)
-        assertEquals(listOf("a"), Settings().toggleFav("a").favs)
+    @Test fun favoritesHaveNoCapButTheDockStopsAtFive() {
+        val six = Settings(favs = (1..5).map { "k$it" }).toggleFav("k6")
+        assertEquals((1..6).map { "k$it" }, six.favs)
+        assertEquals((1..5).map { "k$it" }, six.dockKeys)
+        assertEquals(listOf("a"), Settings().toggleFav("a").dockKeys)
+    }
+
+    @Test fun removingFromTheDockKeepsTheFavorite() {
+        val s = Settings(favs = listOf("a", "b")).toggleDock("a")
+        assertEquals(listOf("a", "b"), s.favs)
+        assertEquals(listOf("b"), s.dockKeys)
+    }
+
+    @Test fun unfavoritingLeavesTheDockAlone() {
+        val s = Settings(favs = listOf("a", "b")).toggleFav("a")
+        assertEquals(listOf("b"), s.favs)
+        assertEquals(listOf("a", "b"), s.dockKeys)
+    }
+
+    @Test fun dockTakesAppsThatAreNotFavorites() {
+        assertEquals(listOf("x"), Settings().toggleDock("x").dockKeys)
+        assertEquals(emptyList(), Settings().toggleDock("x").favs)
+        val full = Settings(dock = (1..5).map { "k$it" })
+        assertEquals(full, full.toggleDock("k6"))
+        assertEquals(listOf("k2", "k1", "k3", "k4", "k5"), full.moveInDock("k2", -1).dockKeys)
     }
 
     @Test fun moveSwapsNeighboursAndClampsAtEdges() {

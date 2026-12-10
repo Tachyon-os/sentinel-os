@@ -23,6 +23,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.SettingsStore
+import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.theme.HudTheme
@@ -94,9 +95,12 @@ class SettingsFlowTest {
     @Test fun dockTabReordersAndRemoves() {
         host(Settings(favs = apps.map { it.key })) { s, update -> QuickConfig(QuickTab.DOCK, s, apps, {}, update, {}, {}) }
         rule.onNodeWithContentDescription("Move PHONE left").performClick()
-        rule.runOnIdle { assertEquals(listOf("Camera", "Phone", "Chrome").map { app(it).key }, current.favs) }
+        rule.runOnIdle { assertEquals(listOf("Camera", "Phone", "Chrome").map { app(it).key }, current.dockKeys) }
         rule.onNodeWithContentDescription("Remove CAMERA").performClick()
-        rule.runOnIdle { assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.favs) }
+        rule.runOnIdle {
+            assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.dockKeys)
+            assertEquals(apps.map { it.key }, current.favs) // still a favorite
+        }
     }
 
     @Test fun settingsDockListsFavoritesAndSearchesToAdd() {
@@ -108,7 +112,7 @@ class SettingsFlowTest {
         rule.onNodeWithTag("dockSearch").performTextInput("chr")
         rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Add CHROME")) // the keyboard covers the lower half
         rule.onNodeWithContentDescription("Add CHROME").performClick()
-        rule.runOnIdle { assertEquals(listOf("Camera", "Chrome").map { app(it).key }, current.favs) }
+        rule.runOnIdle { assertEquals(listOf("Camera", "Chrome").map { app(it).key }, current.dockKeys) }
     }
 
     @Test fun resetAllRestoresDefaults() {
