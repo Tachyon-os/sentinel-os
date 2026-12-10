@@ -211,7 +211,7 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             GroupLabel("ACCENT")
-            HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD AND OVERRIDE THEME", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
+            HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
             Palettes.forEach { PaletteList(it, s, onUpdate) }
         }
         CustomAccent(s, onUpdate)
@@ -303,18 +303,18 @@ private fun AccessSection(access: Access, g: Grants) = Section("14", "ACCESS", "
 private fun PaletteList(p: Palette, s: Settings, onUpdate: Update) {
     val t = LocalTokens.current
     val custom = p == Palettes.first() && paletteOf(s.accent) == null
-    val holds = custom || (p.colors.any { it.second == s.accent } && s.palette == (if (p.tokens == null) "" else p.name))
+    val holds = custom || (p.colors.any { it.second == s.accent } && s.palette == (if (p.dark == null) "" else p.name))
     var open by rememberSaveable(p.name) { mutableStateOf(holds) }
     HudButton({ open = !open }, Modifier.fillMaxWidth().height(40.dp).border(1.dp, if (holds) LocalAccent.current else t.line(.2f)), label = "${if (open) "Close" else "Open"} ${p.name}") {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 HudText(p.name, size = 10.sp, color = if (holds) t.fg else t.soft, spacing = 0.2.em)
-                p.tokens?.let { Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { listOf(it.bg, it.panel, it.fg).forEach { c -> Box(Modifier.size(12.dp, 4.dp).background(c).border(0.5.dp, t.line(.3f))) } } }
+                p.dark?.let { Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { listOf(it.bg, it.panel, it.fg).forEach { c -> Box(Modifier.size(12.dp, 4.dp).background(c).border(0.5.dp, t.line(.3f))) } } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { p.colors.take(8).forEach { Box(Modifier.size(8.dp).background(Color(it.second))) } }
             LineIcon(if (open) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
         }
     }
-    if (open) OptionGrid(p.colors.map { (name, c) -> Opt(name, s.accent == c && s.palette == (if (p.tokens == null) "" else p.name), Color(c)) { onUpdate { pick(it, p, c) } } } +
+    if (open) OptionGrid(p.colors.map { (name, c) -> Opt(name, s.accent == c && s.palette == (if (p.dark == null) "" else p.name), Color(c)) { onUpdate { pick(it, p, c) } } } +
         if (custom) listOf(Opt("CUSTOM", true, Color(s.accent)) {}) else emptyList(), 3)
 }

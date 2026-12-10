@@ -1,33 +1,53 @@
 package dev.tachyon.sentinel.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import android.content.pm.ApplicationInfo
 
-enum class AppCategory { GAMES, AUDIO, VIDEO, IMAGE, SOCIAL, NEWS, MAPS, WORK, OTHER }
+/** App types, named like Samsung's rooms. [JsonNames] keep settings saved with the old names loading. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+enum class AppCategory(val title: String) {
+    @JsonNames("NEWS") SOCIAL("SOCIAL & NEWS"),
+    @JsonNames("AUDIO", "VIDEO") MEDIA("MUSIC & VIDEO"),
+    @JsonNames("IMAGE") PHOTOS("PHOTOS"),
+    GAMES("GAMES"),
+    @JsonNames("MAPS") TRAVEL("TRAVEL & MAPS"),
+    WORK("PRODUCTIVITY"),
+    MONEY("MONEY & SHOPPING"),
+    HEALTH("HEALTH & FITNESS"),
+    @JsonNames("OTHER") TOOLS("TOOLS & MORE"),
+}
 
 /** One launchable activity. [key] is "package/activity#user" so work-profile copies stay distinct. */
-data class AppEntry(val key: String, val pkg: String, val name: String, val userId: Int, val category: AppCategory = AppCategory.OTHER)
+data class AppEntry(val key: String, val pkg: String, val name: String, val userId: Int, val category: AppCategory = AppCategory.TOOLS)
+
+private val videoWords = listOf("youtube", "netflix", "primevideo", "video", "twitch", "disney", "hbo", "max.", "player", "f1tv", "globoplay", "crunchyroll")
+
+/** Video players get a 16:9 preview in the expanded player instead of a square cover. */
+fun isVideoApp(pkg: String) = pkg.lowercase().let { p -> videoWords.any { it in p } }
 
 private val hints = listOf(
-    AppCategory.AUDIO to listOf("music", "spotify", "deezer", "soundcloud", "podcast", "radio", "audio", "tidal", "shazam"),
-    AppCategory.VIDEO to listOf("youtube", "netflix", "primevideo", "video", "twitch", "disney", "hbo", "player", "f1tv"),
-    AppCategory.SOCIAL to listOf("whatsapp", "instagram", "telegram", "discord", "twitter", "facebook", "messag", "snapchat", "tiktok", "reddit", "threads"),
-    AppCategory.IMAGE to listOf("camera", "gallery", "photo", "lightroom", "snapseed"),
-    AppCategory.MAPS to listOf("maps", "waze", "uber", "99app", "transit"),
-    AppCategory.WORK to listOf("docs", "drive", "sheets", "slides", "office", "calendar", "mail", "notes", "notion", "figma", "github", "slack"),
-    AppCategory.NEWS to listOf("news", "flipboard"),
+    AppCategory.MEDIA to listOf("music", "spotify", "deezer", "soundcloud", "podcast", "radio", "audio", "tidal", "shazam") + videoWords,
+    AppCategory.SOCIAL to listOf("whatsapp", "instagram", "telegram", "discord", "twitter", "facebook", "messag", "snapchat", "tiktok", "reddit", "threads", "news", "flipboard", "linkedin"),
+    AppCategory.PHOTOS to listOf("camera", "gallery", "photo", "lightroom", "snapseed", "picsart"),
+    AppCategory.MONEY to listOf("bank", "bradesco", "itau", "nubank", "santander", "caixa", "bb.", "picpay", "mercadopago", "mercadolivre", "pay", "wallet", "invest",
+        "shop", "store", "amazon", "aliexpress", "shopee", "temu", "shein", "ifood", "magalu"),
+    AppCategory.HEALTH to listOf("health", "fit", "strava", "workout", "gym", "sleep", "diet", "run", "nike", "garmin", "wear"),
+    AppCategory.TRAVEL to listOf("maps", "waze", "uber", "99app", "transit", "airbnb", "booking", "trip", "flight", "latam", "azul", "gol."),
+    AppCategory.WORK to listOf("docs", "drive", "sheets", "slides", "office", "calendar", "mail", "notes", "notion", "figma", "github", "slack", "teams", "zoom", "keep"),
 )
 
 /** The app's declared category when it has one, otherwise a guess from its package and name. */
 fun categorize(pkg: String, name: String, declared: Int): AppCategory = when (declared) {
     ApplicationInfo.CATEGORY_GAME -> AppCategory.GAMES
-    ApplicationInfo.CATEGORY_AUDIO -> AppCategory.AUDIO
-    ApplicationInfo.CATEGORY_VIDEO -> AppCategory.VIDEO
-    ApplicationInfo.CATEGORY_IMAGE -> AppCategory.IMAGE
-    ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.SOCIAL
-    ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
-    ApplicationInfo.CATEGORY_MAPS -> AppCategory.MAPS
+    ApplicationInfo.CATEGORY_AUDIO, ApplicationInfo.CATEGORY_VIDEO -> AppCategory.MEDIA
+    ApplicationInfo.CATEGORY_IMAGE -> AppCategory.PHOTOS
+    ApplicationInfo.CATEGORY_SOCIAL, ApplicationInfo.CATEGORY_NEWS -> AppCategory.SOCIAL
+    ApplicationInfo.CATEGORY_MAPS -> AppCategory.TRAVEL
     ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.WORK
-    else -> "$pkg ${name.replace(" ", "")}".lowercase().let { text -> hints.firstOrNull { (_, words) -> words.any { it in text } }?.first ?: AppCategory.OTHER }
+    else -> "$pkg ${name.replace(" ", "")}".lowercase().let { text -> hints.firstOrNull { (_, words) -> words.any { it in text } }?.first ?: AppCategory.TOOLS }
 }
 
 /** Labels: A–Z, 0–9 and spaces, uppercase, at most 12 characters. */

@@ -85,7 +85,7 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
             Caption("TYPE", Modifier.width(44.dp))
             fun pick(d: Int) = onUpdate { it.copy(categories = it.categories + (app.key to AppCategory.entries[Math.floorMod(type.ordinal + d, AppCategory.entries.size)])) }
             HudButton({ pick(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous type") { LineIcon(Icons.LEFT, size = 14.dp) }
-            Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(if (manual) type.name else "${type.name} · AUTO") }
+            Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(if (manual) type.title else "${type.title} · AUTO") }
             HudButton({ pick(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Next type") { LineIcon(Icons.RIGHT, size = 14.dp) }
             if (manual) HudButton({ onUpdate { it.copy(categories = it.categories - app.key) } }, Modifier.height(44.dp).border(1.dp, t.line(.3f))) {
                 HudText("AUTO", Modifier.padding(horizontal = 10.dp), size = 10.sp)

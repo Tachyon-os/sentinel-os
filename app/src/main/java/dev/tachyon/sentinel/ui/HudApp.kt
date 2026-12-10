@@ -134,7 +134,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, vm.repo::icon, vm::openSignal, vm::clearSignals, vm::close)
             if (ui.nav.player) ui.track?.let { track ->
-                PlayerSheet(track, ui.apps.any { it.pkg == track.pkg && it.type(s) == AppCategory.VIDEO }, vm::media, vm::openPlayer, vm::close)
+                PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close)
             }
             ui.nav.card?.let { card ->
                 AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)

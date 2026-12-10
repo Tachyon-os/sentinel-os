@@ -72,7 +72,7 @@ class PaletteThemeTest {
     @Test fun themedPalettesRepaintTheSurfaces() {
         assertEquals(Color(0xFF2E3440), tokensFor(Settings(palette = "NORD"), light = false).bg)
         assertEquals(DarkTokens, tokensFor(Settings(), light = false))
-        assertEquals(null, Palettes.first().tokens)
+        assertEquals(null, Palettes.first().dark)
     }
 
     @Test fun everyPaletteHasALightAndADarkSide() {
