@@ -41,6 +41,7 @@ import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.launch.LaunchFx
 import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.AdminLock
 import dev.tachyon.sentinel.system.openAccessibility
 import dev.tachyon.sentinel.system.openNotificationAccess
 import dev.tachyon.sentinel.system.openOwnAppInfo
@@ -112,11 +113,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::restoreBackup) }
     val backups by vm.backups.collectAsState()
     LaunchedEffect(ui.nav.view == View.SETTINGS) { if (ui.nav.view == View.SETTINGS && s.backupFolder.isNotEmpty()) vm.listBackups() }
+    val askAdmin = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshAccess() }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
+        admin = { if (ui.access.admin) vm.dropAdmin() else askAdmin.launch(AdminLock.request(ctx)) },
         calendar = { askCalendar.launch(Manifest.permission.READ_CALENDAR) },
         phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
         location = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
@@ -153,7 +156,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close, s)
             }
             ui.nav.card?.let { card ->
-                AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
+                AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else askAdmin.launch(AdminLock.request(ctx)); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
             }
             ui.nav.quick?.let { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }?.let { app ->

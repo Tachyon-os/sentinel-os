@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import org.junit.Assert.assertTrue
+import dev.tachyon.sentinel.ui.settings.Grants
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,15 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         open("DISPLAY") // scrolls back up to the title, then closes
         rule.onNodeWithTag("hexField").assertDoesNotExist()
+    }
+
+    @Test fun screenLockOffersDeviceAdminForBankApps() {
+        var asked = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, grants = Grants(admin = { asked = true })) }
+        open("ACCESS")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_SCREEN LOCK · DEVICE ADMIN"))
+        rule.onNodeWithTag("grant_SCREEN LOCK · DEVICE ADMIN").performClick()
+        rule.runOnIdle { assertTrue(asked) }
     }
 
     @Test fun searchShowsAndOpensMatchingSections() {
