@@ -55,8 +55,8 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
     Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(if (s.dockStyle == DockStyle.BRACKETS) Gap.S else 0.dp)) {
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
-        val icon = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
-        val tall = (icon + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
+        val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
+        val tall = (iconDp + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
         val cell = when (s.dockStyle) {
             DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
             DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }

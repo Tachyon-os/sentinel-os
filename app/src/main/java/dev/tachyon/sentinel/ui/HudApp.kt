@@ -33,7 +33,6 @@ import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.updatedText
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
-import java.time.LocalDateTime
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
