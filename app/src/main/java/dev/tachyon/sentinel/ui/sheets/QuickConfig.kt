@@ -3,6 +3,18 @@ package dev.tachyon.sentinel.ui.sheets
 import dev.tachyon.sentinel.data.MAX_CITIES
 import dev.tachyon.sentinel.data.WorldCities
 import dev.tachyon.sentinel.data.toggleCity
+import dev.tachyon.sentinel.system.WeatherSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import kotlinx.coroutines.launch
 
 import dev.tachyon.sentinel.ui.settings.HudSlider
 import dev.tachyon.sentinel.ui.settings.OptionGrid
@@ -125,22 +137,42 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
     )
 }
 
-/** ROLL's cities: a row showing the picked ones that opens the full list; up to four, in the order picked. */
+/** ROLL's places: a row showing them that opens a search for any city plus a few quick picks; up to four, in the order added. */
 @Composable
 private fun WorldTimes(s: Settings, onUpdate: Update) {
     var open by remember { mutableStateOf(false) }
-    val t = LocalTokens.current
+    val t = LocalTokens.current; val scope = rememberCoroutineScope()
     HudButton({ open = !open }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (open) LocalAccent.current else t.line(.3f)).testTag("worldTimes"), label = "World times") {
         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Caption("WORLD TIMES")
-            HudText(s.rollCities.joinToString(" · "), Modifier.weight(1f), size = 10.sp, spacing = 0.1.em)
+            HudText(s.worldTimes.joinToString(" · ") { it.name }, Modifier.weight(1f), size = 10.sp, spacing = 0.1.em)
             LineIcon(if (open) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
         }
     }
-    if (open) {
-        Caption("PICK UP TO $MAX_CITIES · TAP ONE AGAIN TO TAKE IT OFF")
-        OptionGrid(WorldCities.keys.map { name -> Opt(name, name in s.rollCities) { onUpdate { it.toggleCity(name) } } }, 3)
+    if (!open) return
+    var query by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("TYPE ANY CITY · UP TO $MAX_CITIES · TAP ONE TO TAKE IT OFF") }
+    fun add() {
+        val name = query.trim().takeIf { it.isNotEmpty() } ?: return
+        if (s.worldTimes.size >= MAX_CITIES) { note = "FULL // $MAX_CITIES MAX · TAKE ONE OFF FIRST"; return }
+        note = "LOOKING UP $name…"
+        scope.launch {
+            val city = WeatherSource.city(name)
+            note = if (city == null) "NOT FOUND // CHECK THE NAME OR THE CONNECTION" else "ADDED // ${city.name}"
+            if (city != null) { onUpdate { it.toggleCity(city) }; query = "" }
+        }
     }
+    Row(Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(query, { query = it }, Modifier.weight(1f).padding(horizontal = Gap.M).testTag("cityField"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.1.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+            decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (query.isEmpty()) HudText("CITY NAME", size = 13.sp, color = t.mute, spacing = 0.1.em); field() } })
+        HudButton(::add, Modifier.height(44.dp).background(t.fg)) { HudText("ADD", Modifier.padding(horizontal = Gap.L), color = t.bg, spacing = 0.25.em) }
+    }
+    Caption(note)
+    // the places shown first, then quick picks not yet in use
+    val options = s.worldTimes + WorldCities.filter { c -> s.worldTimes.none { it.name == c.name } }
+    OptionGrid(options.map { c -> Opt(c.name, c in s.worldTimes) { onUpdate { it.toggleCity(c) } } }, 3)
 }
 
 @Composable

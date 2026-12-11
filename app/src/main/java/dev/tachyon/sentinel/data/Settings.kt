@@ -46,8 +46,8 @@ data class Settings(
     val faceSizes: Map<Face, Int> = emptyMap(),
     val block: BlockLayout = BlockLayout.STACK,
     val words: WordsStyle = WordsStyle.PHRASE,
-    /** The cities ROLL shows under the clock, one to four, by their [WorldCities] names. */
-    val rollCities: List<String> = listOf("LONDON", "NEW YORK", "TOKYO", "SYDNEY"),
+    /** The places ROLL shows under the clock, one to four: quick picks or any city found by name. */
+    val worldTimes: List<City> = WorldCities.take(4),
     val h24: Boolean = true,
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,

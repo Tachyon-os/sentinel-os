@@ -1,6 +1,5 @@
 package dev.tachyon.sentinel.ui.faces
 
-import dev.tachyon.sentinel.data.WorldCities
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
@@ -58,9 +57,9 @@ fun RollFace(c: ClockState, s: Settings) {
             if (c.ampm.isNotEmpty()) HudText(c.ampm, Modifier.align(Alignment.Top).padding(top = Gap.S), size = 9.sp, color = t.dim, display = true)
         }
         // other zones only change on the minute
-        val zones = remember(c.mm, s.h24, s.rollCities) {
+        val zones = remember(c.mm, s.h24, s.worldTimes) {
             val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mm a")
-            s.rollCities.mapNotNull { name -> WorldCities[name]?.let { name to ZonedDateTime.now(ZoneId.of(it)).format(fmt) } }
+            s.worldTimes.mapNotNull { city -> runCatching { city.name to ZonedDateTime.now(ZoneId.of(city.zone)).format(fmt) }.getOrNull() }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
             zones.forEach { (name, time) ->
