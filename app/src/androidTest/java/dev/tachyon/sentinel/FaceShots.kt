@@ -53,6 +53,8 @@ class FaceShots {
         "ROLL_SECS" to base.copy(face = Face.ROLL, secs = true),
         "DIAL_SECS" to base.copy(face = Face.DIAL, secs = true),
         "TAPE_SECS_NO_DATE" to base.copy(face = Face.TAPE, secs = true, date = DateFmt.OFF),
+        "BLOCK_SPACE_SECS_NO_DATE" to base.copy(face = Face.BLOCK, font = FontId.SPACE, secs = true, date = DateFmt.OFF),
+        "BLOCK_PLEX_SECS_NO_DATE" to base.copy(face = Face.BLOCK, font = FontId.PLEX, secs = true, date = DateFmt.OFF),
         "WORDS_EXACT_NO_DATE" to base.copy(face = Face.WORDS, words = WordsStyle.EXACT, date = DateFmt.OFF),
     ) + Face.entries.map { "${it.name}_NO_DATE" to base.copy(face = it, date = DateFmt.OFF) }
 

@@ -31,6 +31,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -43,7 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 
 // stacked digits sit line to line
 private val tight = TextStyle(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
-private val outline = tight.copy(drawStyle = Stroke(width = 2f))
 
 /** BLOCK: hours solid, minutes as an outline that fills from the bottom as the minute passes. Stacked, or in a row. */
 @Composable
@@ -96,7 +96,8 @@ private fun fitDigits(sample: String, max: TextUnit, width: Dp): TextUnit {
 
 /** Digits laid out only as tall as the digits themselves, so stacked lines sit close without the font's empty space. */
 private fun Modifier.capHeight(fontSize: TextUnit) = layout { m, c ->
-    val p = m.measure(c); val cap = (fontSize.toPx() * .72f).roundToInt()
+    // the line is measured at its full height, or a short slot would cut the digit's foot off
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity)); val cap = (fontSize.toPx() * .72f).roundToInt()
     val base = p[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: (fontSize.toPx() * .95f).roundToInt()
     layout(p.width, cap) { p.place(0, cap - base) }
 }
@@ -108,6 +109,8 @@ private fun Digits(text: String, fontSize: TextUnit, modifier: Modifier = Modifi
 /** The minutes as an outline, with a solid copy clipped to fill from the bottom. */
 @Composable
 private fun Minutes(mm: String, fontSize: TextUnit, fill: Float, modifier: Modifier = Modifier) = Box(modifier) {
+    // a stroke in dp, not pixels, so the outline stays clean on sharp screens
+    val outline = tight.copy(drawStyle = Stroke(with(LocalDensity.current) { 1.5.dp.toPx() }))
     HudText(mm, Modifier.capHeight(fontSize), size = fontSize, display = true, spacing = 0.em, style = outline)
     // the clip is measured on the digit height, so the fill runs from the foot of the digits to their top
     HudText(mm, Modifier.drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }.capHeight(fontSize),
