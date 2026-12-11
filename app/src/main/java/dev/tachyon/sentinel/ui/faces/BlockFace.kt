@@ -29,6 +29,12 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 
 // stacked digits sit line to line
 private val tight = TextStyle(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
@@ -45,34 +51,51 @@ fun BlockFace(c: ClockState, s: Settings) {
             HudText(c.dayName.take(3), size = 12.sp, color = LocalTokens.current.dim, spacing = 0.2.em)
         }
     }
-    if (s.block == BlockLayout.ROW) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Caption("CHRONO //"); HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-            HudText(c.hh, size = 74.sp, display = true, spacing = 0.em, style = tight)
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) { repeat(2) { Box(Modifier.size(7.dp).background(LocalAccent.current)) } }
-            Minutes(c.mm, 74.sp, fill)
-        }
-        if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) { Rail(c.second, vertical = false); Seconds(c) }
-        date()
-    } else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            Caption("CHRONO //")
-            HudText(c.hh, Modifier.padding(top = Gap.Xs), size = 112.sp, display = true, spacing = 0.em, style = tight)
-            Minutes(c.mm, 112.sp, fill)
+    // the digits sit as one group in the middle of the face, the rail right beside them
+    if (s.block == BlockLayout.ROW) Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Caption("CHRONO //"); HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                Digits(c.hh, 80.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) { repeat(2) { Box(Modifier.size(7.dp).background(LocalAccent.current)) } }
+                Minutes(c.mm, 80.sp, fill)
+            }
+            if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) { Rail(c.second, vertical = false); Seconds(c) }
             date()
         }
-        Column(Modifier.padding(vertical = Gap.Xl), Arrangement.spacedBy(Gap.L), Alignment.End) {
-            HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true)
-            if (s.secs) { Rail(c.second, vertical = true); Seconds(c) }
+    } else Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Gap.L)) {
+            Column {
+                Caption("CHRONO //")
+                Digits(c.hh, 128.sp, Modifier.padding(top = Gap.L))
+                Minutes(c.mm, 128.sp, fill, Modifier.padding(top = Gap.M))
+                Box(Modifier.padding(top = Gap.L)) { date() }
+            }
+            Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) {
+                HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true)
+                if (s.secs) { Rail(c.second, vertical = true); Seconds(c) }
+            }
         }
     }
 }
 
+/** Digits laid out only as tall as the digits themselves, so stacked lines sit close without the font's empty space. */
+private fun Modifier.capHeight(fontSize: TextUnit) = layout { m, c ->
+    val p = m.measure(c); val cap = (fontSize.toPx() * .72f).roundToInt()
+    val base = p[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: (fontSize.toPx() * .95f).roundToInt()
+    layout(p.width, cap) { p.place(0, cap - base) }
+}
+
+@Composable
+private fun Digits(text: String, fontSize: TextUnit, modifier: Modifier = Modifier) =
+    HudText(text, modifier.capHeight(fontSize), size = fontSize, display = true, spacing = 0.em, style = tight)
+
 /** The minutes as an outline, with a solid copy clipped to fill from the bottom. */
 @Composable
-private fun Minutes(mm: String, fontSize: TextUnit, fill: Float) = Box {
-    HudText(mm, size = fontSize, display = true, spacing = 0.em, style = outline)
-    HudText(mm, Modifier.drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } },
+private fun Minutes(mm: String, fontSize: TextUnit, fill: Float, modifier: Modifier = Modifier) = Box(modifier) {
+    HudText(mm, Modifier.capHeight(fontSize), size = fontSize, display = true, spacing = 0.em, style = outline)
+    // the clip is measured on the digit height, so the fill runs from the foot of the digits to their top
+    HudText(mm, Modifier.drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }.capHeight(fontSize),
         size = fontSize, display = true, spacing = 0.em, style = tight)
 }
 
