@@ -32,8 +32,11 @@ import dev.tachyon.sentinel.ui.theme.Gap
 import kotlin.math.roundToInt
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.runtime.remember
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
@@ -94,26 +97,33 @@ private fun fitDigits(sample: String, max: TextUnit, width: Dp): TextUnit {
     return with(LocalDensity.current) { (max.value * minOf(1f, width.toPx() / w)).sp }
 }
 
-/** Digits laid out only as tall as the digits themselves, so stacked lines sit close without the font's empty space. */
-private fun Modifier.capHeight(fontSize: TextUnit) = layout { m, c ->
-    // the line is measured at its full height, or a short slot would cut the digit's foot off
-    val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity)); val cap = (fontSize.toPx() * .72f).roundToInt()
-    val base = p[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: (fontSize.toPx() * .95f).roundToInt()
-    layout(p.width, cap) { p.place(0, cap - base) }
+/** Digits laid out exactly as tall as their ink, from the top of the glyphs to their foot, in any typeface. */
+@Composable
+private fun Modifier.ink(fontSize: TextUnit): Modifier {
+    val font = LocalDisplayFont.current; val px = with(LocalDensity.current) { fontSize.toPx() }
+    val typeface = LocalFontFamilyResolver.current.resolve(font).value as Typeface
+    val base = rememberTextMeasurer().measure("0", tight.copy(fontFamily = font, fontSize = fontSize, letterSpacing = 0.em)).firstBaseline
+    // every digit, so the box doesn't change height from one minute to the next
+    val ink = remember(typeface, px) { Rect().also { Paint().apply { this.typeface = typeface; textSize = px }.getTextBounds("0123456789", 0, 10, it) } }
+    return layout { m, c ->
+        // the line is measured at its full height, so a short slot never cuts it
+        val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        layout(p.width, ink.height()) { p.place(0, (-ink.top - base).roundToInt()) }
+    }
 }
 
 @Composable
 private fun Digits(text: String, fontSize: TextUnit, modifier: Modifier = Modifier) =
-    HudText(text, modifier.capHeight(fontSize), size = fontSize, display = true, spacing = 0.em, style = tight)
+    HudText(text, modifier.ink(fontSize), size = fontSize, display = true, spacing = 0.em, style = tight)
 
 /** The minutes as an outline, with a solid copy clipped to fill from the bottom. */
 @Composable
 private fun Minutes(mm: String, fontSize: TextUnit, fill: Float, modifier: Modifier = Modifier) = Box(modifier) {
     // a stroke in dp, not pixels, so the outline stays clean on sharp screens
     val outline = tight.copy(drawStyle = Stroke(with(LocalDensity.current) { 1.5.dp.toPx() }))
-    HudText(mm, Modifier.capHeight(fontSize), size = fontSize, display = true, spacing = 0.em, style = outline)
-    // the clip is measured on the digit height, so the fill runs from the foot of the digits to their top
-    HudText(mm, Modifier.drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }.capHeight(fontSize),
+    HudText(mm, Modifier.ink(fontSize), size = fontSize, display = true, spacing = 0.em, style = outline)
+    // the clip is measured on the ink, so the fill runs from the foot of the digits to their top
+    HudText(mm, Modifier.drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }.ink(fontSize),
         size = fontSize, display = true, spacing = 0.em, style = tight)
 }
 

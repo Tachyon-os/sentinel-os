@@ -7,8 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import dev.tachyon.sentinel.ui.theme.LocalTokens
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.data.BlockLayout
 import dev.tachyon.sentinel.data.DateFmt
@@ -23,22 +28,29 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDateTime
 
-/** The minutes on BLOCK are drawn whole in every typeface and layout, date or not. */
+/** BLOCK draws nothing outside its own box in any typeface or layout, so nothing around it can cut its digits. */
 class BlockFaceTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun minutesAreNeverCut() {
         var s by mutableStateOf(Settings(face = Face.BLOCK))
         rule.setContent {
-            HudTheme(s, 12, null) { Box(Modifier.width(344.dp)) { ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 13, 31, 27), s), s, {}) } }
+            HudTheme(s, 12, null) {
+                Box(Modifier.width(344.dp).background(LocalTokens.current.bg).padding(vertical = 40.dp).testTag("around")) {
+                    ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 13, 31, 27), s), s, {}, Modifier.testTag("face"))
+                }
+            }
         }
         for (font in FontId.entries - FontId.CUSTOM) for (layout in BlockLayout.entries) for (date in listOf(DateFmt.OFF, DateFmt.ISO)) for (secs in listOf(true, false)) {
             s = Settings(face = Face.BLOCK, font = font, block = layout, date = date, secs = secs)
             rule.waitForIdle()
-            val hours = rule.onNodeWithText("13").fetchSemanticsNode().size.height
-            rule.onAllNodesWithText("31").fetchSemanticsNodes().forEach {
-                assertEquals("$font $layout date=$date secs=$secs", hours, it.size.height)
-            }
+            val around = rule.onNodeWithTag("around"); val face = rule.onNodeWithTag("face").fetchSemanticsNode().boundsInRoot
+            val top = around.fetchSemanticsNode().boundsInRoot.top
+            val image = around.captureToImage().asAndroidBitmap(); val bg = image.getPixel(0, 0)
+            // rows above and below the face, one pixel clear of its edges for anti-aliasing
+            val outside = (0 until (face.top - top).toInt() - 1) + ((face.bottom - top).toInt() + 1 until image.height)
+            val stray = outside.count { y -> (0 until image.width).any { x -> image.getPixel(x, y) != bg } }
+            assertEquals("$font $layout date=$date secs=$secs draws outside its box", 0, stray)
         }
     }
 }

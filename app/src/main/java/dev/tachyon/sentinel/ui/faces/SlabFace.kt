@@ -45,7 +45,7 @@ fun SlabFace(c: ClockState, s: Settings) {
         if (s.secs) Box(Modifier.size(300.dp, 2.dp).background(t.line(.12f))) {
             Box(Modifier.fillMaxWidth(c.second / 60f).height(2.dp).background(LocalAccent.current))
         }
-        HudText("${c.dayName}, ${c.dayOfMonth}", size = 14.sp, spacing = 0.45.em, display = true)
+        if (c.date != null) HudText("${c.dayName}, ${c.dayOfMonth}", size = 14.sp, spacing = 0.45.em, display = true)
         if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 10.sp, color = t.dim, spacing = 0.3.em)
     }
 }

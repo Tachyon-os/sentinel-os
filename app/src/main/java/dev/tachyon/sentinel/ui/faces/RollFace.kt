@@ -48,7 +48,7 @@ fun RollFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
     val pairs = listOfNotNull(c.hh, c.mm, c.ss.takeIf { s.secs })
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-        HudText("${c.dayName} · ${c.month} ${c.dayOfMonth}", size = 11.sp, color = t.dim, spacing = 0.25.em)
+        if (c.date != null) HudText("${c.dayName} · ${c.month} ${c.dayOfMonth}", size = 11.sp, color = t.dim, spacing = 0.25.em)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
             pairs.forEachIndexed { i, pair ->
                 if (i > 0) Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) { repeat(2) { Box(Modifier.size(4.dp).background(t.dim)) } }
