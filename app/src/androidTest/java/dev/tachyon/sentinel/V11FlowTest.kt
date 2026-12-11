@@ -89,4 +89,12 @@ class V11FlowTest {
         rule.onNodeWithTag("font_SPACE_text").performClick()
         rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.SPACE, s.body) }
     }
+
+    @Test fun settingsOpenFromTheEndOfTheIndex() {
+        var opened = false
+        rule.setContent { HudTheme(Settings(), 12, null) { IndexScreen(apps, Settings(), emptyMap(), { null }, {}, {}, {}, {}, onSettings = { opened = true }) } }
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("indexSettings"))
+        rule.onNodeWithTag("indexSettings").performClick()
+        rule.runOnIdle { assertTrue(opened) }
+    }
 }

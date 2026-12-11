@@ -3,6 +3,8 @@ package dev.tachyon.sentinel.ui.index
 import androidx.compose.animation.core.animate
 import kotlin.math.roundToInt
 import dev.tachyon.sentinel.ui.home.warmIcons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Icons
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clipToBounds
@@ -85,7 +87,7 @@ import androidx.compose.animation.AnimatedVisibility
 fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
-    alerts: Map<String, Int> = emptyMap(),
+    alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -162,6 +164,16 @@ fun IndexScreen(
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
+            }
+            // settings live at the very end of the list, after the last app
+            if (query.isBlank()) item(key = "settings") {
+                HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        LineIcon(Icons.SLIDERS, size = 18.dp, stroke = 1.4f)
+                        HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 13.sp, display = true, spacing = 0.08.em)
+                        HudText("›", color = t.dim)
+                    }
+                }
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",

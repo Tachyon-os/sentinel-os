@@ -125,7 +125,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             )
         })
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
-            Header(s, { clock.value.ss }) { vm.open(View.SETTINGS) }
+            Header(s, { clock.value.ss })
             Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
             // the player follows the prototype: a tab beside the clock, or a bar above the dock
             val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }

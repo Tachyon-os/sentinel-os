@@ -152,7 +152,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("04", "HOME", "WHAT THE HOME SCREEN SHOWS · THE SETTINGS BUTTON ALWAYS STAYS") {
+                Section("04", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
                     OptionGroup("MEDIA PLAYER · WHILE MUSIC PLAYS", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
                     if (s.media == MediaMode.BAR) OptionGroup("BAR STYLE", choices(s.barStyle, BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM") { v -> onUpdate { it.copy(barStyle = v) } }, 3)
                     if (s.media != MediaMode.OFF) Pair2(
