@@ -16,7 +16,7 @@ class SettingsTest {
     }
 
     @Test fun roundTrip() {
-        val s = Settings(face = Face.RADAR, favs = listOf("a/b#0"), labels = mapOf("a/b#0" to "WORK MAIL"), wpDim = 0.7f)
+        val s = Settings(face = Face.SLAB, favs = listOf("a/b#0"), labels = mapOf("a/b#0" to "WORK MAIL"), wpDim = 0.7f)
         assertEquals(s, decodeSettings(encodeSettings(s)))
     }
 

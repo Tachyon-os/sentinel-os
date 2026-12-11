@@ -125,7 +125,7 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
     "DISPLAY" to "theme dark light auto material you dynamic wallpaper colors accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
-    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment terminal matrix split 24h 12h seconds date format size bigger smaller scale",
+    "CHRONO" to "clock face watch block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
     "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels",
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",

@@ -1,13 +1,18 @@
 package dev.tachyon.sentinel.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNames
 
-enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, SPLIT }
+/** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+enum class Face { ORBIT, @JsonNames("ARCS", "RADAR") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB }
 
 /** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
-val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.ARCS || this == Face.RADAR
+val Face.round get() = this == Face.ORBIT || this == Face.DIAL
 
 /** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
 val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
@@ -15,6 +20,7 @@ val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
 /** Never wider than the screen: the face is 300 dp at normal size. */
 fun fitScale(scale: Float, availableDp: Int) = minOf(scale, availableDp / 300f)
 enum class BlockLayout { STACK, ROW }
+enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
@@ -38,6 +44,7 @@ data class Settings(
     val face: Face = Face.ORBIT,
     val faceSizes: Map<Face, Int> = emptyMap(),
     val block: BlockLayout = BlockLayout.STACK,
+    val words: WordsStyle = WordsStyle.PHRASE,
     val h24: Boolean = true,
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,

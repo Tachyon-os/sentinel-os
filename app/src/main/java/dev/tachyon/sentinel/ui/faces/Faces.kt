@@ -40,15 +40,13 @@ private fun FaceContent(state: ClockState, s: Settings) {
         Face.ORBIT -> OrbitFace(state, s)
         Face.DIAL -> DialFace(state, s)
         Face.BLOCK -> BlockFace(state, s)
-        Face.MIN -> MinFace(state, s)
-        Face.RADAR -> RadarFace(state, s)
         Face.TAPE -> TapeFace(state, s)
-        Face.ARCS -> ArcsFace(state, s)
         Face.WORDS -> WordsFace(state, s)
         Face.BINARY -> BinaryFace(state, s)
         Face.SEGMENT -> SegmentFace(state, s)
         Face.TERMINAL -> TerminalFace(state, s)
         Face.MATRIX -> MatrixFace(state, s)
-        Face.SPLIT -> SplitFace(state, s)
+        Face.ROLL -> RollFace(state, s)
+        Face.SLAB -> SlabFace(state, s)
     }
 }

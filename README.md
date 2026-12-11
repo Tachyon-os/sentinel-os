@@ -31,7 +31,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 ## What it does
 
 **Home**
-- 13 clock faces: Orbit, Dial, Block, Min, Radar, Tape, Arcs, Words, Binary, Segment, Terminal, Matrix and Split
+- 11 clock faces: Orbit, Dial, Block (stacked or in a row), Tape, Words (phrase, poster or exact), Binary, Segment, Terminal, Matrix, Roll and Slab
 - Readouts under the clock: battery (with a charging bar), notifications, network type and live speed, storage, alarm, next event, weather
 - Weather from [Open-Meteo](https://open-meteo.com) as a line or a panel, with a choice of forecast model and how much the major models agree
 - A music player as a dock bar (classic, cover or slim) or a tab beside the clock, expanding to a full player, with a visualizer in six styles that follows the beat or the live sound
