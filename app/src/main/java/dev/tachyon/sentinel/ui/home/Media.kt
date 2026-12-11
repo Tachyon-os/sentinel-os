@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
+
 import kotlinx.coroutines.launch
 import kotlin.math.sign
 import kotlin.math.abs
@@ -296,10 +298,10 @@ fun PlayerSheet(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, on
             art?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             Row(Modifier.padding(Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                 Box(Modifier.size(6.dp).graphicsLayer { alpha = if (track.playing) pulse else 1f }.background(accent))
-                HudText("VIDEO // $app", size = 10.sp, color = Color(0xFFE8E8E8), spacing = 0.25.em)
+                HudText("VIDEO // $app", size = 10.sp, color = Color(WHITE_ACCENT), spacing = 0.25.em)
             }
             HudText(track.times(at), Modifier.align(Alignment.BottomEnd).padding(Gap.M), size = 10.sp, color = Color(0xFFCFCFCF), spacing = 0.2.em)
-            if (!track.playing) LineIcon(Icons.PLAY, Modifier.align(Alignment.Center), size = 40.dp, color = Color(0xFFE8E8E8), fill = true)
+            if (!track.playing) LineIcon(Icons.PLAY, Modifier.align(Alignment.Center), size = 40.dp, color = Color(WHITE_ACCENT), fill = true)
         } else Box(Modifier.align(Alignment.CenterHorizontally).size(260.dp).background(t.fg.copy(alpha = .04f)).brackets(t.line(.35f))) {
             if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Column(Modifier.align(Alignment.BottomStart).padding(Gap.L), Arrangement.spacedBy(2.dp)) {

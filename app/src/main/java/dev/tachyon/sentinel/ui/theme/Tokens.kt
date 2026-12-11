@@ -11,7 +11,8 @@ data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color
     fun line(alpha: Float) = ink.copy(alpha = alpha)
 }
 
-val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(0xFFE8E8E8), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color.White)
+// text and lines in the same warm off-white as the WHITE accent
+val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(WHITE_ACCENT), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color(WHITE_ACCENT))
 val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111), Color(0xFF5A5A57), Color(0xFF62625F), Color(0xFF2E2E2C), Color(0xFF111111))
 
 /** The SENTINEL palette's white: a warm off-white. */
