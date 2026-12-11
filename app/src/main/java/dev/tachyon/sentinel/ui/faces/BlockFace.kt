@@ -68,7 +68,7 @@ fun BlockFace(c: ClockState, s: Settings) {
                 Minutes(c.mm, inRow, fill)
             }
             if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) { Rail(c.second, vertical = false); Seconds(c) }
-            date()
+            if (c.date != null) date()
         }
     } else Box(Modifier.fillMaxWidth(), Alignment.Center) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Gap.L)) {
@@ -76,7 +76,7 @@ fun BlockFace(c: ClockState, s: Settings) {
                 Caption("CHRONO //")
                 Digits(c.hh, stacked, Modifier.padding(top = Gap.L))
                 Minutes(c.mm, stacked, fill, Modifier.padding(top = Gap.M))
-                Box(Modifier.padding(top = Gap.L)) { date() }
+                if (c.date != null) Box(Modifier.padding(top = Gap.L)) { date() }
             }
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) {
                 HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true)

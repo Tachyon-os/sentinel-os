@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.BlockLayout
+import dev.tachyon.sentinel.data.DateFmt
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
@@ -51,6 +52,8 @@ class FaceShots {
         "TAPE_SECS" to base.copy(face = Face.TAPE, secs = true),
         "ROLL_SECS" to base.copy(face = Face.ROLL, secs = true),
         "DIAL_SECS" to base.copy(face = Face.DIAL, secs = true),
+        "TAPE_NO_DATE" to base.copy(face = Face.TAPE, secs = true, date = DateFmt.OFF),
+        "BLOCK_NO_DATE" to base.copy(face = Face.BLOCK, date = DateFmt.OFF),
     )
 
     @Test fun everyFaceDraws() {

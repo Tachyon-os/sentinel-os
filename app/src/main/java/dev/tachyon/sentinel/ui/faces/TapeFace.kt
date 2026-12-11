@@ -57,7 +57,8 @@ fun TapeFace(c: ClockState, s: Settings) {
                 Tape("SEC", ((c.hour24 * 60 + c.minute) * 60 + c.second).toFloat(), 70.dp, 28.sp) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
+        // no date and no AM/PM: no line at all, so nothing is left blank under the tapes
+        if (c.date != null || c.ampm.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
             c.date?.let { HudText(it, size = 12.sp, spacing = 0.25.em) }
             if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, color = t.dim, spacing = 0.25.em)
         }
@@ -72,7 +73,7 @@ private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, lab
     val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = fontSize, color = t.fg)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Caption(title)
-        Canvas(Modifier.size(width, 170.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+        Canvas(Modifier.size(width, 156.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
             val step = 54.dp.toPx(); val base = floor(shown); val frac = shown - base
             for (k in -1..2) {
                 val y = center.y + (k - frac) * step
