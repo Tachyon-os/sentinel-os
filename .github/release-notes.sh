@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Prints the notes for a release: `preview` for the rolling build, `tag` for a v* release.
+# Prints the notes for a release: `preview` for a build of a branch, `tag` for a v* release.
 # A tagged release uses docs/releases/<tag>.md when it exists, otherwise the list of changes.
 set -euo pipefail
 repo="https://github.com/$GITHUB_REPOSITORY" sha=${GITHUB_SHA::7}
-if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
-else prev=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true); fi
+# a version lists changes since the last version; a preview, since the last build of any kind
+if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --exclude '*-preview*' --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
+else prev=$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || true); fi
 
 changes() {
   # user-facing commits only: ci, docs, build and test commits are left out
@@ -20,11 +21,11 @@ if [ "$1" = tag ]; then
   if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then cat "docs/releases/$GITHUB_REF_NAME.md"
   else echo "### Changes${prev:+ since $prev}"; echo; changes; fi
 else
-  echo "**Preview build** · $SENTINEL_VERSION · \`$GITHUB_REF_NAME\` at $sha"
+  echo "**Preview build** · \`$GITHUB_REF_NAME\` at $sha"
   echo
   echo "Every change lands here first, before it ships in a Saturday release. Expect rough edges."
   echo
-  echo "### ${prev:+Changes since $prev}${prev:-Recent changes}"
+  if [ -n "$prev" ]; then echo "### New since $prev"; else echo "### Recent changes"; fi
   echo
   changes
 fi

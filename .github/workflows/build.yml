@@ -21,7 +21,7 @@ jobs:
       - name: Version from the newest v* tag
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}
-          else last=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-preview.$GITHUB_RUN_NUMBER"; fi
+          else last=$(git describe --tags --match 'v*' --exclude '*-preview*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-preview.$GITHUB_RUN_NUMBER"; fi
           echo "SENTINEL_VERSION=$v" >> "$GITHUB_ENV"
       - name: Release key from Actions secrets
         env:
@@ -39,18 +39,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with: { name: sentinel-debug, path: app/build/outputs/apk/debug/app-debug.apk }
-      - name: Publish APK as the "latest" pre-release
-        # only builds signed with your release key reach the link, so only they can update the installed app
+      - name: Publish the build as its own pre-release
+        # every build gets its own version and page (v1.0.0-preview.N), so each beta can be tested and compared
+        # only builds signed with your release key are published, so only they can update the installed app
         if: success() && github.event_name == 'push' && github.ref_type == 'branch' && env.SENTINEL_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk sentinel-os.apk
           # parallel runs can finish out of order: only the newest commit on the branch publishes
           head=$(gh api "repos/${{ github.repository }}/git/refs/heads/$GITHUB_REF_NAME" --jq .object.sha)
           if [ "$head" != "$GITHUB_SHA" ]; then echo "Newer commit $head on the branch; its build publishes."; exit 0; fi
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest sentinel-os.apk --prerelease --target "$GITHUB_SHA" \
+          apk="sentinel-os-$SENTINEL_VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "v$SENTINEL_VERSION" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Sentinel OS $SENTINEL_VERSION (preview)" --notes-file <(.github/release-notes.sh preview)
       - name: Publish a tagged version as its own release
         # pushing a tag like v1.0.0 makes "Sentinel OS v1.0.0", the release GitHub and Orion Store call latest
