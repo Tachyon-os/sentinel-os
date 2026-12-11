@@ -36,9 +36,9 @@ class V11FlowTest {
     @Test fun indexShowsIconsOnlyWhenTurnedOn() {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { IndexScreen(apps, s, emptyMap(), { null }, {}, {}, {}, {}) } }
-        rule.onAllNodesWithTag("rowIcon").assertCountEquals(0)
+        rule.onAllNodesWithTag("rowIcon", useUnmergedTree = true).assertCountEquals(0)
         s = Settings(indexIcons = true)
-        rule.onAllNodesWithTag("rowIcon").assertCountEquals(apps.size)
+        rule.onAllNodesWithTag("rowIcon", useUnmergedTree = true).assertCountEquals(apps.size)
     }
 
     @Test fun holdMenuRunsAnAppsShortcut() {

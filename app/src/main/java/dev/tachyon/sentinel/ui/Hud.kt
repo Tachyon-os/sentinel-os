@@ -112,14 +112,12 @@ fun HudButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val t = LocalTokens.current
     val buzz = rememberFeedback()
-    // a press dims and dips the button a touch, and lets go softly
-    val shade by animateColorAsState(if (pressed) t.line(.08f) else Color.Transparent, motion(120), label = "press")
+    // a press dims and dips what the button shows; its touch area never shows, so a roomy hitbox stays invisible
+    val dim by animateFloatAsState(if (pressed) .55f else 1f, motion(120), label = "press")
     val scale by animateFloatAsState(if (pressed) .97f else 1f, motion(120), label = "press")
     Box(
-        modifier.defaultMinSize(44.dp, 44.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(shade)
+        modifier.defaultMinSize(44.dp, 44.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = dim }
             .combinedClickable(source, null, onClickLabel = label, role = Role.Button,
                 onLongClick = onLongClick?.let { hold -> { buzz(true); hold() } }, onClick = { buzz(false); onClick() })
             .semantics { if (label != null) contentDescription = label },
