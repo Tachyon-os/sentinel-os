@@ -2,6 +2,8 @@ name: build
 
 on:
   push:
+    # docs edits don't build, so they never replace the preview APK
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
   workflow_dispatch:
 
