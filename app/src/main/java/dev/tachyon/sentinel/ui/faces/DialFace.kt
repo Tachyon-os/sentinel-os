@@ -39,13 +39,15 @@ fun DialFace(c: ClockState, s: Settings) {
                 drawRect(t.fg, Offset(center.x + (dx - 2.5f) * u, center.y - 140f * u), Size(5f * u, (if (i % 3 == 0) 20f else 14f) * u))
         }
         label(measurer, "SENTINEL", display.copy(fontSize = 9.sp, letterSpacing = 0.3.em), 82f)
-        label(measurer, "CHRONO · ${c.month}", text, 98f)
+        label(measurer, if (c.date != null) "CHRONO · ${c.month}" else "CHRONO", text, 98f)
 
-        // date window at 3
-        val win = Offset(center.x + 76f * u, center.y - 11f * u); val winSize = Size(30f * u, 22f * u)
-        drawRect(t.bg, win, winSize); drawRect(t.fg.copy(alpha = .6f), win, winSize, style = Stroke(u))
-        measurer.measure(c.dayOfMonth.toString().padStart(2, '0'), display.copy(fontSize = 12.sp)).let {
-            drawText(it, topLeft = Offset(win.x + (winSize.width - it.size.width) / 2, win.y + (winSize.height - it.size.height) / 2))
+        // date window at 3, gone with the date
+        if (c.date != null) {
+            val win = Offset(center.x + 76f * u, center.y - 11f * u); val winSize = Size(30f * u, 22f * u)
+            drawRect(t.bg, win, winSize); drawRect(t.fg.copy(alpha = .6f), win, winSize, style = Stroke(u))
+            measurer.measure(c.dayOfMonth.toString().padStart(2, '0'), display.copy(fontSize = 12.sp)).let {
+                drawText(it, topLeft = Offset(win.x + (winSize.width - it.size.width) / 2, win.y + (winSize.height - it.size.height) / 2))
+            }
         }
 
         // small dial at 6: the seconds, or AM/PM

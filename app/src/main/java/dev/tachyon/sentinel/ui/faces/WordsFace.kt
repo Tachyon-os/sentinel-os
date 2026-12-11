@@ -60,7 +60,7 @@ fun WordsFace(c: ClockState, s: Settings) {
                 FitText(minutes, 80f, outline = true)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = Gap.L), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (s.words != WordsStyle.EXACT || s.secs || c.date != null) Row(Modifier.fillMaxWidth().padding(top = Gap.L), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                 // one dot per minute past the last five
                 if (s.words != WordsStyle.EXACT) repeat(4) { i ->

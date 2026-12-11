@@ -42,7 +42,7 @@ fun MatrixFace(c: ClockState, s: Settings) {
                 }
                 listOf(2, 4).forEach { row -> drawCircle(accent, r, Offset(12.25f * dot, row * dot + dot / 2)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+            if (c.ampm.isNotEmpty() || s.secs || c.date != null) Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
                 if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, spacing = 0.2.em)
                 if (s.secs) HudText(c.ss, size = 14.sp, color = accent)
                 c.date?.let { HudText(it, size = 11.sp, color = t.dim, spacing = 0.2.em) }

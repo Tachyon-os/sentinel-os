@@ -38,7 +38,7 @@ fun SegmentFace(c: ClockState, s: Settings) {
                 val dot = 9 * k; val cx = 130 * k - dot / 2
                 listOf(h * .3f, h * .62f).forEach { y -> drawRect(accent.copy(alpha = pulse), Offset(cx, y), Size(dot, dot)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+            if (c.ampm.isNotEmpty() || s.secs || c.date != null) Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
                 if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, spacing = 0.2.em)
                 if (s.secs) HudText(c.ss, size = 14.sp, color = accent, spacing = 0.1.em)
                 c.date?.let { HudText(it, size = 11.sp, color = t.dim, spacing = 0.2.em) }

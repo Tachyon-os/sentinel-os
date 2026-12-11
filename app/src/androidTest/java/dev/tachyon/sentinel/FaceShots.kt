@@ -52,9 +52,9 @@ class FaceShots {
         "TAPE_SECS" to base.copy(face = Face.TAPE, secs = true),
         "ROLL_SECS" to base.copy(face = Face.ROLL, secs = true),
         "DIAL_SECS" to base.copy(face = Face.DIAL, secs = true),
-        "TAPE_NO_DATE" to base.copy(face = Face.TAPE, secs = true, date = DateFmt.OFF),
-        "BLOCK_NO_DATE" to base.copy(face = Face.BLOCK, date = DateFmt.OFF),
-    )
+        "TAPE_SECS_NO_DATE" to base.copy(face = Face.TAPE, secs = true, date = DateFmt.OFF),
+        "WORDS_EXACT_NO_DATE" to base.copy(face = Face.WORDS, words = WordsStyle.EXACT, date = DateFmt.OFF),
+    ) + Face.entries.map { "${it.name}_NO_DATE" to base.copy(face = it, date = DateFmt.OFF) }
 
     @Test fun everyFaceDraws() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
