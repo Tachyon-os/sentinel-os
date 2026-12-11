@@ -93,8 +93,8 @@ import dev.tachyon.sentinel.data.WxSource
 import java.io.File
 import dev.tachyon.sentinel.ui.theme.Gap
 
-private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.GSANS to "GOOGLE SANS", FontId.ARCHIVO to "ARCHIVO BLACK", FontId.PLEX to "PLEX MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
-private val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.GSANS to "GOOGLE SANS", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
+val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.GSANS to "GOOGLE SANS", FontId.ARCHIVO to "ARCHIVO BLACK", FontId.PLEX to "PLEX MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
+val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.GSANS to "GOOGLE SANS", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
 private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page, sections 01–13. */
@@ -106,6 +106,8 @@ fun SystemConfig(
     val t = LocalTokens.current
     var walls by rememberSaveable { mutableStateOf(false) }
     if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName) { walls = false }
+    var fonts by rememberSaveable { mutableStateOf(false) }
+    if (fonts) return FontPicker(s, onUpdate, onPickFont, customFont) { fonts = false }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
@@ -135,7 +137,7 @@ fun SystemConfig(
         CompositionLocalProvider(LocalSettingsSearch provides search) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Gap.Page)) {
             item {
-                Display(s, onUpdate, onPickFont, customFont)
+                Display(s, onUpdate) { fonts = true }
             }
             item {
                 Section("02", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
@@ -267,7 +269,7 @@ fun SystemConfig(
 }
 
 @Composable
-private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, customFont: File?) =
+private fun Display(s: Settings, onUpdate: Update, onFonts: () -> Unit) =
     Section("01", "DISPLAY", "THEME, COLOR AND TYPE OF THE WHOLE HUD") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
@@ -278,12 +280,14 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
             Palettes.forEach { PaletteList(it, s, onUpdate) }
         }
         CustomAccent(s, onUpdate)
-        val withCustom = { list: List<Pair<FontId, String>> -> if (customFont != null) list + (FontId.CUSTOM to "CUSTOM") else list }
-        OptionGroup("DISPLAY TYPEFACE", withCustom(displayFonts).map { (id, n) -> Opt(n, s.font == id, font = fontFamily(id, customFont)) { onUpdate { it.copy(font = id) } } }, 3)
-        OptionGroup("TEXT TYPEFACE", withCustom(textFonts).map { (id, n) -> Opt(n, s.body == id, font = fontFamily(id, customFont)) { onUpdate { it.copy(body = id) } } }, 3)
-        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            GroupLabel("CUSTOM FONT · TTF OTF WOFF")
-            UploadButton(if (customFont != null) "REPLACE FONT FILE" else "UPLOAD FONT FILE", onPickFont)
+        // the typefaces get a page of their own, each shown in itself
+        HudButton(onFonts, Modifier.fillMaxWidth().height(56.dp).border(1.dp, LocalTokens.current.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                    Caption("TYPEFACE"); HudText("${fontLabel(s.font)} · ${fontLabel(s.body)}", size = 12.sp, display = true, spacing = 0.08.em)
+                }
+                HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
+            }
         }
         OptionGroup("MOTION", onOff(s.motion) { v -> onUpdate { it.copy(motion = v) } }, 2)
     }
@@ -326,15 +330,6 @@ private fun Field(label: String, value: String, tag: String, modifier: Modifier 
     }
 }
 
-@Composable
-private fun UploadButton(text: String, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    HudButton(onClick, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.35f))) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-            LineIcon(Icons.UPLOAD, size = 14.dp); HudText(text, size = 10.sp, spacing = 0.2.em)
-        }
-    }
-}
 
 /** Everything the launcher may ask Android for, in one place, each with its reason. */
 data class Grants(

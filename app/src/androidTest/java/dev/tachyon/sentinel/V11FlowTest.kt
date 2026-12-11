@@ -17,6 +17,8 @@ import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
+import dev.tachyon.sentinel.ui.settings.FontPicker
+import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
@@ -78,5 +80,13 @@ class V11FlowTest {
         rule.onNodeWithTag("wall_HORIZON").performClick()
         rule.onNodeWithTag("wallApply").performClick()
         rule.runOnIdle { assertEquals(Wallpaper.HORIZON, s.wallpaper) }
+    }
+
+    @Test fun fontPickerSetsBothTypefaces() {
+        var s by mutableStateOf(Settings())
+        rule.setContent { HudTheme(s, 12, null) { FontPicker(s, { s = it(s) }, {}, null) {} } }
+        rule.onNodeWithTag("font_ORBITRON_display").performClick()
+        rule.onNodeWithTag("font_SPACE_text").performClick()
+        rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.SPACE, s.body) }
     }
 }
