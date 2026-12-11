@@ -46,6 +46,13 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.fold
+import dev.tachyon.sentinel.ui.theme.unfold
+import dev.tachyon.sentinel.ui.theme.motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 
 /** One choice in a segmented group. [swatch] adds a color square, [font] previews a typeface. */
 data class Opt(val text: String, val selected: Boolean, val swatch: Color? = null, val font: FontFamily? = null, val onClick: () -> Unit)
@@ -53,10 +60,14 @@ data class Opt(val text: String, val selected: Boolean, val swatch: Color? = nul
 @Composable
 fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
-    HudButton(o.onClick, modifier.height(44.dp).background(if (o.selected) t.fg else Color.Transparent).border(1.dp, if (o.selected) t.fg else t.line(.3f)), label = o.text) {
+    // picking an option fills it in over a moment instead of snapping
+    val fill by animateColorAsState(if (o.selected) t.fg else Color.Transparent, motion(), label = "option")
+    val edge by animateColorAsState(if (o.selected) t.fg else t.line(.3f), motion(), label = "option")
+    val ink by animateColorAsState(if (o.selected) t.bg else t.soft, motion(), label = "option")
+    HudButton(o.onClick, modifier.height(44.dp).background(fill).border(1.dp, edge), label = o.text) {
         Row(Modifier.padding(horizontal = Gap.S), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             o.swatch?.let { Box(Modifier.size(8.dp).background(it)) }
-            HudText(o.text, size = 10.sp, color = if (o.selected) t.bg else t.soft, spacing = if (o.font != null) 0.02.em else 0.12.em,
+            HudText(o.text, size = 10.sp, color = ink, spacing = if (o.font != null) 0.02.em else 0.12.em,
                 style = if (o.font != null) TextStyle(fontFamily = o.font) else TextStyle.Default)
         }
     }
@@ -113,10 +124,13 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
                     }
                     HudText(desc, size = 10.sp, color = t.dim, maxLines = 3)
                 }
-                LineIcon(if (open) Icons.UP else Icons.DOWN, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
+                val turn by animateFloatAsState(if (open) 180f else 0f, motion(), label = "chevron")
+                LineIcon(Icons.DOWN, Modifier.graphicsLayer { rotationZ = turn }, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
             }
         }
-        if (open || query.isNotEmpty()) content()
+        AnimatedVisibility(open || query.isNotEmpty(), enter = unfold(), exit = fold()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xl), content = content)
+        }
     }
 }
 

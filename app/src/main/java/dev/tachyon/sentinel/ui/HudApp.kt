@@ -60,6 +60,9 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.motion
+import dev.tachyon.sentinel.ui.theme.Appear
+import androidx.compose.animation.fadeIn
 
 @Composable
 fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
@@ -134,12 +137,14 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             Backdrop(s, wallpaper, version)
             // home stays alive under the launch effect, so it is ready and listening the moment you come back
             if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)
-            when (ui.nav.view) {
-                View.HOME -> Unit
-                View.LAUNCH -> ui.nav.launching?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
-                View.INDEX -> IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
+            ui.nav.launching?.takeIf { ui.nav.view == View.LAUNCH }?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
+            // the index and settings fade and rise in, and fade out, instead of popping
+            Appear(ui.nav.view.takeIf { it == View.INDEX }) {
+                IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet())
-                View.SETTINGS -> SystemConfig(
+            }
+            Appear(ui.nav.view.takeIf { it == View.SETTINGS }) {
+                SystemConfig(
                     s, ui.apps, vm::update, vm::close,
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -151,22 +156,25 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     ),
                 )
             }
-            if (ui.nav.signals) SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal)
-            if (ui.nav.player) ui.track?.let { track ->
+            Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) { SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal) }
+            // sheets slide up on their own; leaving, they fade instead of vanishing
+            val sheetIn = fadeIn(motion(120))
+            Appear(ui.track.takeIf { ui.nav.player }, sheetIn) { track ->
                 PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close, s)
             }
-            ui.nav.card?.let { card ->
+            Appear(ui.nav.card, sheetIn) { card ->
                 AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
             }
-            ui.nav.quick?.let { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
-            ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }?.let { app ->
+            Appear(ui.nav.quick, sheetIn) { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
+            Appear(ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app ->
                 UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close) { vm.pickIcon(app.key) }
             }
-            ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key }?.let { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } } }
-            ui.nav.toast?.let { text ->
-                LaunchedEffect(text) { delay(2200); vm.toast(null) }
-                Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)
-                    .background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
+            Appear(ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } }
+            ui.nav.toast?.let { text -> LaunchedEffect(text) { delay(2200); vm.toast(null) } }
+            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)) {
+                Appear(ui.nav.toast) { text ->
+                    Box(Modifier.background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
+                }
             }
         }
     }

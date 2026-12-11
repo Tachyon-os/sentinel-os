@@ -49,6 +49,10 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 
 /**
  * Single-line HUD text: mono body font by default, the display font with [display]. A single line too long for its
@@ -110,9 +114,12 @@ fun HudButton(
     val pressed by source.collectIsPressedAsState()
     val t = LocalTokens.current
     val buzz = rememberFeedback()
+    // a press dims and dips the button a touch, and lets go softly
+    val shade by animateColorAsState(if (pressed) t.line(.08f) else Color.Transparent, motion(120), label = "press")
+    val scale by animateFloatAsState(if (pressed) .97f else 1f, motion(120), label = "press")
     Box(
-        modifier.defaultMinSize(44.dp, 44.dp)
-            .background(if (pressed) t.line(.08f) else Color.Transparent)
+        modifier.defaultMinSize(44.dp, 44.dp).graphicsLayer { scaleX = scale; scaleY = scale }
+            .background(shade)
             .combinedClickable(source, null, onClickLabel = label, role = Role.Button,
                 onLongClick = onLongClick?.let { hold -> { buzz(true); hold() } }, onClick = { buzz(false); onClick() })
             .semantics { if (label != null) contentDescription = label },

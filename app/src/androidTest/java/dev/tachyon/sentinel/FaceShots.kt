@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.BlockLayout
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.FontId
@@ -23,6 +25,7 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.WordsStyle
 import dev.tachyon.sentinel.ui.faces.ClockFace
 import dev.tachyon.sentinel.ui.faces.clockState
+import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import org.junit.Rule
@@ -55,16 +58,30 @@ class FaceShots {
         var s by mutableStateOf(base)
         rule.setContent {
             HudTheme(s, 12, null) {
-                Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("shot")) {
+                showIndex?.let { apps ->
+                    Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("index")) { IndexScreen(apps, s, emptyMap(), { null }, {}, {}, {}, {}) }
+                } ?: Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("shot")) {
                     ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 13, 31, 27), s), s, {})
                 }
             }
         }
+        val apps = listOf("Arena", "Bank", "Browser", "Calendar", "Camera", "Chat", "Clock", "Files", "Gallery", "Mail", "Maps", "Music", "Notes", "Phone", "Podcasts", "Weather")
+            .map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        showIndex = apps
+        rule.waitForIdle()
+        save(dir, "screen_INDEX", "index")
+        showIndex = null
         for ((name, settings) in shots) {
             s = settings
             rule.waitForIdle()
-            val image = rule.onNodeWithTag("shot").captureToImage().asAndroidBitmap()
-            File(dir, "face_$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            save(dir, "face_$name", "shot")
         }
+    }
+
+    private var showIndex by mutableStateOf<List<AppEntry>?>(null)
+
+    private fun save(dir: File, name: String, tag: String) {
+        val image = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

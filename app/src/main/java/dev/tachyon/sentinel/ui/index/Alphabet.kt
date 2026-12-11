@@ -39,6 +39,7 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalFeedback
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -89,7 +90,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
             touching = false; current = null
         }
     }
-    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(StripWidth).testTag("alphabetLeft").then(drag))
+    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag))
     Column(
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").graphicsLayer { alpha = shown }.then(drag),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,

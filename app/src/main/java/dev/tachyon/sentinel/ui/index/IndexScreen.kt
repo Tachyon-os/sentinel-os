@@ -61,6 +61,15 @@ import dev.tachyon.sentinel.ui.settings.OptionButton
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.fold
+import dev.tachyon.sentinel.ui.theme.unfold
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.AnimatedVisibility
 
 @Composable
 fun IndexScreen(
@@ -107,7 +116,19 @@ fun IndexScreen(
                 }
             },
         )
-        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), 12.dp)
+        // the filters fold away while the list scrolls down and come back on the way up
+        var filters by remember { mutableStateOf(true) }
+        val watch = remember {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y < -4f) filters = false else if (available.y > 4f) filters = true
+                    return Offset.Zero
+                }
+            }
+        }
+        LaunchedEffect(listState.canScrollBackward) { if (!listState.canScrollBackward) filters = true }
+        AnimatedVisibility(filters, enter = unfold(), exit = fold()) { Column {
+        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), Gap.M)
         // TYPE and SORT fold into two tabs that show the current choice; picking an option folds them back
         val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
         var tab by rememberSaveable { mutableStateOf<String?>(null) }
@@ -118,18 +139,23 @@ fun IndexScreen(
             OptionButton(tab("SORT", sorts.first { it.first == s.sort }.second), Modifier.weight(1f).testTag("sortTab"))
         }
         // categories present on this phone, filled in automatically; tap again to clear
-        if (tab == "TYPE") Row(Modifier.fillMaxWidth().padding(top = Gap.Xs, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
+        AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
             OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
             AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
                 OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
             }
         }
-        if (tab == "SORT") ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, 4.dp)
+        }
+        AnimatedVisibility(tab == "SORT", enter = unfold(), exit = fold()) {
+            ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, Gap.Xs)
+        }
+        } }
         val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
-        Box(Modifier.weight(1f).padding(top = Gap.M)) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (s.alphabet != AlphaMode.OFF) StripWidth else 0.dp), listState) {
+        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch)) {
+        LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
@@ -153,3 +179,10 @@ private fun ControlRow(label: String, options: List<Opt>, top: androidx.compose.
         Caption(label, Modifier.width(44.dp))
         options.forEach { OptionButton(it, Modifier.weight(1f)) }
     }
+
+/** Widens the content by [edge] on each side, into the page margins, so it can reach the screen edges. */
+private fun Modifier.bleed(edge: Dp) = layout { m, c ->
+    val extra = (edge * 2).roundToPx()
+    val p = m.measure(c.copy(minWidth = c.minWidth + extra, maxWidth = c.maxWidth + extra))
+    layout(p.width - extra, p.height) { p.place(-extra / 2, 0) }
+}
