@@ -7,7 +7,12 @@ import kotlin.math.sin
 import kotlin.math.cos
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import androidx.compose.ui.graphics.Path
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -50,6 +55,13 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
         val shown = bitmap
         when {
             shown != null -> Image(shown, null, blurred, contentScale = ContentScale.Crop)
+            // detailed patterns are painted once into a bitmap, not on every frame
+            s.wallpaper in PaintedWallpapers -> Spacer(remember(s.wallpaper, t, accent, s.wpBlur) { blurred.drawWithCache {
+                val bmp = Bitmap.createBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                paintWallpaper(s.wallpaper, android.graphics.Canvas(bmp), bmp.width, bmp.height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb())
+                val image = bmp.asImageBitmap()
+                onDrawBehind { drawImage(image) }
+            } })
             s.wallpaper != Wallpaper.NONE && s.wallpaper != Wallpaper.CUSTOM -> Canvas(blurred) { pattern(s.wallpaper, t, accent) }
         }
         Canvas(Modifier.fillMaxSize()) {
@@ -97,33 +109,6 @@ private fun DrawScope.pattern(w: Wallpaper, t: Tokens, accent: Color) {
                 col++
             }
         }
-        Wallpaper.TOPO -> {
-            // contour lines around two hills
-            val line = Stroke(1.dp.toPx())
-            listOf(Offset(size.width * .25f, size.height * .3f), Offset(size.width * .8f, size.height * .72f)).forEach { c ->
-                for (i in 1..14) {
-                    val r = i * 26.dp.toPx()
-                    drawPath(Path().apply {
-                        for (k in 0..72) {
-                            val a = k / 72.0 * 2 * Math.PI; val wobble = 1 + .08f * sin(a * 3 + i).toFloat() + .05f * cos(a * 5 - i).toFloat()
-                            val p = Offset(c.x + r * wobble * cos(a).toFloat(), c.y + r * .8f * wobble * sin(a).toFloat())
-                            if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-                        }
-                    }, t.line(if (i % 5 == 0) .14f else .07f), style = line)
-                }
-            }
-        }
-        Wallpaper.CIRCUIT -> {
-            // board traces: straight runs with one 45° bend, ending in pads
-            val rnd = Random(7); val step = 26.dp.toPx(); val w = 1.dp.toPx()
-            repeat(46) {
-                val x = (rnd.nextInt((size.width / step).toInt() + 1)) * step; val y = (rnd.nextInt((size.height / step).toInt() + 1)) * step
-                val run = (2 + rnd.nextInt(6)) * step; val bend = (1 + rnd.nextInt(3)) * step * (if (rnd.nextBoolean()) 1 else -1)
-                val a = Offset(x, y); val b = Offset(x, y + run); val c = Offset(x + bend, y + run + abs(bend))
-                drawLine(t.line(.12f), a, b, w); drawLine(t.line(.12f), b, c, w)
-                drawCircle(t.line(.18f), 3.dp.toPx(), c, style = Stroke(w)); drawCircle(t.line(.2f), 2.dp.toPx(), a)
-            }
-        }
         Wallpaper.STARS -> {
             val rnd = Random(11)
             repeat(260) {
@@ -138,7 +123,7 @@ private fun DrawScope.pattern(w: Wallpaper, t: Tokens, accent: Color) {
             drawRect(Brush.radialGradient(listOf(t.line(.14f), Color.Transparent), Offset(size.width * .95f, size.height * .55f), size.width * .9f))
             drawRect(Brush.radialGradient(listOf(accent.copy(alpha = .12f), Color.Transparent), Offset(size.width * .3f, size.height * .95f), size.width * .8f))
         }
-        Wallpaper.NONE, Wallpaper.CUSTOM -> Unit
+        else -> Unit // NONE, CUSTOM, and the painted ones
     }
 }
 

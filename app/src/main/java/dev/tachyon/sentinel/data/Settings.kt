@@ -26,7 +26,7 @@ enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
-enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, CUSTOM }
+enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }

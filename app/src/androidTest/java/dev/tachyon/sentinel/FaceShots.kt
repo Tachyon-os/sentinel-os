@@ -16,6 +16,8 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
+import dev.tachyon.sentinel.data.Wallpaper
+import dev.tachyon.sentinel.ui.Backdrop
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
@@ -112,6 +114,17 @@ class FaceShots {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("creator"))
         rule.waitForIdle()
         save(dir, "screen_CREATOR", "screen")
+    }
+
+    @Test fun everyWallpaperPaints() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var s by mutableStateOf(base)
+        rule.setContent { HudTheme(s, 12, null) { Box(Modifier.size(196.dp, 424.dp).testTag("wall")) { Backdrop(s.copy(wpDim = 0f), null, 0) } } }
+        for (w in Wallpaper.entries - Wallpaper.CUSTOM) {
+            s = base.copy(wallpaper = w)
+            rule.waitForIdle()
+            save(dir, "wall_${w.name}", "wall")
+        }
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something
