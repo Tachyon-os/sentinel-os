@@ -47,8 +47,8 @@ fun IndexRow(
         HudButton({ onLaunch(a.key) }, Modifier.weight(1f).heightIn(min = 54.dp), label = name, onLongClick = { onHold(a.key) }) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 HudText(if (fav) "★" else (i + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (fav) LocalAccent.current else t.dim)
-                // APP ICONS: the same icon the dock shows, in a thin frame
-                if (icon != null) Box(Modifier.size(32.dp).border(1.dp, t.line(.3f)).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, 22.dp) }
+                // APP ICONS: the same icon the dock shows, as big as the row allows (rows are at least 54 dp)
+                if (icon != null) Box(Modifier.size(40.dp).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, 40.dp) }
                 Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         HudText(name, Modifier.weight(1f, fill = false).testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)
