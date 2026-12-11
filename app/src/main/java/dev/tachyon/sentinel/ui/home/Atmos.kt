@@ -19,6 +19,7 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Line icons per condition, in the mockup's 24-unit style. */
 private fun icon(cond: String) = when (cond) {
@@ -36,8 +37,8 @@ private fun deg(v: Int) = "$v°"
 @Composable
 fun WeatherLine(a: Atmos, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current; val w = a.weather
-    HudButton(onClick, modifier.padding(top = 8.dp), label = "Open weather") {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    HudButton(onClick, modifier.padding(top = Gap.S), label = "Open weather") {
+        Row(Modifier.padding(horizontal = Gap.S, vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             LineIcon(icon(w.cond), size = 16.dp, stroke = 1.3f)
             HudText("${deg(w.temp)} ${w.cond}", spacing = 0.15.em)
             HudText("H${w.hi} L${w.lo}", color = t.dim, spacing = 0.15.em)
@@ -49,10 +50,10 @@ fun WeatherLine(a: Atmos, onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun WeatherPanel(a: Atmos, unit: WxUnit, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current; val w = a.weather
-    HudButton(onClick, modifier.fillMaxWidth().padding(top = 14.dp), label = "Open weather") {
-    Row(Modifier.fillMaxWidth().brackets(t.line(.35f)).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    HudButton(onClick, modifier.fillMaxWidth().padding(top = Gap.L), label = "Open weather") {
+    Row(Modifier.fillMaxWidth().brackets(t.line(.35f)).padding(horizontal = Gap.L, vertical = Gap.M), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
         LineIcon(icon(w.cond), size = 34.dp, stroke = 1f)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             Caption("ATMOS // ${a.place}")
             HudText("${w.cond} · H${w.hi} L${w.lo}", size = 12.sp, spacing = 0.12.em)
             HudText("RAIN ${w.rain}% · WIND ${w.wind} ${if (unit == WxUnit.F) "MPH" else "KM/H"}", size = 10.sp, color = t.dim, spacing = 0.12.em)

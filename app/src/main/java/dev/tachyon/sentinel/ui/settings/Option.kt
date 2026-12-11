@@ -45,6 +45,7 @@ import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** One choice in a segmented group. [swatch] adds a color square, [font] previews a typeface. */
 data class Opt(val text: String, val selected: Boolean, val swatch: Color? = null, val font: FontFamily? = null, val onClick: () -> Unit)
@@ -53,7 +54,7 @@ data class Opt(val text: String, val selected: Boolean, val swatch: Color? = nul
 fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
     HudButton(o.onClick, modifier.height(44.dp).background(if (o.selected) t.fg else Color.Transparent).border(1.dp, if (o.selected) t.fg else t.line(.3f)), label = o.text) {
-        Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = Gap.S), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             o.swatch?.let { Box(Modifier.size(8.dp).background(it)) }
             HudText(o.text, size = 10.sp, color = if (o.selected) t.bg else t.soft, spacing = if (o.font != null) 0.02.em else 0.12.em,
                 style = if (o.font != null) TextStyle(fontFamily = o.font) else TextStyle.Default)
@@ -64,8 +65,8 @@ fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
 /** Options laid out in rows of [columns] equal cells. */
 @Composable
 fun OptionGrid(options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (row in options.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        for (row in options.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             row.forEach { OptionButton(it, Modifier.weight(1f)) }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -75,7 +76,7 @@ fun OptionGrid(options: List<Opt>, columns: Int, modifier: Modifier = Modifier) 
 @Composable
 fun GroupLabel(text: String) {
     val t = LocalTokens.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
         Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
         Caption(text)
         Box(Modifier.weight(1f).height(1.dp).background(t.line(.12f)))
@@ -84,7 +85,7 @@ fun GroupLabel(text: String) {
 
 @Composable
 fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { GroupLabel(label); OptionGrid(options, columns) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Gap.S)) { GroupLabel(label); OptionGrid(options, columns) }
 
 fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) = options.map { (v, text) -> Opt(text, current == v) { set(v) } }
 
@@ -100,13 +101,13 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
     // closed by default so the page reads as a short index; tap the title to open
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = Gap.L),
+        verticalArrangement = Arrangement.spacedBy(Gap.Xl),
     ) {
         HudButton({ open = !open }, Modifier.fillMaxWidth().testTag("section_$title"), label = "${if (open) "Close" else "Open"} $title") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
                         HudText(num, size = 11.sp, color = LocalAccent.current)
                         HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
                     }
@@ -145,7 +146,7 @@ private val sectionWords = mapOf(
 /** Two option groups side by side. */
 @Composable
 fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
 
 /** A stepped slider: a thin track, the filled part in accent and a bracket for the thumb. Drag or tap anywhere on it. */
 @Composable

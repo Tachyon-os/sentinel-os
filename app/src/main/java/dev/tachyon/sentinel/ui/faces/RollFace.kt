@@ -38,6 +38,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import dev.tachyon.sentinel.ui.theme.Gap
 
 private val cities = listOf("LONDON" to "Europe/London", "NEW YORK" to "America/New_York", "TOKYO" to "Asia/Tokyo", "SYDNEY" to "Australia/Sydney")
 
@@ -46,23 +47,23 @@ private val cities = listOf("LONDON" to "Europe/London", "NEW YORK" to "America/
 fun RollFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
     val pairs = listOfNotNull(c.hh, c.mm, c.ss.takeIf { s.secs })
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.L)) {
         HudText("${c.dayName} · ${c.month} ${c.dayOfMonth}", size = 11.sp, color = t.dim, spacing = 0.25.em)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
             pairs.forEachIndexed { i, pair ->
-                if (i > 0) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { repeat(2) { Box(Modifier.size(4.dp).background(t.dim)) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { pair.forEach { Tile(it) } }
+                if (i > 0) Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) { repeat(2) { Box(Modifier.size(4.dp).background(t.dim)) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.Xs)) { pair.forEach { Tile(it) } }
             }
-            if (c.ampm.isNotEmpty()) HudText(c.ampm, Modifier.align(Alignment.Top).padding(top = 6.dp), size = 9.sp, color = t.dim, display = true)
+            if (c.ampm.isNotEmpty()) HudText(c.ampm, Modifier.align(Alignment.Top).padding(top = Gap.S), size = 9.sp, color = t.dim, display = true)
         }
         // other zones only change on the minute
         val zones = remember(c.mm, s.h24) {
             val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mm a")
             cities.map { (name, zone) -> name to ZonedDateTime.now(ZoneId.of(zone)).format(fmt) }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
             zones.forEach { (name, time) ->
-                Column(Modifier.weight(1f).background(t.panel).border(1.dp, t.line(.05f)).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).background(t.panel).border(1.dp, t.line(.05f)).padding(vertical = Gap.S), horizontalAlignment = Alignment.CenterHorizontally) {
                     HudText(name, size = 8.sp, color = t.mute, spacing = 0.12.em)
                     HudText(time, Modifier.padding(top = 2.dp), size = 11.sp, spacing = 0.04.em)
                 }

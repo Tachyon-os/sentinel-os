@@ -38,15 +38,16 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlin.math.abs
 import kotlin.math.floor
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** TAPE: hours and minutes on two tapes that hold still and roll to the next number when it changes. */
 @Composable
 fun TapeFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         // with seconds on, a third, smaller tape joins and the others narrow to fit
         val w = if (s.secs) 86.dp else 104.dp; val size = if (s.secs) 38.sp else 44.sp
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (s.secs) 10.dp else 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (s.secs) Gap.M else Gap.L)) {
             // counted through the day so the tapes always roll forward; the label wraps
             Tape("HRS", c.hour24.toFloat(), w, size) { v -> (if (s.h24) Math.floorMod(v, 24) else Math.floorMod(v, 12).takeIf { it != 0 } ?: 12).toString().padStart(2, '0') }
             Box(Modifier.padding(top = 20.dp).size(4.dp).background(LocalAccent.current))
@@ -56,7 +57,7 @@ fun TapeFace(c: ClockState, s: Settings) {
                 Tape("SEC", ((c.hour24 * 60 + c.minute) * 60 + c.second).toFloat(), 70.dp, 28.sp) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
             c.date?.let { HudText(it, size = 12.sp, spacing = 0.25.em) }
             if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, color = t.dim, spacing = 0.25.em)
         }
@@ -69,7 +70,7 @@ private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, lab
     val shown by animateFloatAsState(value, if (LocalMotion.current) tween(500) else tween(0), label = title)
     val measurer = rememberTextMeasurer()
     val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = fontSize, color = t.fg)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Caption(title)
         Canvas(Modifier.size(width, 170.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
             val step = 54.dp.toPx(); val base = floor(shown); val frac = shown - base

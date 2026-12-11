@@ -59,6 +59,7 @@ import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
+import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
@@ -165,7 +166,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             ui.nav.toast?.let { text ->
                 LaunchedEffect(text) { delay(2200); vm.toast(null) }
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)
-                    .background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(14.dp, 10.dp)) { HudText(text) }
+                    .background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
             }
         }
     }

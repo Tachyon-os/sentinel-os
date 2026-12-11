@@ -63,6 +63,7 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.tachyon.sentinel.ui.theme.Gap
 
 private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
@@ -85,17 +86,17 @@ fun SignalsPanel(
             Modifier.fillMaxWidth().graphicsLayer { translationY = -size.height * drop.value }.background(t.panel)
                 .pointerInput(Unit) { detectTapGestures { } }
                 .drawBehind { drawLine(t.line(.35f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
-                .statusBarsPadding().padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .statusBarsPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.M),
+            verticalArrangement = Arrangement.spacedBy(Gap.M),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                     HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                     Caption("${signals.size.toString().padStart(2, '0')} ACTIVE", color = accent)
                 }
-                HudButton(onClear, Modifier.brackets(t.fg)) { HudText("CLEAR", Modifier.padding(horizontal = 14.dp), color = t.soft, spacing = 0.25.em) }
+                HudButton(onClear, Modifier.brackets(t.fg)) { HudText("CLEAR", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
             }
-            if (signals.isEmpty()) Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = 18.dp))
+            if (signals.isEmpty()) Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L))
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(signals, key = { it.key }) { sig ->
                     val app = appFor[sig.pkg to sig.userId]
@@ -113,7 +114,7 @@ fun SignalsPanel(
                             ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + d) } }
                         }
                         .drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = Gap.S), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) {
                                 val bmp by produceState<ImageBitmap?>(null, app?.key, sig.pkg) { value = withContext(Dispatchers.IO) {
                                     // apps without a launcher entry (screenshots, system) still have an icon
@@ -121,7 +122,7 @@ fun SignalsPanel(
                                 } }
                                 bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                                 HudText(name, size = 12.sp, display = true, spacing = 0.06.em)
                                 HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
                                     size = 11.sp, color = t.dim, spacing = 0.02.em, maxLines = 2)
@@ -132,7 +133,7 @@ fun SignalsPanel(
                 }
             }
             HudButton(onClose, Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 14.dp, color = t.dim); Caption("CLOSE")
                 }
             }

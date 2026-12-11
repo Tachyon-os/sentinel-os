@@ -46,6 +46,9 @@ import kotlin.math.roundToInt
 
 private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".toList()
 
+/** How much of each list edge the strip takes. */
+val StripWidth = 28.dp
+
 /**
  * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump; the letter under the finger shows large
  * beside it. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
@@ -87,9 +90,9 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
             touching = false; current = null
         }
     }
-    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(28.dp).testTag("alphabetLeft").then(drag))
+    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(StripWidth).testTag("alphabetLeft").then(drag))
     Column(
-        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(28.dp).testTag("alphabet").graphicsLayer { alpha = shown }.then(drag),
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").graphicsLayer { alpha = shown }.then(drag),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
         alphabet.forEach { c ->

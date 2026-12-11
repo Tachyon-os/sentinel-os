@@ -37,6 +37,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
@@ -50,7 +51,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
         DockStyle.RAIL -> Modifier.border(1.dp, line)
         else -> Modifier
     }
-    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(if (s.dockStyle == DockStyle.BRACKETS) 8.dp else 0.dp)) {
+    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(if (s.dockStyle == DockStyle.BRACKETS) Gap.S else 0.dp)) {
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
         val icon = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
@@ -61,13 +62,13 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
             DockStyle.MINIMAL -> Modifier.height(tall)
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
-            if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(6.dp).background(LocalAccent.current))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(Gap.S).size(6.dp).background(LocalAccent.current))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 if (s.dockLabel != DockLabel.NAME) {
                     val bmp by produceState<ImageBitmap?>(null, app.key, s.iconPack, s.customIcons[app.key]) { value = withContext(Dispatchers.IO) { icon(app.key) } }
                     bmp?.let { Image(it, null, Modifier.size(s.iconSize.dp.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
                 }
-                if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = 4.dp), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
+                if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
             }
         }
         }

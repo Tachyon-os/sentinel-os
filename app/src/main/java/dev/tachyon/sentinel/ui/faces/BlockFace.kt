@@ -28,6 +28,7 @@ import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 // stacked digits sit line to line
 private val tight = TextStyle(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
@@ -39,28 +40,28 @@ fun BlockFace(c: ClockState, s: Settings) {
     // the fill runs whether or not the seconds are shown
     val fill = c.second / 60f
     val date: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.L)) {
             c.date?.let { HudText(it, size = 12.sp, spacing = 0.2.em) }
             HudText(c.dayName.take(3), size = 12.sp, color = LocalTokens.current.dim, spacing = 0.2.em)
         }
     }
-    if (s.block == BlockLayout.ROW) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (s.block == BlockLayout.ROW) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Caption("CHRONO //"); HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
             HudText(c.hh, size = 74.sp, display = true, spacing = 0.em, style = tight)
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { repeat(2) { Box(Modifier.size(7.dp).background(LocalAccent.current)) } }
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) { repeat(2) { Box(Modifier.size(7.dp).background(LocalAccent.current)) } }
             Minutes(c.mm, 74.sp, fill)
         }
-        if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Rail(c.second, vertical = false); Seconds(c) }
+        if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) { Rail(c.second, vertical = false); Seconds(c) }
         date()
     } else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) {
             Caption("CHRONO //")
-            HudText(c.hh, Modifier.padding(top = 4.dp), size = 112.sp, display = true, spacing = 0.em, style = tight)
+            HudText(c.hh, Modifier.padding(top = Gap.Xs), size = 112.sp, display = true, spacing = 0.em, style = tight)
             Minutes(c.mm, 112.sp, fill)
             date()
         }
-        Column(Modifier.padding(vertical = 26.dp), Arrangement.spacedBy(14.dp), Alignment.End) {
+        Column(Modifier.padding(vertical = Gap.Xl), Arrangement.spacedBy(Gap.L), Alignment.End) {
             HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true)
             if (s.secs) { Rail(c.second, vertical = true); Seconds(c) }
         }
@@ -83,8 +84,8 @@ private fun Rail(second: Int, vertical: Boolean) {
         val long = i % 5 == 0; val color = if (i < second / 2) accent else t.line(.15f)
         Box(if (vertical) Modifier.width(if (long) 14.dp else 8.dp).height(2.dp).background(color) else Modifier.height(if (long) 14.dp else 8.dp).width(2.dp).background(color))
     }
-    if (vertical) Column(Modifier.width(14.dp), Arrangement.spacedBy(4.dp), Alignment.End) { repeat(30) { tick(it) } }
-    else Row(Modifier.height(14.dp), Arrangement.spacedBy(5.dp), Alignment.Bottom) { repeat(30) { tick(it) } }
+    if (vertical) Column(Modifier.width(14.dp), Arrangement.spacedBy(Gap.Xs), Alignment.End) { repeat(30) { tick(it) } }
+    else Row(Modifier.height(14.dp), Arrangement.spacedBy(Gap.Xs), Alignment.Bottom) { repeat(30) { tick(it) } }
 }
 
 @Composable

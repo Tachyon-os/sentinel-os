@@ -23,12 +23,13 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** SLAB: four solid blocks with thin slits cut out of them, set across the width, and the day spelled out below. */
 @Composable
 fun SlabFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.L)) {
         Canvas(Modifier.size(300.dp, 86.dp)) {
             val gap = 5.dp.toPx(); val split = 8.dp.toPx(); val w = (size.width - 3 * gap - split) / 4
             (c.hh + c.mm).forEachIndexed { i, d ->

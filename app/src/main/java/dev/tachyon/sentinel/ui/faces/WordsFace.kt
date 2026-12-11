@@ -28,6 +28,7 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /**
  * WORDS: PHRASE puts "FIVE TO" small over a huge hour, POSTER stretches "IT'S / FIVE TO / TWELVE" to the full width,
@@ -36,14 +37,14 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 @Composable
 fun WordsFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
         when (s.words) {
             WordsStyle.PHRASE -> {
                 val (top, bottom) = wordLines(c.hour24, c.minute)
                 val oclock = bottom == "O'CLOCK"
                 Caption("CHRONO // WORDS")
-                if (!oclock) HudText(top, Modifier.padding(top = 14.dp), size = 20.sp, color = t.dim, spacing = 0.18.em)
-                FitText(if (oclock) top else bottom, 96f, Modifier.padding(top = if (oclock) 14.dp else 0.dp))
+                if (!oclock) HudText(top, Modifier.padding(top = Gap.L), size = 20.sp, color = t.dim, spacing = 0.18.em)
+                FitText(if (oclock) top else bottom, 96f, Modifier.padding(top = if (oclock) Gap.L else 0.dp))
                 if (oclock) HudText(bottom, size = 20.sp, color = t.dim, spacing = 0.18.em)
             }
             WordsStyle.POSTER -> {
@@ -55,12 +56,12 @@ fun WordsFace(c: ClockState, s: Settings) {
             WordsStyle.EXACT -> {
                 val (hour, minutes) = exactWords(c.hour24, c.minute, s.h24)
                 Caption("CHRONO // ${c.ampm.ifEmpty { "24H" }}")
-                FitText(hour, 96f, Modifier.padding(top = 10.dp))
+                FitText(hour, 96f, Modifier.padding(top = Gap.M))
                 FitText(minutes, 80f, outline = true)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.L), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                 // one dot per minute past the last five
                 if (s.words != WordsStyle.EXACT) repeat(4) { i ->
                     Box(Modifier.size(6.dp).then(if (i < c.minute % 5) Modifier.background(LocalAccent.current) else Modifier.border(1.dp, t.line(.3f))))

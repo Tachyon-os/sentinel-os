@@ -60,6 +60,7 @@ import dev.tachyon.sentinel.ui.settings.Opt
 import dev.tachyon.sentinel.ui.settings.OptionButton
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun IndexScreen(
@@ -85,13 +86,13 @@ fun IndexScreen(
         cur.copy(order = base.move(key, dir))
     }
 
-    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = 22.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
-            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = 16.dp), color = t.soft, spacing = 0.25.em) }
+            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
-        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = 6.dp))
-        Caption("QUERY", Modifier.padding(top = 18.dp))
+        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = Gap.S))
+        Caption("QUERY", Modifier.padding(top = Gap.L))
         BasicTextField(
             query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
@@ -111,13 +112,13 @@ fun IndexScreen(
         val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
         var tab by rememberSaveable { mutableStateOf<String?>(null) }
         fun tab(name: String, value: String) = Opt("$name · $value ${if (tab == name) "▴" else "▾"}", tab == name) { tab = if (tab == name) null else name }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
             Caption("VIEW", Modifier.width(44.dp))
             OptionButton(tab("TYPE", s.catFilter?.title ?: "ALL"), Modifier.weight(1f).testTag("typeTab"))
             OptionButton(tab("SORT", sorts.first { it.first == s.sort }.second), Modifier.weight(1f).testTag("sortTab"))
         }
         // categories present on this phone, filled in automatically; tap again to clear
-        if (tab == "TYPE") Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
+        if (tab == "TYPE") Row(Modifier.fillMaxWidth().padding(top = Gap.Xs, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
             OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
             AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
                 OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
@@ -126,20 +127,21 @@ fun IndexScreen(
         if (tab == "SORT") ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, 4.dp)
         val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
-        Box(Modifier.weight(1f).padding(top = 10.dp)) {
-        LazyColumn(Modifier.fillMaxSize().padding(start = if (strip) 28.dp else 0.dp, end = if (strip) 30.dp else 0.dp), listState) {
+        // the list keeps the same edges in every view, whether or not the strip shows
+        Box(Modifier.weight(1f).padding(top = Gap.M)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (s.alphabet != AlphaMode.OFF) StripWidth else 0.dp), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
-                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
+                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
-                    Modifier.padding(vertical = 24.dp), color = LocalAccent.current, spacing = 0.2.em)
+                    Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
         if (strip) AlphabetBar(letters, listState, s.alphabet)
         }
-        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.3f))) {
+        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = Gap.S).brackets(t.line(.3f))) {
             HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
         }
     }
@@ -147,7 +149,7 @@ fun IndexScreen(
 
 @Composable
 private fun ControlRow(label: String, options: List<Opt>, top: androidx.compose.ui.unit.Dp) =
-    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         Caption(label, Modifier.width(44.dp))
         options.forEach { OptionButton(it, Modifier.weight(1f)) }
     }

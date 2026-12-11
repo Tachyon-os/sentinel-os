@@ -24,8 +24,8 @@ import dev.tachyon.sentinel.data.Settings
 /** The 300 dp clock area. Tapping it opens the quick config. */
 @Composable
 fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // home has 22 dp of padding each side
-    val k = fitScale(s.faceScale, LocalConfiguration.current.screenWidthDp - 44)
+    // home has Gap.Page (24 dp) of padding each side
+    val k = fitScale(s.faceScale, LocalConfiguration.current.screenWidthDp - 48)
     Box(
         modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
     ) {

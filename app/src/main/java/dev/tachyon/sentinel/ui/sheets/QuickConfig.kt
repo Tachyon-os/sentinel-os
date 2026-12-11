@@ -56,6 +56,7 @@ import dev.tachyon.sentinel.ui.settings.choices
 import dev.tachyon.sentinel.ui.settings.onOff
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 typealias Update = ((Settings) -> Settings) -> Unit
 
@@ -66,13 +67,13 @@ val faceNames = Face.entries.map { it to it.name }
 fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickTab) -> Unit, onUpdate: Update, onFull: () -> Unit, onClose: () -> Unit) {
     val t = LocalTokens.current
     Sheet(onClose) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.Xs)) {
                 QuickTab.entries.forEach { OptionButton(Opt(it.name, it == tab) { onTab(it) }, Modifier.weight(1f)) }
             }
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Done") { LineIcon(Icons.CHECK) }
         }
-        Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
             when (tab) {
                 QuickTab.CHRONO -> ChronoGroups(s, onUpdate)
                 QuickTab.VIEW -> {
@@ -99,7 +100,7 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
     var faces by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     HudButton({ faces = !faces }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (faces) LocalAccent.current else t.line(.3f)).testTag("faceList"), label = "Faces") {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Caption("FACE", Modifier.weight(1f))
             HudText(s.face.name, size = 11.sp, spacing = 0.2.em)
             LineIcon(if (faces) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
@@ -122,7 +123,7 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
 @Composable
 private fun Cycler(label: String, value: String, step: (Int) -> Unit) {
     val t = LocalTokens.current
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         Caption(label, Modifier.width(72.dp))
         HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
         Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(value) }

@@ -91,6 +91,7 @@ import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.data.WxSource
 import java.io.File
+import dev.tachyon.sentinel.ui.theme.Gap
 
 private val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.TEKTUR to "TEKTUR", FontId.QUANTICO to "QUANTICO", FontId.MAJOR to "MAJOR MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
 private val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
@@ -104,9 +105,9 @@ fun SystemConfig(
 ) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(22.dp, 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
             }
@@ -114,12 +115,12 @@ fun SystemConfig(
         var search by rememberSaveable { mutableStateOf("") }
         val keyboard = LocalSoftwareKeyboardController.current
         BasicTextField(
-            search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(44.dp).testTag("settingsSearch"), singleLine = true,
+            search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = Gap.Page).height(44.dp).testTag("settingsSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             decorationBox = { field ->
-                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), Alignment.CenterStart) {
                         if (search.isEmpty()) HudText("SEARCH SETTINGS", size = 14.sp, color = t.mute, spacing = 0.15.em)
                         field()
@@ -130,7 +131,7 @@ fun SystemConfig(
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
         CompositionLocalProvider(LocalSettingsSearch provides search) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 22.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Gap.Page)) {
             item {
                 Display(s, onUpdate, onPickFont, customFont)
             }
@@ -261,7 +262,7 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
     Section("01", "DISPLAY", "THEME, COLOR AND TYPE OF THE WHOLE HUD") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             GroupLabel("ACCENT")
             HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
             YouButton(s, onUpdate)
@@ -271,7 +272,7 @@ private fun Display(s: Settings, onUpdate: Update, onPickFont: () -> Unit, custo
         val withCustom = { list: List<Pair<FontId, String>> -> if (customFont != null) list + (FontId.CUSTOM to "CUSTOM") else list }
         OptionGroup("DISPLAY TYPEFACE", withCustom(displayFonts).map { (id, n) -> Opt(n, s.font == id, font = fontFamily(id, customFont)) { onUpdate { it.copy(font = id) } } }, 3)
         OptionGroup("TEXT TYPEFACE", withCustom(textFonts).map { (id, n) -> Opt(n, s.body == id, font = fontFamily(id, customFont)) { onUpdate { it.copy(body = id) } } }, 3)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             GroupLabel("CUSTOM FONT · TTF OTF WOFF")
             UploadButton(if (customFont != null) "REPLACE FONT FILE" else "UPLOAD FONT FILE", onPickFont)
         }
@@ -284,9 +285,9 @@ private fun CustomAccent(s: Settings, onUpdate: Update) {
     var draft by remember(s.accent) { mutableStateOf("#%06X".format(s.accent and 0xFFFFFF)) }
     var invalid by remember { mutableStateOf(false) }
     val low = contrast(LocalAccent.current, t.bg) < 3.0
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         GroupLabel("CUSTOM ACCENT")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.Bottom) {
             Box(Modifier.size(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { Box(Modifier.size(20.dp).background(LocalAccent.current)) }
             Field("HEX CODE", draft, "hexField", Modifier.weight(1f)) { draft = it.uppercase().take(7); invalid = false }
             OptionButton(Opt("APPLY", true) {
@@ -320,7 +321,7 @@ private fun Field(label: String, value: String, tag: String, modifier: Modifier 
 private fun UploadButton(text: String, onClick: () -> Unit) {
     val t = LocalTokens.current
     HudButton(onClick, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.35f))) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             LineIcon(Icons.UPLOAD, size = 14.dp); HudText(text, size = 10.sp, spacing = 0.2.em)
         }
     }
@@ -335,9 +336,9 @@ data class Grants(
 @Composable
 private fun AccessSection(access: Access, g: Grants) = Section("16", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             GroupLabel(name)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                 HudText(why, Modifier.weight(1f), size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
                 OptionButton(Opt(if (granted) "ACTIVE" else "GRANT", !granted, onClick = grant), Modifier.width(96.dp))
             }
@@ -360,7 +361,7 @@ private fun PaletteList(p: Palette, s: Settings, onUpdate: Update) {
     val holds = custom || (p.colors.any { it.second == s.accent } && s.palette == (if (p.dark == null) "" else p.name))
     var open by rememberSaveable(p.name) { mutableStateOf(holds) }
     HudButton({ open = !open }, Modifier.fillMaxWidth().height(40.dp).border(1.dp, if (holds) LocalAccent.current else t.line(.2f)), label = "${if (open) "Close" else "Open"} ${p.name}") {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 HudText(p.name, size = 10.sp, color = if (holds) t.fg else t.soft, spacing = 0.2.em)
                 p.dark?.let { Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { listOf(it.bg, it.panel, it.fg).forEach { c -> Box(Modifier.size(12.dp, 4.dp).background(c).border(0.5.dp, t.line(.3f))) } } }
@@ -380,7 +381,7 @@ private fun YouButton(s: Settings, onUpdate: Update) {
     val preview = remember { listOf(false, true).flatMap { light -> dynamicTokens(ctx, light).let { listOf(it.bg, it.ink) } } + dynamicAccent(ctx, false) }
     HudButton({ onUpdate { it.copy(palette = if (on) "" else MATERIAL_YOU) } }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (on) LocalAccent.current else t.line(.2f)),
         label = if (on) "Turn off Material You" else "Use Material You colors") {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 HudText(MATERIAL_YOU, size = 10.sp, color = if (on) t.fg else t.soft, spacing = 0.2.em)
                 HudText(if (on) "ON · FOLLOWS YOUR WALLPAPER COLORS" else "FOLLOW YOUR WALLPAPER COLORS", size = 9.sp, color = t.dim, spacing = 0.1.em)
@@ -399,9 +400,9 @@ data class BackupUi(
 @Composable
 private fun BackupSection(b: BackupUi) = Section("15", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         GroupLabel("FOLDER")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             HudText(b.folder ?: "NONE PICKED YET", Modifier.weight(1f), size = 10.sp, color = t.dim, spacing = 0.08.em)
             OptionButton(Opt(if (b.folder == null) "PICK" else "CHANGE", b.folder == null, onClick = b.pickFolder), Modifier.width(96.dp))
         }
@@ -409,12 +410,12 @@ private fun BackupSection(b: BackupUi) = Section("15", "BACKUP", "EXPORT EVERYTH
     HudButton(if (b.folder == null) b.pickFolder else b.export, Modifier.fillMaxWidth().height(44.dp).background(t.fg), label = "Export a backup") {
         HudText("EXPORT BACKUP", size = 10.sp, color = t.bg, spacing = 0.25.em)
     }
-    if (b.files.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (b.files.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         GroupLabel("IN THE FOLDER · TAP RESTORE TWICE")
         b.files.take(6).forEach { (name, uri) ->
             var armed by remember(name) { mutableStateOf(false) }
             LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                 HudText(name.removeSuffix(".zip"), Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
                 HudButton({ if (armed) b.restore(uri) else armed = true }, Modifier.width(110.dp).height(40.dp).border(1.dp, if (armed) accent else t.line(.3f))) {
                     HudText(if (armed) "SURE?" else "RESTORE", size = 10.sp, color = if (armed) accent else t.fg, spacing = 0.2.em)
@@ -433,8 +434,8 @@ private fun BackupSection(b: BackupUi) = Section("15", "BACKUP", "EXPORT EVERYTH
 @Composable
 private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, askMic: () -> Unit) {
     val t = LocalTokens.current
-    Box(Modifier.fillMaxWidth().height(120.dp).brackets(t.line(.35f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = 18.dp), preview = true)
+    Box(Modifier.fillMaxWidth().height(120.dp).brackets(t.line(.35f)).padding(horizontal = Gap.L, vertical = Gap.M)) {
+        if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = Gap.L), preview = true)
         HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
     }
     if (s.media == MediaMode.OFF) Caption("THE MEDIA PLAYER IS OFF IN HOME (04) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")

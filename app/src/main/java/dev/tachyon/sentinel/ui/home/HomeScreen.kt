@@ -66,6 +66,7 @@ import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.faces.ClockFace
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
@@ -123,23 +124,23 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 onLongPress = { act(Gesture.HOLD) },
             )
         })
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
             Header(s, { clock.value.ss }) { vm.open(View.SETTINGS) }
-            Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+            Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
             // the player follows the prototype: a tab beside the clock, or a bar above the dock
             val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
             val expand = { if (s.mediaExpand) vm.expandPlayer() }
             val dismiss = { track?.let(vm::dismissPlayer); Unit }
             LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
-                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp), s)
-            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
+            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             // the weather line sits right on top of the readouts, as one group under the clock
             val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }
-            wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = 32.dp)) }
+            wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xxl)) }
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null) 10.dp else 48.dp),
+                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null) Gap.M else 48.dp),
                 labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power)
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
             Spacer(Modifier.weight(1f))
@@ -150,7 +151,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
             // a small handle under the dock; swiping up does the same
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp)) {
-                Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = Gap.L), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.mute)
                     HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.mute, spacing = 0.35.em)
                 }

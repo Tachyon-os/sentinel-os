@@ -31,6 +31,7 @@ import dev.tachyon.sentinel.ui.faces.crosshair
 import dev.tachyon.sentinel.ui.spin
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 fun Fx.millis() = when (this) { Fx.FULL -> 1600; Fx.FAST -> 600; Fx.OFF -> 0 }
 
@@ -43,7 +44,7 @@ fun LaunchFx(name: String, pkg: String, fx: Fx, onDone: () -> Unit) {
     LaunchedEffect(Unit) { load.animateTo(1f, tween(fx.millis(), easing = CubicBezierEasing(.6f, 0f, .2f, 1f))); onDone() }
     // home sits underneath: the cover takes every touch so nothing there is pressed by accident
     Box(Modifier.fillMaxSize().background(t.bg).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }, Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.Page)) {
             Canvas(Modifier.size(150.dp)) { crosshair(t.fg, turn) }
             Caption("CAUTION // EXECUTING", Modifier.alpha(blink()), color = accent)
             HudText(name, size = 26.sp, display = true, spacing = 0.1.em)

@@ -21,6 +21,7 @@ import dev.tachyon.sentinel.ui.blink
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Top row: unit id and live seconds (hideable), settings button (always there). */
 @Composable
@@ -28,14 +29,14 @@ fun Header(s: Settings, seconds: () -> String, onSettings: () -> Unit) {
     val t = LocalTokens.current
     val shown = Modifier.alpha(if (s.showHeader) 1f else 0f)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
-        Column(shown, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(shown, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             HudText("UNIT // ${s.unitId}")
             if (s.unitSub.isNotBlank()) HudText(s.unitSub, color = t.dim)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(shown, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+            Column(shown, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 if (s.headerSecs) HudText("T+${seconds()}", color = t.dim)
-                if (s.headerStatus) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (s.headerStatus) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent.current))
                     HudText(s.statusWord, color = t.dim)
                 }

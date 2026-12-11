@@ -22,6 +22,7 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.blink
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** SEGMENT: an LCD readout, unlit segments faintly visible behind the lit ones. */
 @Composable
@@ -29,7 +30,7 @@ fun SegmentFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val pulse = blink()
     Box(Modifier.fillMaxSize(), Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.L)) {
             Canvas(Modifier.size(260.dp, 104.dp)) {
                 val k = size.width / 260f; val w = 54 * k; val h = 104 * k
                 val xs = listOf(0f, 64f, 142f, 206f).map { it * k }
@@ -37,7 +38,7 @@ fun SegmentFace(c: ClockState, s: Settings) {
                 val dot = 9 * k; val cx = 130 * k - dot / 2
                 listOf(h * .3f, h * .62f).forEach { y -> drawRect(accent.copy(alpha = pulse), Offset(cx, y), Size(dot, dot)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
                 if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, spacing = 0.2.em)
                 if (s.secs) HudText(c.ss, size = 14.sp, color = accent, spacing = 0.1.em)
                 c.date?.let { HudText(it, size = 11.sp, color = t.dim, spacing = 0.2.em) }
