@@ -47,8 +47,9 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawRect(t.bg) }
         val blurred = if (s.wpBlur > 0) Modifier.fillMaxSize().blur(s.wpBlur.dp) else Modifier.fillMaxSize()
+        val shown = bitmap
         when {
-            bitmap != null -> Image(bitmap!!, null, blurred, contentScale = ContentScale.Crop)
+            shown != null -> Image(shown, null, blurred, contentScale = ContentScale.Crop)
             s.wallpaper != Wallpaper.NONE && s.wallpaper != Wallpaper.CUSTOM -> Canvas(blurred) { pattern(s.wallpaper, t, accent) }
         }
         Canvas(Modifier.fillMaxSize()) {

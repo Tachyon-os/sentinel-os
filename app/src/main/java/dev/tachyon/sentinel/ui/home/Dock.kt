@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
@@ -64,13 +65,17 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(Gap.S).size(6.dp).background(LocalAccent.current))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                if (s.dockLabel != DockLabel.NAME) {
-                    val bmp by produceState<ImageBitmap?>(null, app.key, s.iconPack, s.customIcons[app.key]) { value = withContext(Dispatchers.IO) { icon(app.key) } }
-                    bmp?.let { Image(it, null, Modifier.size(s.iconSize.dp.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
-                }
+                if (s.dockLabel != DockLabel.NAME) AppIcon(app.key, s, icon, s.iconSize.dp.dp)
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
             }
         }
         }
     }
+}
+
+/** An app's icon as the dock shows it (icon pack, hand-picked icon, monochrome or color), loaded off the main thread. */
+@Composable
+fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, modifier: Modifier = Modifier) {
+    val bmp by produceState<ImageBitmap?>(null, key, s.iconPack, s.customIcons[key]) { value = withContext(Dispatchers.IO) { icon(key) } }
+    bmp?.let { Image(it, null, modifier.size(size), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
 }

@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -49,9 +51,6 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.IconStyle
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -70,11 +69,10 @@ private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation
 /** SIGNALS: the notification panel that drops from the top. */
 @Composable
 fun SignalsPanel(
-    signals: List<Signal>, apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?,
-    onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit, onDismiss: (Signal) -> Unit = {},
+    signals: List<Signal>, apps: List<AppEntry>, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?,
+    onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit, onDismiss: (Signal) -> Unit = {}, update: UpdateCard? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val pm = LocalContext.current.packageManager
     val t = LocalTokens.current; val accent = LocalAccent.current
     val motion = LocalMotion.current
     val drop = remember { Animatable(if (motion) 1f else 0f) }
@@ -96,6 +94,7 @@ fun SignalsPanel(
                 }
                 HudButton(onClear, Modifier.brackets(t.fg)) { HudText("CLEAR", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
             }
+            update?.let { PinnedUpdate(it) }
             if (signals.isEmpty()) Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L))
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 items(signals, key = { it.key }) { sig ->
@@ -116,10 +115,8 @@ fun SignalsPanel(
                         .drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }) {
                         Row(Modifier.fillMaxWidth().padding(vertical = Gap.S), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                             Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) {
-                                val bmp by produceState<ImageBitmap?>(null, app?.key, sig.pkg) { value = withContext(Dispatchers.IO) {
-                                    // apps without a launcher entry (screenshots, system) still have an icon
-                                    app?.let { icon(it.key) } ?: runCatching { pm.getApplicationIcon(sig.pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()
-                                } }
+                                // apps without a launcher entry (screenshots, system) still have an icon; both are kept, not reloaded each time
+                                val bmp by produceState<ImageBitmap?>(null, app?.key, sig.pkg) { value = withContext(Dispatchers.IO) { icon(app, sig.pkg) } }
                                 bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
@@ -141,3 +138,29 @@ fun SignalsPanel(
     }
 }
 
+/** The pinned update at the top of SIGNALS; null when there is nothing unread. */
+class UpdateCard(val version: String, val updated: String, val lines: List<String>, val onChangelog: () -> Unit, val onRead: () -> Unit)
+
+@Composable
+private fun PinnedUpdate(u: UpdateCard) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Column(Modifier.fillMaxWidth().background(t.bg).border(1.dp, accent).padding(Gap.M).testTag("pinnedUpdate"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) { LineIcon(Icons.UPDATE, size = 20.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                HudText("SENTINEL OS · v${u.version}", size = 12.sp, display = true, spacing = 0.06.em)
+                HudText("${u.updated} · PINNED UNTIL YOU MARK IT READ", size = 11.sp, color = t.dim, spacing = 0.04.em, maxLines = 2)
+            }
+        }
+        // the lines and buttons sit under the title, clear of the icon
+        Column(Modifier.padding(start = 52.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            u.lines.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) { HudText("›", size = 11.sp, color = accent); HudText(line, size = 11.sp, color = t.soft, spacing = 0.04.em, maxLines = 2) }
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                HudButton(u.onChangelog, Modifier.weight(1.4f).height(44.dp).background(t.fg)) { HudText("FULL CHANGELOG", size = 10.sp, color = t.bg, spacing = 0.2.em) }
+                HudButton(u.onRead, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)).testTag("markRead")) { HudText("MARK READ", size = 10.sp, spacing = 0.2.em) }
+            }
+        }
+    }
+}

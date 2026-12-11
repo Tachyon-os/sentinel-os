@@ -99,6 +99,8 @@ data class Settings(
     /** Folder the user picked for backups (a document-tree URI); stays with the phone, never restored from a backup. */
     val backupFolder: String = "",
     val alphabet: AlphaMode = AlphaMode.TOUCH,
+    /** App icons beside the names in the INDEX, drawn like the dock's. */
+    val indexIcons: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     val iconSize: IconSize = IconSize.M,
     val iconStyle: IconStyle = IconStyle.MONO,

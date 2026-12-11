@@ -147,7 +147,7 @@ private val sectionWords = mapOf(
     "READOUTS" to "slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar",
     "DOCK" to "favorites favourites dock style brackets rail minimal slots icon size pack color colour monochrome",
     "GESTURES" to "swipe up down double tap hold lock signals quick",
-    "INDEX" to "app list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
+    "INDEX" to "app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "notifications badges dots preview text",
     "SYSTEM" to "haptics vibration sound tap launch fx animation status bar navigation nav bar",

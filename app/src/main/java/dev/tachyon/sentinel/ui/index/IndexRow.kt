@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
+import androidx.compose.ui.graphics.ImageBitmap
+import dev.tachyon.sentinel.ui.home.AppIcon
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.HudButton
@@ -32,7 +34,10 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
-fun IndexRow(a: AppEntry, i: Int, s: Settings, alert: Boolean, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?) {
+fun IndexRow(
+    a: AppEntry, i: Int, s: Settings, alert: Boolean, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?,
+    icon: ((String) -> ImageBitmap?)? = null,
+) {
     val t = LocalTokens.current; val fav = a.key in s.favs; val name = a.label(s)
     Row(
         Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
@@ -42,6 +47,8 @@ fun IndexRow(a: AppEntry, i: Int, s: Settings, alert: Boolean, onLaunch: (String
         HudButton({ onLaunch(a.key) }, Modifier.weight(1f).heightIn(min = 54.dp), label = name, onLongClick = { onHold(a.key) }) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 HudText(if (fav) "★" else (i + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (fav) LocalAccent.current else t.dim)
+                // APP ICONS: the same icon the dock shows, in a thin frame
+                if (icon != null) Box(Modifier.size(32.dp).border(1.dp, t.line(.3f)).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, 22.dp) }
                 Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         HudText(name, Modifier.weight(1f, fill = false).testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)

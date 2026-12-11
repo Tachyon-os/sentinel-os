@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
@@ -49,9 +50,12 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
-/** Hold menu for one app: label, favorite, hide, app info, uninstall. */
+/** Hold menu for one app: its shortcuts, label, favorite, hide, app info, uninstall. */
 @Composable
-fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit, onIcon: () -> Unit = {}) {
+fun UnitMenu(
+    app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit, onIcon: () -> Unit = {},
+    shortcuts: List<AppShortcut> = emptyList(), onShortcut: (String) -> Unit = {},
+) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     var renaming by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(cleanLabel(app.label(s))) }
@@ -65,6 +69,17 @@ fun UnitMenu(app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> U
                 HudText(app.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
             }
             HudButton(onClose, Modifier.brackets(t.fg).testTag("menuClose")) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
+        }
+        // the app's own actions first: a chat, a camera mode, a new note
+        if (shortcuts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+            Caption("SHORTCUTS")
+            shortcuts.forEach { cut ->
+                HudButton({ onShortcut(cut.id) }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)).testTag("shortcut")) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                        HudText("›", color = accent); HudText(cut.label, Modifier.weight(1f), spacing = 0.1.em)
+                    }
+                }
+            }
         }
         Row(Modifier.fillMaxWidth().height(60.dp).border(1.dp, t.line(.2f)).padding(start = Gap.L), verticalAlignment = Alignment.CenterVertically) {
             if (!renaming) {

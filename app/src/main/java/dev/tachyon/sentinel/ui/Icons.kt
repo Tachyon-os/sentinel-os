@@ -23,6 +23,7 @@ object Icons {
     const val CHECK = "M5 12l5 5 9-10"
     const val CLOSE = "M6 6l12 12M18 6L6 18"
     const val UPLOAD = "M12 16V4M7 9l5-5 5 5M4 20h16"
+    const val UPDATE = "M12 4v11M7 10l5 5 5-5M5 20h16"
     const val PLAY = "M8 5v14l11-7z"
     const val PAUSE = "M7 5h4v14H7zM13 5h4v14h-4z"
     const val PREV = "M6 5v14M19 5L9 12l10 7z"

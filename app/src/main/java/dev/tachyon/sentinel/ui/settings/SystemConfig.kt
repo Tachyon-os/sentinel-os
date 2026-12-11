@@ -190,6 +190,10 @@ fun SystemConfig(
             }
             item {
                 Section("09", "INDEX", "THE APP LIST AND ITS SEARCH") {
+                    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                        OptionGroup("APP ICONS", choices(s.indexIcons, false to "OFF", true to "ON") { v -> onUpdate { it.copy(indexIcons = v) } }, 2)
+                        HudText("ICONS FOLLOW THE DOCK: MONOCHROME OR COLOR AND ICON PACK · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
+                    }
                     OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
                     Pair2({ OptionGroup("PACKAGES", onOff(s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }, 2, it) },
                         { OptionGroup("OPEN KEYBOARD", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
@@ -252,6 +256,7 @@ fun SystemConfig(
             }
             item { BackupSection(backup) }
             item { AccessSection(access, grants) }
+            item { CreatorCard() }
         }
         }
     }

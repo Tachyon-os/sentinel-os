@@ -28,6 +28,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.AppShortcut
+import dev.tachyon.sentinel.data.WhatsNew
+import dev.tachyon.sentinel.data.updatedText
+import dev.tachyon.sentinel.ui.sheets.UpdateCard
+import java.time.LocalDateTime
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.data.Readout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -156,7 +165,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     ),
                 )
             }
-            Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) { SignalsPanel(ui.signals, ui.apps, s, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal) }
+            val unread by vm.notice.unread.collectAsState()
+            Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
+                val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead) else null
+                SignalsPanel(ui.signals, ui.apps, s, { app: AppEntry?, pkg: String -> vm.repo.signalIcon(app?.key, pkg, s.iconPack, app?.let { s.customIcons[it.key] }) },
+                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update)
+            }
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))
             Appear(ui.track.takeIf { ui.nav.player }, sheetIn) { track ->
@@ -167,7 +181,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             Appear(ui.nav.quick, sheetIn) { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             Appear(ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app ->
-                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close) { vm.pickIcon(app.key) }
+                val cuts by produceState(emptyList<AppShortcut>(), app.key) { value = withContext(Dispatchers.IO) { vm.repo.shortcuts(app.key) } }
+                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close, { vm.pickIcon(app.key) }, cuts) { vm.startShortcut(app.key, it) }
             }
             Appear(ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } }
             ui.nav.toast?.let { text -> LaunchedEffect(text) { delay(2200); vm.toast(null) } }

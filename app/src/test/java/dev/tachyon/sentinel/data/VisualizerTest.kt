@@ -37,4 +37,13 @@ class VisualizerTest {
         assertEquals(true, s.viz); assertEquals(VizStyle.BARS, s.vizStyle); assertEquals(VizSource.BEAT, s.vizSource)
         assertEquals(24, s.vizBands); assertEquals(VizGain.MID, s.vizGain); assertEquals(VizColor.ACCENT, s.vizColor)
     }
+
+    // the player draws every frame: the levels go into arrays it keeps, never new ones
+    @Test fun framesReuseTheirArrays() {
+        val out = FloatArray(16)
+        assertTrue(beatLevels(1.0, 16, true, out) === out)
+        assertTrue(fftToBands(ByteArray(1024), 16, out = out) === out)
+        assertTrue(smooth(out, FloatArray(16) { .5f }, out = out) === out)
+        assertTrue(beatLevels(1.0, 16, true, FloatArray(16)).contentEquals(beatLevels(1.0, 16, true)))
+    }
 }

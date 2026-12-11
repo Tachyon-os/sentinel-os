@@ -58,15 +58,16 @@ fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: B
         VizColor.DUAL -> t.fg to accent
     }
     // smoothing state lives outside composition; each frame only redraws, it never recomposes the screen
-    val levels = remember(bands) { FloatArray(bands) }
+    // one set of arrays for the player's life: a frame writes into them instead of making new ones
+    val levels = remember(bands) { FloatArray(bands) }; val heardNow = remember(bands) { FloatArray(bands) }; val beat = remember(bands) { FloatArray(bands) }
     val heard = remember { longArrayOf(0) }
     Canvas(modifier) {
         // live levels only while real sound arrived in the last 1.5 s; silence or no audio yet plays the beat
-        val sound = fft.takeIf { reading.value }?.let { fftToBands(it, bands, s.vizGain.k) }
+        val sound = fft.takeIf { reading.value }?.let { fftToBands(it, bands, s.vizGain.k, heardNow) }
         if (sound != null && !isSilent(sound)) heard[0] = time
         val target = sound?.takeIf { time - heard[0] < 1_500_000_000 }
-            ?: beatLevels(time / 1e9, bands, playing || preview).also { b -> for (i in b.indices) b[i] = (b[i] * s.vizGain.k).coerceIn(0f, 1f) }
-        smooth(levels, target).copyInto(levels)
+            ?: beatLevels(time / 1e9, bands, playing || preview, beat).also { b -> for (i in b.indices) b[i] = (b[i] * s.vizGain.k).coerceIn(0f, 1f) }
+        smooth(levels, target, out = levels)
         draw(s.vizStyle, levels, base, peak, t.line(.12f))
     }
 }
