@@ -1,5 +1,15 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.animation.core.animate
+import kotlin.math.roundToInt
+import dev.tachyon.sentinel.ui.home.warmIcons
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
+import dev.tachyon.sentinel.ui.theme.Ease
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,6 +97,8 @@ fun IndexScreen(
     fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
     val launch = { key: String -> dismiss(); onLaunch(key) }
     val listState = rememberLazyListState()
+    // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
+    LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
 
     // CUSTOM moves start from the order the user currently sees
@@ -116,18 +128,9 @@ fun IndexScreen(
                 }
             },
         )
-        // the filters fold away while the list scrolls down and come back on the way up
-        var filters by remember { mutableStateOf(true) }
-        val watch = remember {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (available.y < -4f) filters = false else if (available.y > 4f) filters = true
-                    return Offset.Zero
-                }
-            }
-        }
-        LaunchedEffect(listState.canScrollBackward) { if (!listState.canScrollBackward) filters = true }
-        AnimatedVisibility(filters, enter = unfold(), exit = fold()) { Column {
+        // the filters slide away with the finger as the list scrolls down and slide back on the way up; let go between and they settle
+        val watch = remember { FilterFold() }
+        Column(Modifier.foldAway(watch)) {
         ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), Gap.M)
         // TYPE and SORT fold into two tabs that show the current choice; picking an option folds them back
         val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
@@ -150,7 +153,7 @@ fun IndexScreen(
         AnimatedVisibility(tab == "SORT", enter = unfold(), exit = fold()) {
             ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, Gap.Xs)
         }
-        } }
+        }
         val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
@@ -185,4 +188,26 @@ private fun Modifier.bleed(edge: Dp) = layout { m, c ->
     val extra = (edge * 2).roundToPx()
     val p = m.measure(c.copy(minWidth = c.minWidth + extra, maxWidth = c.maxWidth + extra))
     layout(p.width - extra, p.height) { p.place(-extra / 2, 0) }
+}
+
+/** How far the filters have slid away, in pixels, following the list's scroll. */
+private class FilterFold : NestedScrollConnection {
+    var full = 0f
+    var hidden by mutableFloatStateOf(0f)
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        val next = (hidden - available.y).coerceIn(0f, full)
+        return Offset(0f, hidden - next).also { hidden = next }
+    }
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(220, easing = Ease)) { v, _ -> hidden = v }
+        return Velocity.Zero
+    }
+}
+
+/** Lays the filters out as tall as they are still showing, fading as they go; only layout runs while they move. */
+private fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    f.full = p.height.toFloat()
+    val h = (p.height - f.hidden.roundToInt()).coerceIn(0, p.height)
+    layout(p.width, h) { p.placeWithLayer(0, h - p.height) { alpha = if (p.height == 0) 1f else h / p.height.toFloat() } }
 }

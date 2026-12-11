@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import android.util.LruCache
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
@@ -73,9 +74,19 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
     }
 }
 
+/** Icons already loaded, by app and look: a row scrolled back into view shows its icon at once, with no trip off the main thread. */
+private val shown = LruCache<String, ImageBitmap>(400)
+private fun shownKey(key: String, s: Settings) = "${s.iconPack}|${s.customIcons[key]}|$key"
+
+/** Loads [keys]' icons ahead, off the main thread, so a long list scrolls without loading any. */
+suspend fun warmIcons(keys: List<String>, s: Settings, icon: (String) -> ImageBitmap?) = withContext(Dispatchers.IO) {
+    keys.forEach { k -> if (shown[shownKey(k, s)] == null) icon(k)?.let { shown.put(shownKey(k, s), it) } }
+}
+
 /** An app's icon as the dock shows it (icon pack, hand-picked icon, monochrome or color), loaded off the main thread. */
 @Composable
 fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, modifier: Modifier = Modifier) {
-    val bmp by produceState<ImageBitmap?>(null, key, s.iconPack, s.customIcons[key]) { value = withContext(Dispatchers.IO) { icon(key) } }
+    val k = shownKey(key, s)
+    val bmp by produceState(shown[k], k) { if (value == null) value = withContext(Dispatchers.IO) { icon(key) }?.also { shown.put(k, it) } }
     bmp?.let { Image(it, null, modifier.size(size), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
 }
