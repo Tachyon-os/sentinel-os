@@ -14,7 +14,7 @@ val WhatsNew = listOf(
     "NEW FACES: DIAL, BLOCK, TAPE, WORDS, ROLL AND SLAB",
     "SEVEN HERB PALETTES",
     "APP ICONS IN THE INDEX · SHORTCUTS IN THE HOLD MENU",
-    "SMALL ANIMATIONS, EVEN SPACING, STEADIER AND LIGHTER",
+    "SMALL ANIMATIONS, EVEN SPACING, FEWER CRASHES",
 )
 
 /** The release page for [version]; builds that were never released open the list of releases. */
