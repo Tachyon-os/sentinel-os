@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Wallpaper
+import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
@@ -67,5 +69,14 @@ class V11FlowTest {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("creator"))
         rule.onNodeWithTag("creator").assertExists()
         rule.onNodeWithText("GITHUB PROFILE ›").assertExists()
+    }
+
+    @Test fun wallpaperPickerAppliesThePickedOne() {
+        var s by mutableStateOf(Settings())
+        rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, { s = it(s) }, {}, null, null) {} } }
+        rule.onNodeWithTag("wallRail").performScrollToNode(hasTestTag("wall_HORIZON"))
+        rule.onNodeWithTag("wall_HORIZON").performClick()
+        rule.onNodeWithTag("wallApply").performClick()
+        rule.runOnIdle { assertEquals(Wallpaper.HORIZON, s.wallpaper) }
     }
 }

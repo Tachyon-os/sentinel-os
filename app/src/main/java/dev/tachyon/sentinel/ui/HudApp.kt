@@ -156,7 +156,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     s, ui.apps, vm::update, vm::close,
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, access = ui.access, grants = grants,
+                    customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, wallpaperFile = wallpaper, access = ui.access, grants = grants,
                     backup = BackupUi(
                         s.backupFolder.takeIf { it.isNotEmpty() }?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':')?.ifEmpty { "STORAGE" }?.uppercase() },
                         backups, { pickFolder.launch(null) }, vm::exportBackup, vm::restoreBackup,

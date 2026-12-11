@@ -101,9 +101,11 @@ private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS"
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
-    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
+    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
 ) {
     val t = LocalTokens.current
+    var walls by rememberSaveable { mutableStateOf(false) }
+    if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName) { walls = false }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
@@ -231,11 +233,13 @@ fun SystemConfig(
             }
             item {
                 Section("13", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
-                    UploadButton(wallpaperName?.let { "REPLACE // ${it.uppercase().take(18)}" } ?: "UPLOAD IMAGE", onPickWallpaper)
-                    OptionGroup("SOURCE", choices(s.wallpaper, *Wallpaper.entries.filter { it != Wallpaper.CUSTOM || wallpaperName != null }.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(wallpaper = v) } }, 4)
-                    Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
-                        { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
-                    OptionGroup("BACKDROP · OVER THE WALLPAPER", choices(s.backdrop, Backdrop.DOTS to "DOTS", Backdrop.LINES to "LINES", Backdrop.OFF to "OFF") { v -> onUpdate { it.copy(backdrop = v) } }, 3)
+                    // the wallpapers get a page of their own, with a preview of each to swipe through
+                    HudButton({ walls = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openWalls"), label = "Choose a wallpaper") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) { Caption("IN USE"); HudText(s.wallpaper.name, size = 14.sp, display = true, spacing = 0.1.em) }
+                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
+                        }
+                    }
                 }
             }
             item {
