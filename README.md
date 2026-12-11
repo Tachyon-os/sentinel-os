@@ -47,7 +47,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 
 **Look**
 - Dark, light, automatic, or Material You colors from your wallpaper
-- Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized, One Dark and Everforest, each with a light and a dark side
+- Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized, One Dark and Everforest, plus seven HERB palettes (1924, 1959, 2132, 2102, 1873, 2254 and 1668), each with a light and a dark side
 - 12 display and 7 text typefaces, or your own font file
 - Built-in wallpapers or your own image, with dim, blur and an optional grid
 
