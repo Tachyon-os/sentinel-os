@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.faces
 
+import dev.tachyon.sentinel.data.WorldCities
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
@@ -40,7 +42,6 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import dev.tachyon.sentinel.ui.theme.Gap
 
-private val cities = listOf("LONDON" to "Europe/London", "NEW YORK" to "America/New_York", "TOKYO" to "Asia/Tokyo", "SYDNEY" to "Australia/Sydney")
 
 /** ROLL: each digit on its own tile, rolling with a short blur when it changes, with four world times underneath. */
 @Composable
@@ -57,9 +58,9 @@ fun RollFace(c: ClockState, s: Settings) {
             if (c.ampm.isNotEmpty()) HudText(c.ampm, Modifier.align(Alignment.Top).padding(top = Gap.S), size = 9.sp, color = t.dim, display = true)
         }
         // other zones only change on the minute
-        val zones = remember(c.mm, s.h24) {
+        val zones = remember(c.mm, s.h24, s.rollCities) {
             val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mm a")
-            cities.map { (name, zone) -> name to ZonedDateTime.now(ZoneId.of(zone)).format(fmt) }
+            s.rollCities.mapNotNull { name -> WorldCities[name]?.let { name to ZonedDateTime.now(ZoneId.of(it)).format(fmt) } }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
             zones.forEach { (name, time) ->

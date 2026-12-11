@@ -36,7 +36,7 @@ enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
 /** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
-enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
+enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
 /** Every option of the launcher. App references are [AppEntry.key] strings. */
 @Serializable
@@ -46,6 +46,8 @@ data class Settings(
     val faceSizes: Map<Face, Int> = emptyMap(),
     val block: BlockLayout = BlockLayout.STACK,
     val words: WordsStyle = WordsStyle.PHRASE,
+    /** The cities ROLL shows under the clock, one to four, by their [WorldCities] names. */
+    val rollCities: List<String> = listOf("LONDON", "NEW YORK", "TOKYO", "SYDNEY"),
     val h24: Boolean = true,
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,

@@ -48,7 +48,8 @@ fun SegmentFace(c: ClockState, s: Settings) {
 }
 
 private fun DrawScope.digit(d: Char, x: Float, w: Float, h: Float, on: Color, off: Color) {
-    val th = w * .17f; val half = h / 2; val v = half - th * 1.5f
+    // thick bars, like a real LCD readout
+    val th = w * .24f; val half = h / 2; val v = half - th * 1.5f
     val parts = listOf(
         Offset(x + th, 0f) to Size(w - 2 * th, th), Offset(x + w - th, th) to Size(th, v), Offset(x + w - th, half + th / 2) to Size(th, v),
         Offset(x + th, h - th) to Size(w - 2 * th, th), Offset(x, half + th / 2) to Size(th, v), Offset(x, th) to Size(th, v),

@@ -12,6 +12,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import dev.tachyon.sentinel.ui.theme.ArchivoBlack
+import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -36,6 +39,14 @@ fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Mod
 
 @Composable
 private fun FaceContent(state: ClockState, s: Settings) {
+    // TAPE, TERMINAL and SLAB are plain readouts: they keep one heavy grotesk whatever typeface is picked
+    if (s.face == Face.TAPE || s.face == Face.TERMINAL || s.face == Face.SLAB)
+        return CompositionLocalProvider(LocalDisplayFont provides ArchivoBlack, LocalTextFont provides ArchivoBlack) { FaceBody(state, s) }
+    FaceBody(state, s)
+}
+
+@Composable
+private fun FaceBody(state: ClockState, s: Settings) {
     when (s.face) {
         Face.ORBIT -> OrbitFace(state, s)
         Face.DIAL -> DialFace(state, s)
