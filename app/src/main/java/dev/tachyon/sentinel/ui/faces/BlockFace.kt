@@ -35,6 +35,11 @@ import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
+import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
+import dev.tachyon.sentinel.data.DateFmt
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 
 // stacked digits sit line to line
 private val tight = TextStyle(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
@@ -48,17 +53,19 @@ fun BlockFace(c: ClockState, s: Settings) {
     val date: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.L)) {
             c.date?.let { HudText(it, size = 12.sp, spacing = 0.2.em) }
-            HudText(c.dayName.take(3), size = 12.sp, color = LocalTokens.current.dim, spacing = 0.2.em)
+            // D.M.Y already starts with the day
+            if (s.date == DateFmt.ISO) HudText(c.dayName.take(3), size = 12.sp, color = LocalTokens.current.dim, spacing = 0.2.em)
         }
     }
-    // the digits sit as one group in the middle of the face, the rail right beside them
+    // the digits sit as one group in the middle of the face, the rail right beside them; wide typefaces get smaller digits
+    val stacked = fitDigits("88", 128.sp, 220.dp); val inRow = fitDigits("8888", 80.sp, 276.dp)
     if (s.block == BlockLayout.ROW) Box(Modifier.fillMaxWidth(), Alignment.Center) {
         Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Caption("CHRONO //"); HudText(c.ampm.ifEmpty { "24H" }, size = 10.sp, display = true) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-                Digits(c.hh, 80.sp)
+                Digits(c.hh, inRow)
                 Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) { repeat(2) { Box(Modifier.size(7.dp).background(LocalAccent.current)) } }
-                Minutes(c.mm, 80.sp, fill)
+                Minutes(c.mm, inRow, fill)
             }
             if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) { Rail(c.second, vertical = false); Seconds(c) }
             date()
@@ -67,8 +74,8 @@ fun BlockFace(c: ClockState, s: Settings) {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Gap.L)) {
             Column {
                 Caption("CHRONO //")
-                Digits(c.hh, 128.sp, Modifier.padding(top = Gap.L))
-                Minutes(c.mm, 128.sp, fill, Modifier.padding(top = Gap.M))
+                Digits(c.hh, stacked, Modifier.padding(top = Gap.L))
+                Minutes(c.mm, stacked, fill, Modifier.padding(top = Gap.M))
                 Box(Modifier.padding(top = Gap.L)) { date() }
             }
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) {
@@ -77,6 +84,14 @@ fun BlockFace(c: ClockState, s: Settings) {
             }
         }
     }
+}
+
+/** The largest size up to [max] at which [sample] in the display typeface fits [width]. */
+@Composable
+private fun fitDigits(sample: String, max: TextUnit, width: Dp): TextUnit {
+    val measurer = rememberTextMeasurer(); val font = LocalDisplayFont.current
+    val w = measurer.measure(sample, TextStyle(fontFamily = font, fontSize = max, letterSpacing = 0.em)).size.width.coerceAtLeast(1)
+    return with(LocalDensity.current) { (max.value * minOf(1f, width.toPx() / w)).sp }
 }
 
 /** Digits laid out only as tall as the digits themselves, so stacked lines sit close without the font's empty space. */
