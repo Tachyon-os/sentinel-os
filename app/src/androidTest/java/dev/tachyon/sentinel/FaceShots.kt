@@ -66,7 +66,7 @@ class FaceShots {
                 showIndex?.let { apps ->
                     Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("index")) { IndexScreen(apps, s, emptyMap(), { null }, {}, {}, {}, {}) }
                 } ?: Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("shot")) {
-                    ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 13, 31, 27), s), s, {})
+                    ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 14, 42, 27), s), s, {})
                 }
             }
         }

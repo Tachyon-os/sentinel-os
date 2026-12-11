@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.data.BlockLayout
@@ -51,6 +52,18 @@ class BlockFaceTest {
             val outside = (0 until (face.top - top).toInt() - 1) + ((face.bottom - top).toInt() + 1 until image.height)
             val stray = outside.count { y -> (0 until image.width).any { x -> image.getPixel(x, y) != bg } }
             assertEquals("$font $layout date=$date secs=$secs draws outside its box", 0, stray)
+        }
+    }
+
+    @Test fun faceHoldsStillAsTheSecondsTick() {
+        var s by mutableStateOf(Settings(face = Face.BLOCK, secs = true)); var second by mutableStateOf(7)
+        rule.setContent {
+            HudTheme(s, 12, null) { Box(Modifier.width(344.dp)) { ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 13, 31, second), s), s, {}) } }
+        }
+        for (font in FontId.entries - FontId.CUSTOM) for (layout in BlockLayout.entries) {
+            s = Settings(face = Face.BLOCK, font = font, block = layout, secs = true)
+            val lefts = listOf(7, 11, 48, 52).map { second = it; rule.waitForIdle(); rule.onNodeWithText("CHRONO //").fetchSemanticsNode().boundsInRoot.left }
+            assertEquals("$font $layout moves with the seconds: $lefts", 1, lefts.distinct().size)
         }
     }
 }

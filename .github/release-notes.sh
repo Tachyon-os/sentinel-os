@@ -5,7 +5,8 @@ set -euo pipefail
 repo="https://github.com/$GITHUB_REPOSITORY" sha=${GITHUB_SHA::7}
 # a version lists changes since the last version; a preview, since the last build of any kind
 if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --exclude '*-preview*' --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
-else prev=$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || true); fi
+# (a preview being updated in place looks past its own tag)
+else prev=$(git describe --tags --match 'v*' --exclude "${INTO:-none}" --abbrev=0 HEAD^ 2>/dev/null || true); fi
 
 changes() {
   # user-facing commits only: ci, docs, build and test commits are left out

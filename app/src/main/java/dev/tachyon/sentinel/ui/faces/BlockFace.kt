@@ -13,11 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -29,12 +26,14 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
-import kotlin.math.roundToInt
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.runtime.remember
 import android.graphics.Paint
+import android.graphics.Path as AndroidPath
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.unit.DpSize
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import android.graphics.Rect
 import android.graphics.Typeface
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -44,9 +43,6 @@ import dev.tachyon.sentinel.data.DateFmt
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
-
-// stacked digits sit line to line
-private val tight = TextStyle(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
 
 /** BLOCK: hours solid, minutes as an outline that fills from the bottom as the minute passes. Stacked, or in a row. */
 @Composable
@@ -68,7 +64,7 @@ fun BlockFace(c: ClockState, s: Settings) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
                 Digits(c.hh, inRow)
                 Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) { repeat(2) { Box(Modifier.size(7.dp).background(LocalAccent.current)) } }
-                Minutes(c.mm, inRow, fill)
+                Digits(c.mm, inRow, fill = fill)
             }
             if (s.secs) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) { Rail(c.second, vertical = false); Seconds(c) }
             if (c.date != null) date()
@@ -78,7 +74,7 @@ fun BlockFace(c: ClockState, s: Settings) {
             Column {
                 Caption("CHRONO //")
                 Digits(c.hh, stacked, Modifier.padding(top = Gap.L))
-                Minutes(c.mm, stacked, fill, Modifier.padding(top = Gap.M))
+                Digits(c.mm, stacked, Modifier.padding(top = Gap.M), fill)
                 if (c.date != null) Box(Modifier.padding(top = Gap.L)) { date() }
             }
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) {
@@ -97,34 +93,28 @@ private fun fitDigits(sample: String, max: TextUnit, width: Dp): TextUnit {
     return with(LocalDensity.current) { (max.value * minOf(1f, width.toPx() / w)).sp }
 }
 
-/** Digits laid out exactly as tall as their ink, from the top of the glyphs to their foot, in any typeface. */
+/** Digits drawn as one shape exactly as tall as their ink: solid, or with [fill] an outline that fills from the foot up. */
 @Composable
-private fun Modifier.ink(fontSize: TextUnit): Modifier {
-    val font = LocalDisplayFont.current; val px = with(LocalDensity.current) { fontSize.toPx() }
-    val typeface = LocalFontFamilyResolver.current.resolve(font).value as Typeface
-    val base = rememberTextMeasurer().measure("0", tight.copy(fontFamily = font, fontSize = fontSize, letterSpacing = 0.em)).firstBaseline
-    // every digit, so the box doesn't change height from one minute to the next
-    val ink = remember(typeface, px) { Rect().also { Paint().apply { this.typeface = typeface; textSize = px }.getTextBounds("0123456789", 0, 10, it) } }
-    return layout { m, c ->
-        // the line is measured at its full height, so a short slot never cuts it
-        val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-        layout(p.width, ink.height()) { p.place(0, (-ink.top - base).roundToInt()) }
+private fun Digits(text: String, fontSize: TextUnit, modifier: Modifier = Modifier, fill: Float? = null) {
+    val density = LocalDensity.current; val color = LocalTokens.current.fg
+    val typeface = LocalFontFamilyResolver.current.resolve(LocalDisplayFont.current).value as Typeface
+    val g = with(density) { remember(text, typeface, fontSize.toPx()) { Glyphs(text, typeface, fontSize.toPx(), 1.5.dp.toPx()) } }
+    Canvas(modifier.size(with(density) { DpSize(g.width.toDp(), g.height.toDp()) })) {
+        if (fill == null) drawPath(g.shape, color)
+        else { drawPath(g.ring, color); clipRect(top = size.height * (1f - fill)) { drawPath(g.shape, color) } }
     }
 }
 
-@Composable
-private fun Digits(text: String, fontSize: TextUnit, modifier: Modifier = Modifier) =
-    HudText(text, modifier.ink(fontSize), size = fontSize, display = true, spacing = 0.em, style = tight)
-
-/** The minutes as an outline, with a solid copy clipped to fill from the bottom. */
-@Composable
-private fun Minutes(mm: String, fontSize: TextUnit, fill: Float, modifier: Modifier = Modifier) = Box(modifier) {
-    // a stroke in dp, not pixels, so the outline stays clean on sharp screens
-    val outline = tight.copy(drawStyle = Stroke(with(LocalDensity.current) { 1.5.dp.toPx() }))
-    HudText(mm, Modifier.ink(fontSize), size = fontSize, display = true, spacing = 0.em, style = outline)
-    // the clip is measured on the ink, so the fill runs from the foot of the digits to their top
-    HudText(mm, Modifier.drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }.ink(fontSize),
-        size = fontSize, display = true, spacing = 0.em, style = tight)
+/** [text] as one path, overlaps merged, with an outline [line] thick drawn inside it; as tall as the ink all ten digits share. */
+private class Glyphs(text: String, typeface: Typeface, px: Float, line: Float) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.typeface = typeface; textSize = px }
+    // every digit, so the height doesn't change from one minute to the next
+    private val ink = Rect().also { paint.getTextBounds("0123456789", 0, 10, it) }
+    val width = paint.measureText(text); val height = ink.height().toFloat()
+    // glyphs built from overlapping strokes (the 4's bar over its stem) merge, so the outline has no lines inside
+    private val merged = AndroidPath().apply { op(AndroidPath().also { paint.getTextPath(text, 0, text.length, 0f, -ink.top.toFloat(), it) }, AndroidPath.Op.UNION) }
+    val shape = merged.asComposePath()
+    val ring = AndroidPath().also { Paint().apply { style = Paint.Style.STROKE; strokeWidth = line * 2 }.getFillPath(merged, it); it.op(merged, AndroidPath.Op.INTERSECT) }.asComposePath()
 }
 
 /** 30 ticks, one per two seconds; every fifth is long. */
@@ -139,5 +129,10 @@ private fun Rail(second: Int, vertical: Boolean) {
     else Row(Modifier.height(14.dp), Arrangement.spacedBy(Gap.Xs), Alignment.Bottom) { repeat(30) { tick(it) } }
 }
 
+/** The seconds in a slot as wide as the widest pair, so the face never shifts as they tick. */
 @Composable
-private fun Seconds(c: ClockState) = HudText(c.ss, size = 12.sp, color = LocalAccent.current)
+private fun Seconds(c: ClockState) {
+    val measurer = rememberTextMeasurer(); val style = TextStyle(fontFamily = LocalTextFont.current, fontSize = 12.sp, letterSpacing = 0.12.em)
+    val slot = with(LocalDensity.current) { (0..9).maxOf { measurer.measure("$it$it", style).size.width }.toDp() }
+    Box(Modifier.width(slot), Alignment.CenterEnd) { HudText(c.ss, size = 12.sp, color = LocalAccent.current) }
+}
