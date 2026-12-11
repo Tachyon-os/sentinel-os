@@ -2,6 +2,7 @@ package dev.tachyon.sentinel
 
 import android.app.ActivityOptions
 import android.app.Application
+import android.app.SearchManager
 import android.content.Intent
 import android.provider.DocumentsContract
 import dev.tachyon.sentinel.data.backupName
@@ -50,6 +51,7 @@ import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.UsageStore
+import dev.tachyon.sentinel.data.weatherApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -139,6 +141,13 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { usage.bump(key) }
         val app = ui.value.apps.firstOrNull { it.key == key }
         nav.update { if (app != null && ui.value.settings.fx != Fx.OFF) Nav(view = View.LAUNCH, launching = app) else Nav() }
+    }
+
+    /** A tap on the weather: opens the weather app, or a web search for the weather if there is none. */
+    fun openWeather() {
+        weatherApp(ui.value.apps)?.let { return launch(it.key) }
+        val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, "weather").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { getApplication<Application>().startActivity(search) }.onFailure { toast("NO WEATHER APP FOUND") }
     }
 
     fun saveWallpaper(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {

@@ -175,4 +175,13 @@ class IndexLogicTest {
         assertEquals(listOf("Bradesco"), names(visibleApps(listOf(bank, calc), s, "", true, emptyMap())))
         assertEquals(AppCategory.TOOLS, bank.type(Settings()))
     }
+
+    @Test fun weatherAppPrefersKnownApps() {
+        val samsung = AppEntry("w/.M#0", "com.sec.android.daemonapp", "Weather", 0)
+        val other = AppEntry("o/.M#0", "com.example.weatherpro", "Weather Pro", 0)
+        assertEquals(samsung, weatherApp(listOf(app("Chat"), other, samsung)))
+        assertEquals(other, weatherApp(listOf(app("Chat"), other)))
+        assertEquals("Clima", weatherApp(listOf(app("Clima")))?.name)
+        assertEquals(null, weatherApp(listOf(app("Chat"), app("Maps"))))
+    }
 }

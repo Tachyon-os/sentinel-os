@@ -137,11 +137,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             // the weather line sits right on top of the readouts, as one group under the clock
             val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }
-            wxLine?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = 40.dp)) }
+            wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = 32.dp)) }
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null) 16.dp else 48.dp),
+                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null) 10.dp else 48.dp),
                 labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power)
-            if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit) }
+            if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
             val bar = track?.takeIf { s.media == MediaMode.BAR }

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.system.Atmos
 import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.brackets
@@ -33,20 +34,23 @@ private fun deg(v: Int) = "$v°"
 
 /** LINE: one row under the clock. */
 @Composable
-fun WeatherLine(a: Atmos, modifier: Modifier = Modifier) {
+fun WeatherLine(a: Atmos, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current; val w = a.weather
-    Row(modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        LineIcon(icon(w.cond), size = 16.dp, stroke = 1.3f)
-        HudText("${deg(w.temp)} ${w.cond}", spacing = 0.15.em)
-        HudText("H${w.hi} L${w.lo}", color = t.dim, spacing = 0.15.em)
+    HudButton(onClick, modifier.padding(top = 8.dp), label = "Open weather") {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            LineIcon(icon(w.cond), size = 16.dp, stroke = 1.3f)
+            HudText("${deg(w.temp)} ${w.cond}", spacing = 0.15.em)
+            HudText("H${w.hi} L${w.lo}", color = t.dim, spacing = 0.15.em)
+        }
     }
 }
 
 /** PANEL: a bracketed card under the readouts. */
 @Composable
-fun WeatherPanel(a: Atmos, unit: WxUnit, modifier: Modifier = Modifier) {
+fun WeatherPanel(a: Atmos, unit: WxUnit, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current; val w = a.weather
-    Row(modifier.fillMaxWidth().padding(top = 14.dp).brackets(t.line(.35f)).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    HudButton(onClick, modifier.fillMaxWidth().padding(top = 14.dp), label = "Open weather") {
+    Row(Modifier.fillMaxWidth().brackets(t.line(.35f)).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         LineIcon(icon(w.cond), size = 34.dp, stroke = 1f)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Caption("ATMOS // ${a.place}")
@@ -55,5 +59,6 @@ fun WeatherPanel(a: Atmos, unit: WxUnit, modifier: Modifier = Modifier) {
             HudText(listOfNotNull(a.source, a.agree?.let { "AGREEMENT $it%" }).joinToString(" · "), size = 10.sp, color = t.dim, spacing = 0.12.em)
         }
         HudText(deg(w.temp), size = 26.sp, display = true, spacing = 0.em)
+    }
     }
 }
