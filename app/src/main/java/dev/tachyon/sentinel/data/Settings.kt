@@ -35,7 +35,8 @@ enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
-enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, TEKTUR, QUANTICO, MAJOR, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
+/** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
+enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
 /** Every option of the launcher. App references are [AppEntry.key] strings. */
 @Serializable

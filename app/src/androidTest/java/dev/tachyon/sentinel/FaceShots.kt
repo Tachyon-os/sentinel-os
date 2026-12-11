@@ -49,7 +49,7 @@ import java.time.LocalDateTime
 class FaceShots {
     @get:Rule val rule = createComposeRule()
 
-    private val base = Settings(font = FontId.TEKTUR)
+    private val base = Settings(font = FontId.CHAKRA)
     private val shots = Face.entries.map { it.name to base.copy(face = it) } + listOf(
         "BLOCK_ROW" to base.copy(face = Face.BLOCK, block = BlockLayout.ROW),
         "BLOCK_SECS" to base.copy(face = Face.BLOCK, secs = true),

@@ -25,6 +25,13 @@ class SettingsTest {
         assertEquals(Settings(face = Face.TAPE), s)
     }
 
+    // Tektur, Quantico and Major Mono left in 1.1: a phone that used one gets the default typeface
+    @Test fun removedTypefacesLoadAsTheDefault() {
+        assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"TEKTUR"}""").font)
+        assertEquals(FontId.SHARE, decodeSettings("""{"body":"MAJOR"}""").body)
+        assertEquals(Face.DIAL, decodeSettings("""{"font":"QUANTICO","face":"DIAL"}""").face)
+    }
+
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
 
     @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
