@@ -37,7 +37,7 @@ private fun deg(v: Int) = "$v°"
 @Composable
 fun WeatherLine(a: Atmos, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = LocalTokens.current; val w = a.weather
-    HudButton(onClick, modifier.padding(top = Gap.S), label = "Open weather") {
+    HudButton(onClick, modifier, label = "Open weather") {
         Row(Modifier.padding(horizontal = Gap.S, vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             LineIcon(icon(w.cond), size = 16.dp, stroke = 1.3f)
             HudText("${deg(w.temp)} ${w.cond}", spacing = 0.15.em)

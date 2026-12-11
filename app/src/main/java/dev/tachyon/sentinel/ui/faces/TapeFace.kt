@@ -73,7 +73,8 @@ private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, lab
     val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = fontSize, color = t.fg)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Caption(title)
-        Canvas(Modifier.size(width, 156.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+        // tall enough for the rows either side of the window, no more, so nothing blank hangs under the face
+        Canvas(Modifier.size(width, 140.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
             val step = 54.dp.toPx(); val base = floor(shown); val frac = shown - base
             for (k in -1..2) {
                 val y = center.y + (k - frac) * step
@@ -87,7 +88,7 @@ private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, lab
             for ((x, dx) in listOf(left to l, right to -l)) for ((y, dy) in listOf(top to l, bottom to -l)) {
                 drawLine(ink, Offset(x, y), Offset(x + dx, y), w); drawLine(ink, Offset(x, y), Offset(x, y + dy), w)
             }
-            drawRect(Brush.verticalGradient(0f to Color.Transparent, .35f to Color.Black, .65f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, .3f to Color.Black, .7f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
         }
     }
 }
