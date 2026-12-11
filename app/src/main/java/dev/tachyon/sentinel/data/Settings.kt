@@ -149,4 +149,5 @@ fun encodeSettings(s: Settings): String = json.encodeToString(s)
 /** Missing keys take defaults, unknown keys are ignored, broken JSON gives defaults. */
 fun decodeSettings(text: String?): Settings =
     if (text == null) Settings()
-    else try { json.decodeFromString<Settings>(text) } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+    // the WHITE accent was 0xFFE8E8E8 before 1.1; it becomes the new off-white
+    else try { json.decodeFromString<Settings>(text).let { if (it.accent == 0xFFE8E8E8) it.copy(accent = 0xFFFBFAF2) else it } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }

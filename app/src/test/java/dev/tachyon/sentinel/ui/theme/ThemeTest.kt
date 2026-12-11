@@ -29,9 +29,9 @@ class ThemeTest {
     }
 
     @Test fun whiteAccentFlipsInLight() {
-        val white = Settings(accent = 0xFFE8E8E8)
+        val white = Settings(accent = 0xFFFBFAF2)
         assertEquals(Color(0xFF111111), effectiveAccent(white, light = true))
-        assertEquals(Color(0xFFE8E8E8), effectiveAccent(white, light = false))
+        assertEquals(Color(0xFFFBFAF2), effectiveAccent(white, light = false))
         assertEquals(Color(0xFFE5322D), effectiveAccent(Settings(), light = true))
     }
 

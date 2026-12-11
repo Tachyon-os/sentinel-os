@@ -32,6 +32,8 @@ class SettingsTest {
         assertEquals(Face.DIAL, decodeSettings("""{"font":"QUANTICO","face":"DIAL"}""").face)
     }
 
+    @Test fun theOldWhiteAccentBecomesTheNewOne() = assertEquals(0xFFFBFAF2, decodeSettings("""{"accent":${0xFFE8E8E8}}""").accent)
+
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
 
     @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
