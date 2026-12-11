@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -145,4 +150,15 @@ fun blink(): Float {
         1f, .15f, infiniteRepeatable(keyframes { durationMillis = 1000; 1f at 0; 1f at 499; .15f at 500; .15f at 999 }), "blink",
     )
     return a
+}
+
+/** How many signals an app has waiting: a small accent circle with the count, "99" at most. */
+@Composable
+fun Badge(count: Int, modifier: Modifier = Modifier) {
+    val accent = LocalAccent.current
+    // dark digits on a light accent, light ones on a dark accent
+    val ink = if (accent.luminance() > .5f) Color(0xFF050505) else Color.White
+    Box(modifier.defaultMinSize(16.dp, 16.dp).background(accent, CircleShape).padding(horizontal = 4.dp).testTag("badge"), Alignment.Center) {
+        Text(minOf(count, 99).toString(), color = ink, fontSize = 9.sp, fontFamily = LocalTextFont.current, lineHeight = 9.sp, maxLines = 1)
+    }
 }

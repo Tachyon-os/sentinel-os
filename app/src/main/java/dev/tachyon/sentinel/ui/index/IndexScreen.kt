@@ -85,7 +85,7 @@ import androidx.compose.animation.AnimatedVisibility
 fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
-    alerts: Set<String> = emptySet(),
+    alerts: Map<String, Int> = emptyMap(),
 ) {
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -161,7 +161,7 @@ fun IndexScreen(
         LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
-                IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
+                IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",

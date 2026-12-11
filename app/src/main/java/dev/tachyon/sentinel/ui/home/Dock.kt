@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.Badge
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +46,7 @@ import dev.tachyon.sentinel.ui.theme.Gap
 private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 @Composable
-fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
+fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     val line = t.line(.3f)
@@ -64,7 +66,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Set<String>, icon: (String) 
             DockStyle.MINIMAL -> Modifier.height(tall)
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
-            if (app.key in alerts) Box(Modifier.align(Alignment.TopEnd).padding(Gap.S).size(6.dp).background(LocalAccent.current))
+            alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 if (s.dockLabel != DockLabel.NAME) AppIcon(app.key, s, icon, s.iconSize.dp.dp)
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)

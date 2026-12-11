@@ -24,6 +24,12 @@ class SignalsTest {
 
     @Test fun alertedAppsMatchPackageAndUser() {
         val personal = AppEntry("p/.M#0", "p", "P", 0); val work = AppEntry("p/.M#10", "p", "P", 10); val other = AppEntry("q/.M#0", "q", "Q", 0)
-        assertEquals(setOf(work.key), alerted(listOf(personal, work, other), listOf(sig("a", "p", user = 10))))
+        assertEquals(mapOf(work.key to 1), alerted(listOf(personal, work, other), listOf(sig("a", "p", user = 10))))
+    }
+
+    // the badge shows how many signals an app has waiting
+    @Test fun alertedAppsCountTheirSignals() {
+        val chat = AppEntry("c/.M#0", "c", "C", 0)
+        assertEquals(mapOf(chat.key to 3), alerted(listOf(chat), listOf(sig("a", "c"), sig("b", "c"), sig("d", "c"))))
     }
 }

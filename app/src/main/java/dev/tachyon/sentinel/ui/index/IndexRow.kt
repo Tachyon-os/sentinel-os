@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.Badge
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -35,7 +37,7 @@ import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun IndexRow(
-    a: AppEntry, i: Int, s: Settings, alert: Boolean, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?,
+    a: AppEntry, i: Int, s: Settings, alert: Int, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?,
     icon: ((String) -> ImageBitmap?)? = null,
 ) {
     val t = LocalTokens.current; val fav = a.key in s.favs; val name = a.label(s)
@@ -52,7 +54,7 @@ fun IndexRow(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         HudText(name, Modifier.weight(1f, fill = false).testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)
-                        if (alert) Box(Modifier.size(6.dp).background(LocalAccent.current))
+                        if (alert > 0) Badge(alert)
                     }
                     if (s.showPkg) HudText(a.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
                 }
