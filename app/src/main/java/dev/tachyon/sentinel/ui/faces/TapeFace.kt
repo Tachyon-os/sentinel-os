@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -42,29 +44,34 @@ import kotlin.math.floor
 fun TapeFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        // with seconds on, a third, smaller tape joins and the others narrow to fit
+        val w = if (s.secs) 86.dp else 104.dp; val size = if (s.secs) 38.sp else 44.sp
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (s.secs) 10.dp else 18.dp)) {
             // counted through the day so the tapes always roll forward; the label wraps
-            Tape("HRS", c.hour24.toFloat()) { v -> (if (s.h24) Math.floorMod(v, 24) else Math.floorMod(v, 12).takeIf { it != 0 } ?: 12).toString().padStart(2, '0') }
+            Tape("HRS", c.hour24.toFloat(), w, size) { v -> (if (s.h24) Math.floorMod(v, 24) else Math.floorMod(v, 12).takeIf { it != 0 } ?: 12).toString().padStart(2, '0') }
             Box(Modifier.padding(top = 20.dp).size(4.dp).background(LocalAccent.current))
-            Tape("MIN", (c.hour24 * 60 + c.minute).toFloat()) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
+            Tape("MIN", (c.hour24 * 60 + c.minute).toFloat(), w, size) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
+            if (s.secs) {
+                Box(Modifier.padding(top = 20.dp).size(4.dp).background(LocalAccent.current))
+                Tape("SEC", ((c.hour24 * 60 + c.minute) * 60 + c.second).toFloat(), 70.dp, 28.sp) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             c.date?.let { HudText(it, size = 12.sp, spacing = 0.25.em) }
             if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, color = t.dim, spacing = 0.25.em)
-            if (s.secs) HudText(c.ss, size = 12.sp, color = LocalAccent.current)
         }
     }
 }
 
 @Composable
-private fun Tape(title: String, value: Float, label: (Int) -> String) {
+private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, label: (Int) -> String) {
     val t = LocalTokens.current
     val shown by animateFloatAsState(value, if (LocalMotion.current) tween(500) else tween(0), label = title)
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = 44.sp, color = t.fg)
+    val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = fontSize, color = t.fg)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Caption(title)
-        Canvas(Modifier.size(104.dp, 170.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+        Canvas(Modifier.size(width, 170.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
             val step = 54.dp.toPx(); val base = floor(shown); val frac = shown - base
             for (k in -1..2) {
                 val y = center.y + (k - frac) * step
