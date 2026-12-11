@@ -2,10 +2,15 @@ name: build
 
 on:
   push:
-    # docs edits don't build, so they never replace the preview APK
+    # docs edits don't build
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      preview:
+        description: Publish this build as a preview
+        type: boolean
+        default: true
 
 jobs:
   build:
@@ -39,10 +44,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with: { name: sentinel-debug, path: app/build/outputs/apk/debug/app-debug.apk }
-      - name: Publish the build as its own pre-release
-        # every build gets its own version and page (v1.0.0-preview.N), so each beta can be tested and compared
+      - name: Publish the build as a preview
+        # pushes only build and test; a preview (v1.0.0-preview.N, its own page) is published when a run is started
+        # by hand with "preview" ticked, so a batch of changes becomes one preview instead of one per push.
         # only builds signed with your release key are published, so only they can update the installed app
-        if: success() && github.event_name == 'push' && github.ref_type == 'branch' && env.SENTINEL_KEYSTORE != ''
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.preview && github.ref_type == 'branch' && env.SENTINEL_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
