@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.ui.Backdrop
+import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
@@ -125,6 +126,13 @@ class FaceShots {
             rule.waitForIdle()
             save(dir, "wall_${w.name}", "wall")
         }
+    }
+
+    @Test fun wallpaperPickerDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        rule.setContent { HudTheme(base, 12, null) { Box(Modifier.size(392.dp, 820.dp).testTag("picker")) { WallpaperPicker(base.copy(wallpaper = Wallpaper.TOPO), {}, {}, null, null) {} } } }
+        rule.waitForIdle()
+        save(dir, "screen_WALLPAPERS", "picker")
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something
