@@ -85,6 +85,9 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: face-shots, path: app/build/outputs/connected_android_test_additional_output, if-no-files-found: ignore }
 
   # Tests and code arrive in one push. This job runs the new unit tests against the previous commit's app code,
   # where they should fail, and says so in its log. It never fails the run, so it never sends a failure email.
