@@ -64,7 +64,7 @@ import java.time.LocalDateTime
 fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val s = ui.settings
-    val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader)
+    val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
     // only the views that show the time read these, so the rest of the screen does not redraw every second
     val clock = remember(s) { derivedStateOf { clockState(now.value, s) } }

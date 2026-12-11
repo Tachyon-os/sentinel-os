@@ -36,7 +36,8 @@ private val outline = tight.copy(drawStyle = Stroke(width = 2f))
 /** BLOCK: hours solid, minutes as an outline that fills from the bottom as the minute passes. Stacked, or in a row. */
 @Composable
 fun BlockFace(c: ClockState, s: Settings) {
-    val fill = if (s.secs) c.second / 60f else 0f
+    // the fill runs whether or not the seconds are shown
+    val fill = c.second / 60f
     val date: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             c.date?.let { HudText(it, size = 12.sp, spacing = 0.2.em) }
