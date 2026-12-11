@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -109,14 +110,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().pointerInput(s.swipeUp, s.swipeDown) {
-                val threshold = 70.dp.toPx()
+                val speed = VelocityTracker()
                 detectVerticalDragGestures(
-                    onDragStart = { dragged.value = 0f },
-                    onVerticalDrag = { _, dy -> dragged.value += dy },
-                    onDragEnd = {
-                        val dy = dragged.value
-                        if (dy < -threshold) act(Gesture.SWIPE_UP) else if (dy > threshold) act(Gesture.SWIPE_DOWN)
-                    },
+                    onDragStart = { dragged.value = 0f; speed.resetTracking() },
+                    onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
+                    onDragEnd = { swipeFor(dragged.value / density, speed.calculateVelocity().y / density)?.let(::act) },
                 )
             }) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {

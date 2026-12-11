@@ -134,7 +134,7 @@ private fun Progress(value: Float) {
     }
 }
 
-/** Swiping the bar sideways past a third of its width dismisses it; a shorter swipe springs back. */
+/** Swiping the bar sideways past a quarter of its width dismisses it; a shorter swipe springs back. */
 @Composable
 private fun Modifier.swipeAway(onDismiss: () -> Unit): Modifier {
     val scope = rememberCoroutineScope(); val dx = remember { Animatable(0f) }
@@ -144,7 +144,7 @@ private fun Modifier.swipeAway(onDismiss: () -> Unit): Modifier {
         .graphicsLayer { translationX = dx.value; alpha = 1f - (abs(dx.value) / size.width).coerceIn(0f, 1f) }
         .pointerInput(Unit) {
             detectHorizontalDragGestures(
-                onDragEnd = { scope.launch { if (abs(dx.value) > size.width / 3f) { dx.animateTo(sign(dx.value) * size.width); dismiss() } else dx.animateTo(0f) } },
+                onDragEnd = { scope.launch { if (abs(dx.value) > size.width / 4f) { dx.animateTo(sign(dx.value) * size.width); dismiss() } else dx.animateTo(0f) } },
                 onDragCancel = { scope.launch { dx.animateTo(0f) } },
             ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + d) } }
         }

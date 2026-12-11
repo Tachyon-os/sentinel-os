@@ -19,6 +19,19 @@ class GesturesTest {
         assertEquals(listOf(Action.SIGNALS, Action.INDEX, Action.LOCK, Action.FULL), Gesture.entries.map { actionFor(it, s) })
     }
 
+    @Test fun swipeNeedsLessDistance() {
+        assertEquals(Gesture.SWIPE_UP, swipeFor(-48f, 0f))
+        assertEquals(Gesture.SWIPE_DOWN, swipeFor(48f, 0f))
+        assertEquals(null, swipeFor(-40f, -100f)) // a slow, short drag is not a swipe
+    }
+
+    @Test fun quickFlickCountsEarly() {
+        assertEquals(Gesture.SWIPE_UP, swipeFor(-20f, -500f))
+        assertEquals(Gesture.SWIPE_DOWN, swipeFor(20f, 500f))
+        assertEquals(null, swipeFor(-10f, -900f)) // too short to be more than a wobble
+        assertEquals(null, swipeFor(-20f, 500f)) // moving back the other way
+    }
+
     @Test fun hintSkipsNone() {
         assertEquals("↑ INDEX · ↓ SIGNALS · HOLD CFG", hintText(Settings()))
         assertEquals("2× LOCK · HOLD SYS", hintText(Settings(swipeUp = Action.NONE, swipeDown = Action.NONE, doubleTap = Action.LOCK, hold = Action.FULL)))
