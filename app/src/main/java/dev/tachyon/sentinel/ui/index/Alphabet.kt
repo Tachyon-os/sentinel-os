@@ -3,7 +3,6 @@ package dev.tachyon.sentinel.ui.index
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +101,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     current?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
         Box(Modifier.align(Alignment.TopEnd).padding(end = 44.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
-            .size(64.dp).background(t.panel), Alignment.Center) {
+            .size(64.dp), Alignment.Center) {
             HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
         }
     }

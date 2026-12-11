@@ -88,6 +88,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: face-shots, path: app/build/outputs/connected_android_test_additional_output, if-no-files-found: ignore }
+      - name: Face pictures in the log
+        # the same pictures as text, for tools that can read the log but not download artifacts
+        if: always()
+        run: find app/build/outputs/connected_android_test_additional_output -name '*.png' | sort | while read f; do echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
 
   # Tests and code arrive in one push. This job runs the new unit tests against the previous commit's app code,
   # where they should fail, and says so in its log. It never fails the run, so it never sends a failure email.
