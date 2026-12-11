@@ -114,7 +114,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 detectVerticalDragGestures(
                     onDragStart = { dragged.value = 0f; speed.resetTracking() },
                     onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
-                    onDragEnd = { swipeFor(dragged.value / density, speed.calculateVelocity().y / density)?.let(::act) },
+                    onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
                 )
             }) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
