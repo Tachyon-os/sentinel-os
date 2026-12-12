@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.theme.motion
+import kotlin.math.pow
+import kotlin.math.exp
+import androidx.compose.ui.layout.onSizeChanged
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -50,8 +54,8 @@ private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".toList()
 val StripWidth = 28.dp
 
 /**
- * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump; the letter under the finger shows large
- * beside it. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
+ * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump: the letters near the finger bow out
+ * toward it in a wave, like Niagara, and the letter under it shows large beside the wave. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
  */
 @Composable
 fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode) {
@@ -65,6 +69,9 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     val active = touching || list.isScrollInProgress
     LaunchedEffect(active) { if (active) lingering = true else { delay(900); lingering = false } }
     val shown by animateFloatAsState(if (mode == AlphaMode.ALWAYS || active || lingering) 1f else 0f, tween(250), label = "alphabet")
+    // the wave swells while the finger is down and settles back after; it stays where the finger left it as it fades
+    val wave by animateFloatAsState(if (touching) 1f else 0f, motion(260), label = "wave")
+    var stripHeight by remember { mutableFloatStateOf(1f) }
 
     // a letter with no app jumps to the next one that has some, else the last before it
     fun target(c: Char): Int? = alphabet.indexOf(c).let { i -> (alphabet.drop(i) + alphabet.take(i).reversed()).firstNotNullOfOrNull { letters[it] } }
@@ -92,16 +99,22 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     }
     Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag))
     Column(
-        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").graphicsLayer { alpha = shown }.then(drag),
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
+            .graphicsLayer { alpha = shown }.then(drag),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
-        alphabet.forEach { c ->
-            HudText(c.toString(), size = 10.sp, spacing = 0.em, color = when { c == current -> accent; c in letters -> t.soft; else -> t.line(.25f) })
+        alphabet.forEachIndexed { i, c ->
+            HudText(c.toString(), Modifier.graphicsLayer {
+                // a bell curve around the finger: the nearest letters move furthest out and grow, the far ones stay put
+                val dy = (i + .5f) / alphabet.size * stripHeight - fingerY
+                val pull = exp(-(dy / 56.dp.toPx()).pow(2)) * wave
+                translationX = -pull * 40.dp.toPx(); scaleX = 1 + pull * .7f; scaleY = scaleX
+            }, size = 10.sp, spacing = 0.em, color = when { c == current -> accent; c in letters -> t.soft; else -> t.line(.25f) })
         }
     }
     current?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
-        Box(Modifier.align(Alignment.TopEnd).padding(end = 44.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
+        Box(Modifier.align(Alignment.TopEnd).padding(end = 88.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
             .size(64.dp), Alignment.Center) {
             HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
         }
