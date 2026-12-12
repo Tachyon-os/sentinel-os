@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Icons
+
 import dev.tachyon.sentinel.ui.theme.motion
 import kotlin.math.pow
 import kotlin.math.exp
@@ -48,7 +51,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ".toList()
+// '*' stands for the gear at the foot of the strip, which jumps to the settings row at the end of the list
+private const val GEAR = '*'
+private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ*".toList()
 
 /** How much of each list edge the strip takes. */
 val StripWidth = 28.dp
@@ -58,7 +63,7 @@ val StripWidth = 28.dp
  * toward it in a wave, like Niagara, and the letter under it shows large beside the wave. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
  */
 @Composable
-fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode) {
+fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode, settings: Int? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val view = LocalView.current; val haptics = LocalFeedback.current.haptics
     val scope = rememberCoroutineScope()
@@ -74,7 +79,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     var stripHeight by remember { mutableFloatStateOf(1f) }
 
     // a letter with no app jumps to the next one that has some, else the last before it
-    fun target(c: Char): Int? = alphabet.indexOf(c).let { i -> (alphabet.drop(i) + alphabet.take(i).reversed()).firstNotNullOfOrNull { letters[it] } }
+    fun target(c: Char): Int? = if (c == GEAR) settings else alphabet.dropLast(1).indexOf(c).let { i -> (alphabet.dropLast(1).drop(i) + alphabet.dropLast(1).take(i).reversed()).firstNotNullOfOrNull { letters[it] } }
     fun pick(y: Float, height: Int) {
         fingerY = y
         val c = alphabet[(y / height * alphabet.size).toInt().coerceIn(0, alphabet.lastIndex)]
@@ -104,19 +109,22 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
         alphabet.forEachIndexed { i, c ->
-            HudText(c.toString(), Modifier.graphicsLayer {
+            val bow = Modifier.graphicsLayer {
                 // a bell curve around the finger: the nearest letters move furthest out and grow, the far ones stay put
                 val dy = (i + .5f) / alphabet.size * stripHeight - fingerY
                 val pull = exp(-(dy / 56.dp.toPx()).pow(2)) * wave
                 translationX = -pull * 40.dp.toPx(); scaleX = 1 + pull * .7f; scaleY = scaleX
-            }, size = 10.sp, spacing = 0.em, color = when { c == current -> accent; c in letters -> t.soft; else -> t.line(.25f) })
+            }
+            val color = when { c == current -> accent; c in letters || (c == GEAR && settings != null) -> t.soft; else -> t.line(.25f) }
+            if (c == GEAR) LineIcon(Icons.GEAR, bow.testTag("alphabetGear"), size = 12.dp, color = color)
+            else HudText(c.toString(), bow, size = 10.sp, spacing = 0.em, color = color)
         }
     }
     current?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
         Box(Modifier.align(Alignment.TopEnd).padding(end = 88.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
             .size(64.dp), Alignment.Center) {
-            HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
+            if (c == GEAR) LineIcon(Icons.GEAR, size = 34.dp, color = accent) else HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
         }
     }
 }

@@ -9,6 +9,11 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import androidx.compose.ui.graphics.Path
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.drawWithCache
@@ -69,6 +74,29 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
             grid(s.backdrop, t)
         }
     }
+}
+
+/**
+ * The wallpaper as one picture of [width] × [height] px, as home draws it (pattern or image, dim, grid), for the lock screen.
+ * Blur stays a home-screen effect. Runs off the main thread.
+ */
+fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: Int, height: Int, density: Density): Bitmap {
+    val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bmp)
+    canvas.drawColor(t.bg.toArgb())
+    val photo = if (s.wallpaper == Wallpaper.CUSTOM) image?.let(::decode) else null
+    if (photo != null) {
+        // cover the screen, like ContentScale.Crop
+        val k = maxOf(width / photo.width.toFloat(), height / photo.height.toFloat())
+        val w = photo.width * k; val h = photo.height * k
+        canvas.drawBitmap(photo.asAndroidBitmap(), null, android.graphics.RectF((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+    } else if (s.wallpaper in PaintedWallpapers) paintWallpaper(s.wallpaper, canvas, width, height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb())
+    CanvasDrawScope().draw(density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
+        if (photo == null && s.wallpaper !in PaintedWallpapers && s.wallpaper != Wallpaper.NONE) pattern(s.wallpaper, t, accent)
+        if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
+        grid(s.backdrop, t)
+    }
+    return bmp
 }
 
 private fun decode(f: File): ImageBitmap? = runCatching {

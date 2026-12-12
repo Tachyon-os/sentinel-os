@@ -1,6 +1,12 @@
 package dev.tachyon.sentinel.ui.settings
 
+import android.app.WallpaperManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import dev.tachyon.sentinel.ui.renderBackdrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,6 +88,18 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
         info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index ?: 0
     } }
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current; val density = LocalDensity.current
+    var lockNote by remember { mutableStateOf<String?>(null) }
+    fun applyToLock() {
+        val w = pick; val m = ctx.resources.displayMetrics
+        lockNote = "SETTING THE LOCK SCREEN…"
+        scope.launch {
+            val done = withContext(Dispatchers.Default) {
+                runCatching { WallpaperManager.getInstance(ctx).setBitmap(renderBackdrop(s.copy(wallpaper = w), t, accent, image, m.widthPixels, m.heightPixels, density), null, true, WallpaperManager.FLAG_LOCK) }.isSuccess
+            }
+            lockNote = if (done) "ON THE LOCK SCREEN // ${w.name}" else "COULD NOT SET THE LOCK SCREEN"
+        }
+    }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
@@ -132,9 +150,14 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
             }
         }
         val inUse = pick == s.wallpaper
-        HudButton({ if (!inUse) onUpdate { it.copy(wallpaper = pick) } }, Modifier.fillMaxWidth().padding(Gap.Page, Gap.M).height(48.dp)
-            .then(if (inUse) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("wallApply")) {
-            HudText(if (inUse) "${pick.name} · IN USE" else "APPLY ${pick.name}", color = if (inUse) t.dim else t.bg, spacing = 0.2.em)
+        lockNote?.let { Caption(it, Modifier.padding(horizontal = Gap.Page)) }
+        Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.M), Arrangement.spacedBy(Gap.S)) {
+            HudButton({ if (!inUse) onUpdate { it.copy(wallpaper = pick) } }, Modifier.weight(1f).height(48.dp)
+                .then(if (inUse) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("wallApply")) {
+                HudText(if (inUse) "${pick.name} · IN USE" else "APPLY ${pick.name}", color = if (inUse) t.dim else t.bg, spacing = 0.2.em)
+            }
+            // the same picture, with its dim and grid, on the lock screen too
+            HudButton(::applyToLock, Modifier.size(48.dp).border(1.dp, t.line(.35f)).testTag("wallLock"), label = "Apply to the lock screen") { LineIcon(Icons.LOCK, size = 18.dp) }
         }
     }
     // a new image lands as CUSTOM: pick it too, so APPLY doesn't undo it

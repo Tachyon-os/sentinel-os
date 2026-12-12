@@ -169,7 +169,7 @@ fun IndexScreen(
             if (query.isBlank()) item(key = "settings") {
                 HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                        LineIcon(Icons.SLIDERS, size = 18.dp, stroke = 1.4f)
+                        LineIcon(Icons.GEAR, size = 18.dp, stroke = 1.4f)
                         HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 13.sp, display = true, spacing = 0.08.em)
                         HudText("›", color = t.dim)
                     }
@@ -180,7 +180,7 @@ fun IndexScreen(
                     Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (strip) AlphabetBar(letters, listState, s.alphabet)
+        if (strip) AlphabetBar(letters, listState, s.alphabet, list.size.takeIf { query.isBlank() })
         }
         if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = Gap.S).brackets(t.line(.3f))) {
             HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
