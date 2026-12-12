@@ -16,8 +16,12 @@ class FaceTest {
     @Test fun sizeStaysInRangeAndOnScreen() {
         assertEquals(1.3f, Settings(faceSizes = mapOf(Face.ORBIT to 400)).faceScale)
         assertEquals(.7f, Settings(faceSizes = mapOf(Face.ORBIT to 10)).faceScale)
-        assertEquals(1.1f, fitScale(1.3f, 330))
-        assertEquals(.8f, fitScale(.8f, 330))
+        assertEquals(1.1f, fitScale(1.3f, 330), .001f)
+        assertEquals(1.05f, fitScale(1.15f, 330), .001f) // every step above 100 % still grows it
+        assertEquals(1f, fitScale(1f, 330), .001f)
+        assertEquals(.8f, fitScale(.8f, 330), .001f)
+        assertEquals(1.2f, fitScale(1.2f, 600), .001f) // room to spare: the size asked for
+        assertEquals(.9f, fitScale(1f, 270), .001f) // a narrow screen shrinks it to fit
     }
 
     @Test fun removedFacesLoadAsTheirReplacement() {

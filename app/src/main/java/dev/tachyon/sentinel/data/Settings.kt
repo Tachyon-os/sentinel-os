@@ -17,8 +17,14 @@ val Face.round get() = this == Face.ORBIT || this == Face.DIAL
 /** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
 val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
 
-/** Never wider than the screen: the face is 300 dp at normal size. */
-fun fitScale(scale: Float, availableDp: Int) = minOf(scale, availableDp / 300f)
+/**
+ * The face is 300 dp at 100 %. Above that, 130 % reaches the widest the screen allows (never past 130 %), so every step of the
+ * slider still grows the face on a phone too narrow for the full 130 %; below 100 % it just shrinks.
+ */
+fun fitScale(scale: Float, availableDp: Int): Float {
+    val widest = minOf(1.3f, availableDp / 300f)
+    return if (scale <= 1f || widest <= 1f) minOf(scale, widest) else 1 + (scale - 1) / .3f * (widest - 1)
+}
 enum class BlockLayout { STACK, ROW }
 enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
