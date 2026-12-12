@@ -105,7 +105,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
-    val notif = if (ui.access.notifications) ui.signals.size.toString().padStart(2, '0') else "--"
+    val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
     val buzz = rememberFeedback()
     fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
     val dragged = remember { mutableStateOf(0f) }
