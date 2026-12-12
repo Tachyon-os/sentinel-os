@@ -20,7 +20,7 @@ Kotlin · Jetpack Compose · Android 12+
 
 1. Download the APK above and open it. Allow installs from your browser or file manager if Android asks.
 2. Open Sentinel and accept the prompt to make it your **home app**.
-3. For notifications, music and double-tap lock, grant access from **Settings → 16 ACCESS**.
+3. For notifications, music and double-tap lock, grant access from **Settings → 17 ACCESS**.
 
 > [!NOTE]
 > Android locks notification and accessibility access for apps installed from an APK. If a switch is greyed out,
@@ -51,7 +51,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 - 12 display and 8 text typefaces, or your own font file
 - Built-in wallpapers or your own image, with dim, blur and an optional grid
 
-Everything is in **System Config** (the sliders button, top right), with a search bar at the top. Hold the home screen for quick settings.
+Everything is in **System Config**, the last row of the INDEX, with a search bar at the top. Hold the home screen for quick settings.
 
 ## Permissions
 

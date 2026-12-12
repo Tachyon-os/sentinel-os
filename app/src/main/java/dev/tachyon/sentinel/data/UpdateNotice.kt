@@ -11,10 +11,10 @@ import java.util.Locale
 
 /** What the update notice lists for this version; the release page has the rest. */
 val WhatsNew = listOf(
-    "NEW FACES: DIAL, BLOCK, TAPE, WORDS, ROLL AND SLAB",
-    "SEVEN HERB PALETTES",
+    "SETTINGS NOW SIT AT THE END OF THE INDEX",
+    "NEW FACES, HERB PALETTES AND WALLPAPERS",
     "APP ICONS IN THE INDEX · SHORTCUTS IN THE HOLD MENU",
-    "SMALL ANIMATIONS, EVEN SPACING, FEWER CRASHES",
+    "NEW APP ICON, TYPEFACES AND SMALL ANIMATIONS",
 )
 
 /** The release page for [version]; builds that were never released open the list of releases. */
