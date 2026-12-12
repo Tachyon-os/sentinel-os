@@ -54,7 +54,7 @@ fun TapeFace(c: ClockState, s: Settings) {
             Tape("MIN", (c.hour24 * 60 + c.minute).toFloat(), w, size) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
             if (s.secs) {
                 Box(Modifier.padding(top = 20.dp).size(4.dp).background(LocalAccent.current))
-                Tape("SEC", ((c.hour24 * 60 + c.minute) * 60 + c.second).toFloat(), 70.dp, 28.sp) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
+                Tape("SEC", ((c.hour24 * 60 + c.minute) * 60 + c.second).toFloat(), 70.dp, 28.sp, LocalAccent.current) { v -> Math.floorMod(v, 60).toString().padStart(2, '0') }
             }
         }
         // no date and no AM/PM: no line at all, so nothing is left blank under the tapes
@@ -66,11 +66,12 @@ fun TapeFace(c: ClockState, s: Settings) {
 }
 
 @Composable
-private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, label: (Int) -> String) {
+private fun Tape(title: String, value: Float, width: Dp, fontSize: TextUnit, ink: Color = LocalTokens.current.fg, label: (Int) -> String) {
     val t = LocalTokens.current
     val shown by animateFloatAsState(value, if (LocalMotion.current) tween(500) else tween(0), label = title)
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = fontSize, color = t.fg)
+    // the seconds tape is drawn in the accent
+    val style = TextStyle(fontFamily = LocalDisplayFont.current, fontSize = fontSize, color = ink)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Caption(title)
         // tall enough for the rows either side of the window, no more, so nothing blank hangs under the face

@@ -137,7 +137,7 @@ fun SystemConfig(
         CompositionLocalProvider(LocalSettingsSearch provides search) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Gap.Page)) {
             item {
-                Display(s, onUpdate) { fonts = true }
+                Display(s, onUpdate)
             }
             item {
                 Section("02", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
@@ -218,7 +218,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("11", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (16)") {
+                Section("11", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (17)") {
                     Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
                 }
@@ -245,7 +245,20 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("14", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
+                Section("14", "TYPEFACE", "THE TYPE OF THE CLOCK, TITLES, LABELS AND READOUTS · OR YOUR OWN FONT") {
+                    // the typefaces get a page of their own, each shown in itself
+                    HudButton({ fonts = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                                Caption("IN USE"); HudText("${fontLabel(s.font)} · ${fontLabel(s.body)}", size = 12.sp, display = true, spacing = 0.08.em)
+                            }
+                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
+                        }
+                    }
+                }
+            }
+            item {
+                Section("15", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
                     Field("UNIT ID · SHOWN TOP LEFT", s.unitId, "unitField") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                     Field("SUBTITLE · UNDER THE UNIT ID, EMPTY HIDES IT", s.unitSub, "subField") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
                     Field("STATUS WORD · NEXT TO THE BLINKING SQUARE", s.statusWord, "statusField") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
@@ -269,8 +282,8 @@ fun SystemConfig(
 }
 
 @Composable
-private fun Display(s: Settings, onUpdate: Update, onFonts: () -> Unit) =
-    Section("01", "DISPLAY", "THEME, COLOR AND TYPE OF THE WHOLE HUD") {
+private fun Display(s: Settings, onUpdate: Update) =
+    Section("01", "DISPLAY", "THEME AND COLOR OF THE WHOLE HUD") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
         Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
@@ -280,15 +293,6 @@ private fun Display(s: Settings, onUpdate: Update, onFonts: () -> Unit) =
             Palettes.forEach { PaletteList(it, s, onUpdate) }
         }
         CustomAccent(s, onUpdate)
-        // the typefaces get a page of their own, each shown in itself
-        HudButton(onFonts, Modifier.fillMaxWidth().height(56.dp).border(1.dp, LocalTokens.current.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                    Caption("TYPEFACE"); HudText("${fontLabel(s.font)} · ${fontLabel(s.body)}", size = 12.sp, display = true, spacing = 0.08.em)
-                }
-                HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
-            }
-        }
         OptionGroup("MOTION", onOff(s.motion) { v -> onUpdate { it.copy(motion = v) } }, 2)
     }
 
@@ -338,7 +342,7 @@ data class Grants(
 )
 
 @Composable
-private fun AccessSection(access: Access, g: Grants) = Section("16", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+private fun AccessSection(access: Access, g: Grants) = Section("17", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
         Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             GroupLabel(name)
@@ -402,7 +406,7 @@ data class BackupUi(
 )
 
 @Composable
-private fun BackupSection(b: BackupUi) = Section("15", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
+private fun BackupSection(b: BackupUi) = Section("16", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         GroupLabel("FOLDER")
@@ -450,7 +454,7 @@ private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, 
         if (v == VizSource.LIVE && !micGranted) askMic()
         onUpdate { it.copy(vizSource = v) }
     }, 2)
-    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (16) · UNTIL THEN IT FOLLOWS THE BEAT",
+    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (17) · UNTIL THEN IT FOLLOWS THE BEAT",
         size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
     Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },
         { OptionGroup("SENSITIVITY", choices(s.vizGain, VizGain.LOW to "LOW", VizGain.MID to "MID", VizGain.HIGH to "HIGH") { v -> onUpdate { it.copy(vizGain = v) } }, 3, it) })
