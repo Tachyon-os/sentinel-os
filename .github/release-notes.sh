@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Prints the notes for a release: `preview` for a build of a branch, `tag` for a v* release.
+# Prints the notes for a release: `beta` for a build of a branch, `tag` for a v* release.
 # A tagged release uses docs/releases/<tag>.md when it exists, otherwise the list of changes.
 set -euo pipefail
 repo="https://github.com/$GITHUB_REPOSITORY" sha=${GITHUB_SHA::7}
-# a version lists changes since the last version; a preview, since the last build of any kind
-if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --exclude '*-preview*' --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
-# (a preview being updated in place looks past its own tag)
+# a version lists changes since the last version; a beta, since the last build of any kind
+if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
+# (a beta being updated in place looks past its own tag)
 else prev=$(git describe --tags --match 'v*' --exclude "${INTO:-none}" --abbrev=0 HEAD^ 2>/dev/null || true); fi
 
 changes() {
@@ -22,7 +22,7 @@ if [ "$1" = tag ]; then
   if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then cat "docs/releases/$GITHUB_REF_NAME.md"
   else echo "### Changes${prev:+ since $prev}"; echo; changes; fi
 else
-  echo "**Preview build** · \`$GITHUB_REF_NAME\` at $sha"
+  echo "**Beta build** · \`$GITHUB_REF_NAME\` at $sha"
   echo
   echo "Every change lands here first, before it ships in a Saturday release. Expect rough edges."
   echo
