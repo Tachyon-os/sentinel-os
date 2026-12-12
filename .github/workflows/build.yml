@@ -29,7 +29,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Version from the newest v* tag
         run: |
-          if [ -n "$INTO" ]; then v=${INTO#v}
+          # an old preview being updated becomes a beta of the same number
+          if [ -n "$INTO" ]; then v=${INTO#v}; v=${v/-preview./-beta.}
           elif [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}
           else last=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-beta.$GITHUB_RUN_NUMBER"; fi
           echo "SENTINEL_VERSION=$v" >> "$GITHUB_ENV"
@@ -68,6 +69,13 @@ jobs:
           if [ -n "$INTO" ]; then
             # same page and version name; the APK keeps a higher build number, so it still installs as an update
             notes=$(.github/release-notes.sh beta)
+            if [ "v$SENTINEL_VERSION" != "$INTO" ]; then
+              # a page from before betas: same page, renamed, and its old APK swapped for the new one
+              old=$INTO; INTO="v$SENTINEL_VERSION"
+              git push -f origin "$GITHUB_SHA:refs/tags/$INTO"
+              gh release edit "$old" --tag "$INTO" --title "Sentinel OS $SENTINEL_VERSION (beta)"
+              gh release delete-asset "$INTO" "sentinel-os-${old#v}.apk" -y || true
+            fi
             git push -f origin "$GITHUB_SHA:refs/tags/$INTO"
             gh release upload "$INTO" "$apk" --clobber
             gh release edit "$INTO" --notes "$notes"
