@@ -16,6 +16,7 @@ import android.os.UserManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.messageCount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
