@@ -57,8 +57,8 @@ private fun Color.towards(c: Color, target: Float, from: Float, to: Float): Colo
 fun softFill(): Color = LocalTokens.current.let { t -> if (LocalHighContrast.current) t.bg else remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
 
 // light text on a darker background needs a stronger step to be seen than dark text on a lighter one
-// on OLED black a step that small reads as black, so it takes a bigger one there
-internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.11f; bg.luminance() < .002f -> 1.32f; else -> 1.2f }, .03f, .4f)
+// on OLED black the tiles stay only just off the black, so OLED still reads as black; their edges do the rest
+internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.11f; bg.luminance() < .002f -> 1.14f; else -> 1.2f }, .03f, .4f)
 
 /** The hairline round a soft tile: a step past its fill, so the edge carries some of the contrast and the fill can stay light. */
 internal fun softEdgeFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.3f; bg.luminance() < .002f -> 1.7f; else -> 1.55f }, .06f, .6f)

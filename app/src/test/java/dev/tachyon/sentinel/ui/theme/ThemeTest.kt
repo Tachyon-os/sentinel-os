@@ -194,7 +194,7 @@ class SwitchTest {
     // every palette on OLED lands in the same place: the same step for panels and edges, and dim text readable on the black
     @Test fun oledLooksTheSameOnEveryPalette() = Palettes.filter { it.dark != null }.forEach { p ->
         val t = p.dark!!.oled(Color(p.colors.first().second or 0xFF000000))
-        assertTrue(contrast(t.panel, Color.Black) in 1.2..1.32, "${p.name} panel ${contrast(t.panel, Color.Black)}")
+        assertTrue(contrast(t.panel, Color.Black) in 1.07..1.14, "${p.name} panel ${contrast(t.panel, Color.Black)}")
         assertTrue(contrast(t.dim, Color.Black) >= 4.5, "${p.name} dim text ${contrast(t.dim, Color.Black)}")
         assertTrue(contrast(t.edge, Color.Black) in 1.5..1.62, "${p.name} edge ${contrast(t.edge, Color.Black)}")
     }

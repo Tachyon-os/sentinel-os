@@ -55,10 +55,9 @@ fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light
  * Both are set by contrast, not by a fixed share, so a palette with a light or colorful panel ends up as calm as a dark one.
  */
 fun Tokens.oled(accent: Color): Tokens {
-    // pure black, with the palette still showing: lines and soft fills lean to the accent, panels stand clear of the black,
-    // and dim text stays readable on it
-    val tint = lerp(ink, accent, .3f)
-    return copy(bg = Color.Black, panel = Color.Black.stepTo(lerp(panel, accent, .25f), 1.25), ink = tint, dim = dim.readableOnBlack(), mute = mute.readableOnBlack(),
+    // pure black first: panels and tiles stay only just off it, the edges carry the palette, and dim text stays readable
+    val tint = lerp(ink, accent, .15f)
+    return copy(bg = Color.Black, panel = Color.Black.stepTo(lerp(panel, accent, .25f), 1.1), ink = tint, dim = dim.readableOnBlack(), mute = mute.readableOnBlack(),
         edge = Color.Black.stepTo(lerp(accent, fg, .5f), 1.56))
 }
 
