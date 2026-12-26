@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
 import dev.tachyon.sentinel.ui.theme.fill2
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -265,10 +266,12 @@ private var heldAt = -1L
 /**
  * A hold anywhere inside, over buttons too, calls [onHold]; what's under the finger never sees the lift that follows.
  * A card waits [lag] longer than the readouts inside it, so the readout under the finger wins.
+ * Presses where [skip] says yes are left to what's there.
  */
-fun Modifier.holdToEdit(lag: Long = 0, onHold: () -> Unit): Modifier = pointerInput(onHold) {
+fun Modifier.holdToEdit(lag: Long = 0, skip: (Offset) -> Boolean = { false }, onHold: () -> Unit): Modifier = pointerInput(onHold, skip) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (skip(down.position)) return@awaitEachGesture
         val let = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis + lag) {
             var c = down
             do { c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break } while (c.pressed && (c.position - down.position).getDistance() <= viewConfiguration.touchSlop)

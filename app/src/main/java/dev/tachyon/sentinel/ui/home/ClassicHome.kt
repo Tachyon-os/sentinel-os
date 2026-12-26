@@ -120,12 +120,12 @@ fun ColumnScope.ClassicHome(kit: HomeKit) {
         SideEffect { room = fits }
         HorizontalPager(pager, Modifier.fillMaxSize().testTag("classicPages")) { p ->
             Box(Modifier.fillMaxSize().pointerInput(editing) {
-                detectTapGestures(onDoubleTap = { if (!editing) kit.act(Gesture.DOUBLE_TAP) }, onLongPress = { editing = true; picked = null }, onTap = { picked = null })
+                detectTapGestures(onDoubleTap = { if (!editing) kit.act(Gesture.DOUBLE_TAP) }, onTap = { picked = null })
             }.padding(horizontal = if (editing) 22.dp else 2.dp, vertical = if (editing) 14.dp else 2.dp).then(if (editing) Modifier.dashed(t.fg.copy(alpha = .24f)) else Modifier)) {
                 PageGrid(kit, pages, p, if (editing) 66.dp else 76.dp, editing, picked, room,
                     onPick = { at -> picked = when (val was = picked) { null -> at; at -> null; else -> { save(pages.swap(was, at)); null } } },
                     onRemove = { i -> Tile.parse(pages[p][i])?.hosted?.let { dev.tachyon.sentinel.system.AppWidgets.remove(ctx, it) }; save(pages.takeOff(p, i)); picked = null },
-                    onResize = { i, c, r -> save(pages.resize(p, i, c, r, room)) })
+                    onResize = { i, c, r -> save(pages.resize(p, i, c, r, room)) }, onEdit = { editing = true; picked = null })
             }
         }
     }
@@ -167,7 +167,7 @@ private fun Modifier.dashed(color: androidx.compose.ui.graphics.Color) = drawBeh
 @Composable
 private fun PageGrid(
     kit: HomeKit, pages: Pages, p: Int, rowH: Dp, editing: Boolean, picked: Pair<Int, Int>?, room: Int,
-    onPick: (Pair<Int, Int>) -> Unit, onRemove: (Int) -> Unit, onResize: (Int, Int, Int) -> Unit,
+    onPick: (Pair<Int, Int>) -> Unit, onRemove: (Int) -> Unit, onResize: (Int, Int, Int) -> Unit, onEdit: () -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val density = LocalDensity.current; val open = LocalSheet.current
     var ghost by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
@@ -184,6 +184,8 @@ private fun PageGrid(
     }
     val grip by rememberUpdatedState(grips)
     val cell = with(density) { (cw + CellGap).toPx() to (rowH + CellGap).toPx() }
+    // where each spot sits, so a hold on empty page does the HOLD gesture and a hold on a spot is the spot's
+    val boxes = with(density) { spots.zip(at).map { (s, rc) -> Rect(cell.first * rc.second, cell.second * rc.first, cell.first * (rc.second + s.second.cols) - CellGap.toPx(), cell.second * (rc.first + s.second.rows) - CellGap.toPx()) } }
     Box(Modifier.fillMaxSize().pointerInput(editing, room, cell) {
         if (!editing) return@pointerInput
         awaitEachGesture {
@@ -198,13 +200,15 @@ private fun PageGrid(
             ghost?.let { onResize(it.first, it.second, it.third) }
             ghost = null
         }
-    }) {
+    }.then(if (editing) Modifier else Modifier.holdToEdit(80, skip = { o -> boxes.any { it.contains(o) } }) { kit.act(Gesture.HOLD) })) {
         spots.zip(at).forEach { (spot, rc) ->
             val (i, tile) = spot
             if (rc.first + tile.rows > room) return@forEach
             key(p, i) {
                 Box(Modifier.offset((cw + CellGap) * rc.second, (rowH + CellGap) * rc.first).size(cw * tile.cols + CellGap * (tile.cols - 1), rowH * tile.rows + CellGap * (tile.rows - 1))
-                    .then(if (picked == p to i) Modifier.border(2.dp, accent, RoundedCornerShape(20.dp)) else Modifier)) {
+                    .then(if (picked == p to i) Modifier.border(2.dp, accent, RoundedCornerShape(20.dp)) else Modifier)
+                    // a widget held starts editing; an app keeps its own hold
+                    .then(if (editing || tile.app != null) Modifier else Modifier.holdToEdit(onHold = onEdit))) {
                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)), Alignment.Center) { TileBody(kit, tile, editing) }
                     if (editing) {
                         Box(Modifier.fillMaxSize().pointerInput(p, i) { detectTapGestures { onPick(p to i) } }.testTag("spot_${p}_$i"))

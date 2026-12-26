@@ -168,22 +168,22 @@ private fun SlotTile(kit: HomeKit, i: Int, modifier: Modifier, icon: Boolean = f
 }
 
 /** A small pill with an icon and a word, on a faint fill. */
-/** Card [i] of the home: whatever is picked there, held to change it. [fill] spots take the room left. */
+/** Card [i] of the home: whatever is picked there, held to change it (the card itself, not the room around it). [fill] spots take the room left. */
 @Composable
 private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: Modifier = Modifier) {
     val open = LocalSheet.current
     val what = kit.s.cardsOf(kit.s.homeStyle).getOrNull(i) ?: return
     val hold = { open(HomeSheet.Card(i)) }
-    Column(modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier).holdToEdit(80, hold).testTag("card_$i")) {
-        val grow = if (fill) Modifier.weight(1f) else Modifier
+    Column(modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier).testTag("card_$i")) {
+        val grow = if (fill) Modifier.weight(1f) else Modifier; val edit = Modifier.holdToEdit(80, onHold = hold)
         when (what) {
-            HomeCard.WEATHER -> DeckWeather(kit, fill && (kit.track == null || HomeCard.PLAYER !in kit.s.cardsOf(kit.s.homeStyle)), Modifier.fillMaxWidth().then(grow), fill)
-            HomeCard.PLAYER -> DeckPlayer(kit)
-            HomeCard.DAY -> DayLine(kit, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(230.dp)))
-            HomeCard.CHART -> HourCard(kit, Modifier)
-            HomeCard.SIGNALS -> Column(Modifier.fillMaxWidth().then(grow).card(kit).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SignalsStrip(kit) }
-            HomeCard.TIME -> Column(Modifier.fillMaxWidth().then(grow).card(kit).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { TimeStrip(kit) }
-            HomeCard.ORB -> Box(Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(206.dp)).softPanel(24.dp)) {
+            HomeCard.WEATHER -> DeckWeather(kit, fill && (kit.track == null || HomeCard.PLAYER !in kit.s.cardsOf(kit.s.homeStyle)), Modifier.fillMaxWidth().then(grow).then(edit), fill)
+            HomeCard.PLAYER -> Box(edit) { DeckPlayer(kit) }
+            HomeCard.DAY -> DayLine(kit, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(230.dp)).then(edit))
+            HomeCard.CHART -> HourCard(kit, edit)
+            HomeCard.SIGNALS -> Column(Modifier.fillMaxWidth().then(grow).then(edit).card(kit).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SignalsStrip(kit) }
+            HomeCard.TIME -> Column(Modifier.fillMaxWidth().then(grow).then(edit).card(kit).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { TimeStrip(kit) }
+            HomeCard.ORB -> Box(Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(206.dp)).then(edit).softPanel(24.dp)) {
                 LetterOrb(kit, Modifier.fillMaxSize())
                 HudText("DRAG TO SPIN · TAP A BIG LETTER", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 7.sp, color = LocalTokens.current.dim, spacing = 0.16.em)
             }

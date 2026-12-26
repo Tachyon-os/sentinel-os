@@ -94,21 +94,24 @@ import kotlin.math.sin
 
 /**
  * The home's clock where it sits: a tap does what the clock tap is set to, a hold opens the face picker.
+ * Only the clock itself answers, so a hold beside it does the home's HOLD gesture.
  * The hold is marked as taken, so a card holding the clock (a BANDS strip) doesn't open its own sheet too.
  */
 @Composable
 fun ClockSpot(kit: HomeKit, home: HomeStyle, modifier: Modifier = Modifier) {
     val open = LocalSheet.current
     val face = kit.s.faceOf(home) ?: return
-    Box(modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "The clock") { kit.tapClock() }
-        .holdToEdit { open(HomeSheet.Face(home)) }) { StyleClock(kit, face) }
+    Box(modifier.fillMaxWidth()) {
+        Box(Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "The clock") { kit.tapClock() }
+            .holdToEdit { open(HomeSheet.Face(home)) }) { StyleClock(kit, face, wrap = true) }
+    }
 }
 
 /** Draws [face] at its natural size; only this redraws each second. */
 @Composable
-fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier) {
+fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false) {
     val c = kit.clock.value
-    Box(modifier.fillMaxWidth()) {
+    Box(if (wrap) modifier else modifier.fillMaxWidth()) {
         when (face) {
             StyleFace.STACKED -> Stacked(c)
             StyleFace.ONE_LINE -> OneLine(c)
