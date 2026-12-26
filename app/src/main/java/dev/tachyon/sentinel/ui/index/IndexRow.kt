@@ -55,7 +55,7 @@ fun IndexRow(
                 // 1.3 keeps the number and moves the star to the end of the row
                 Box(Modifier.width(if (s.soft) 22.dp else 30.dp), Alignment.CenterStart) { if (fav && !s.soft) FavMark(true, Modifier.testTag("favMark"), 15.dp) else HudText((i + 1).toString().padStart(2, '0'), color = t.dim) }
                 // APP ICONS: the same icon the dock shows, as big as the row allows (rows are at least 58 dp, and grow with HUGE icons)
-                if (icon != null) Box(Modifier.size(s.iconSize.dp.dp).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, s.iconSize.dp.dp) }
+                if (icon != null) Box(Modifier.size(s.indexIconSize.dp.dp).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, s.indexIconSize.dp.dp) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         HudText(name, Modifier.weight(1f, fill = false).testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)

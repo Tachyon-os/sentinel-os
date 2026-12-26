@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.isAutoBackup
 import dev.tachyon.sentinel.data.AutoBackup
 import dev.tachyon.sentinel.data.MotionFeel
@@ -1186,6 +1187,8 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
             }
         }
+        OptionGroup("ICON SIZE", choices(s.indexIconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(indexIconSize = v) } }, 4,
+            Modifier.testTag("indexIconSize"), hint = "THE DOCK HAS ITS OWN, IN DOCK")
         SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (20)"; else -> null }) {
             RowLabel("SORT")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {

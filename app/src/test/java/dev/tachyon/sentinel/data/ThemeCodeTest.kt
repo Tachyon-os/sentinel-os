@@ -21,6 +21,11 @@ class ThemeCodeTest {
         assertEquals(PlayerLook.IMMERSE, applyThemeCode(Settings(), themeCode(Settings(playerLook = PlayerLook.IMMERSE)))?.playerLook)
     }
 
+    @Test fun aCodeCarriesBothIconSizes() {
+        val worn = applyThemeCode(Settings(), themeCode(Settings(iconSize = IconSize.S, indexIconSize = IconSize.XL)))
+        assertEquals(IconSize.S to IconSize.XL, worn?.iconSize to worn?.indexIconSize)
+    }
+
     @Test fun aCodeCarriesTheAppLook() {
         assertEquals(AppLook.SOFT, Settings().look)
         assertEquals(AppLook.CLASSIC, applyThemeCode(Settings(), themeCode(Settings(look = AppLook.CLASSIC)))?.look)

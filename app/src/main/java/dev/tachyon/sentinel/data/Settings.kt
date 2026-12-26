@@ -258,6 +258,8 @@ data class Settings(
     val indexIcons: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     val iconSize: IconSize = IconSize.L,
+    /** The INDEX's own app icon size, set apart from the dock's. */
+    val indexIconSize: IconSize = IconSize.L,
     val iconStyle: IconStyle = IconStyle.MONO,
     /** Package of the icon pack in use; empty means each app uses its own icon. */
     val iconPack: String = "",

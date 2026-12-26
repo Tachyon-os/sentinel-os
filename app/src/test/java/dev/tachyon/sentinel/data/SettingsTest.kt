@@ -141,6 +141,12 @@ class SettingsTest {
         assertEquals(listOf(38, 46, 52, 56), IconSize.entries.map { it.dp })
     }
 
+    @Test fun theIndexSizesItsIconsApartFromTheDock() {
+        assertEquals(IconSize.L, Settings().indexIconSize)
+        val s = decodeSettings(encodeSettings(Settings(iconSize = IconSize.XL, indexIconSize = IconSize.M)))
+        assertEquals(IconSize.XL to IconSize.M, s.iconSize to s.indexIconSize)
+    }
+
     @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)
 
     @Test fun mediaDefaultsMatchThePrototype() {

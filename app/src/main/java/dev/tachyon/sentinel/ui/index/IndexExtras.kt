@@ -46,7 +46,7 @@ internal fun RecentRow(recent: List<AppEntry>, s: Settings, icon: (String) -> Im
             recent.forEach { a ->
                 HudButton({ launch(a.key) }, Modifier.width(64.dp), label = a.label(s), onLongClick = { hold(a.key) }) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        AppIcon(a.key, s, icon, s.iconSize.dp.dp)
+                        AppIcon(a.key, s, icon, s.indexIconSize.dp.dp)
                         HudText(a.label(s), size = 7.sp, color = LocalTokens.current.dim, spacing = 0.1.em, raw = true)
                     }
                 }
