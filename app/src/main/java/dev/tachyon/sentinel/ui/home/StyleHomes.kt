@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.clickable
 import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.data.faceOf
+import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.cardsOf
 import dev.tachyon.sentinel.data.slotsOf
@@ -127,11 +128,12 @@ import kotlin.math.sqrt
 fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillMaxSize()) {
     val t = LocalTokens.current; val deck = kit.s.homeStyle == HomeStyle.DECK
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
-    // DECK sits on a lighter ground, with its own dark bar along the bottom edge
+    // DECK sits on a lighter ground, with its own dark bar along the bottom edge; with a wallpaper, the wallpaper is the ground and the bar lets it through
     if (deck) {
-        Box(Modifier.fillMaxSize().background(deckGround()))
+        val wall = kit.s.wallpaper != Wallpaper.NONE
+        if (!wall) Box(Modifier.fillMaxSize().background(deckGround()))
         val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(nav + 64.dp).background(t.bg))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(nav + 64.dp).background(if (wall) t.bg.copy(alpha = .6f) else t.bg))
     }
     CompositionLocalProvider(LocalSheet provides { sheet = it }) {
         // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
@@ -370,7 +372,7 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
     // its own dock: the dock's first four apps either side of a raised button that opens the INDEX
     val ground = deckGround()
     Box(Modifier.fillMaxWidth().height(96.dp).bleed(14.dp)) {
-        Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(88.dp).clip(CircleShape).background(ground))
+        if (kit.s.wallpaper == Wallpaper.NONE) Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(88.dp).clip(CircleShape).background(ground))
         HudButton({ kit.index(false) }, Modifier.align(Alignment.TopCenter).offset(y = 6.dp).size(68.dp).clip(CircleShape).background(t.fg).testTag("unitsHandle"), label = "Open the INDEX") {
             LineIcon(Lucide.GRID, size = 24.dp, color = t.bg, stroke = 2f)
         }
@@ -673,11 +675,11 @@ private fun DayLine(kit: HomeKit, modifier: Modifier) {
 private fun ColumnScope.BandsHome(kit: HomeKit) {
     val t = LocalTokens.current
     ClockSpot(kit, HomeStyle.BANDS, Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 22.dp))
-    // the sheet runs to the screen's edges and bottom; StyledHome leaves BANDS' bottom inset to it
+    // the sheet runs to the screen's edges and bottom; StyledHome leaves BANDS' bottom inset to it. A wallpaper shows through it, tinted
     val sheet = dev.tachyon.sentinel.ui.sheetColor()
     dev.tachyon.sentinel.ui.OnBlock(sheet) {
         val ink = LocalTokens.current
-        Column(Modifier.fillMaxWidth().weight(1f).bleed(14.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(sheet)
+        Column(Modifier.fillMaxWidth().weight(1f).bleed(14.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(if (kit.s.wallpaper == Wallpaper.NONE) sheet else sheet.copy(alpha = .75f))
             .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 22.dp, end = 22.dp, top = 8.dp)) {
             kit.s.slotsOf(HomeStyle.BANDS).forEachIndexed { i, r ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(ink.line(.1f)))
