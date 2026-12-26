@@ -236,7 +236,7 @@ private fun ColumnScope.SignalHome(kit: HomeKit) {
     val t = LocalTokens.current
     HudLine(kit, end = {
         Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
-        Box(Modifier.size(6.dp).background(LocalAccent.current))
+        Box(Modifier.size(6.dp).background(fill2()))
         HudText("${kit.notif} NEW", size = 7.5.sp, color = t.dim, spacing = 0.22.em)
     })
     CardSpot(kit, 0, false, Modifier.padding(top = 14.dp))
@@ -349,7 +349,7 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
         }
     }
     if (kit.s.faceOf(HomeStyle.DECK) == StyleFace.CARD) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
-        Ticking(kit.clock) { it.date ?: it.dateShort }
+        Ticking(kit.clock, color = fill2()) { it.date ?: it.dateShort }
         HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock", onLongClick = { open(HomeSheet.Face(HomeStyle.DECK)) }) { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
         cardReadouts(Modifier.padding(top = 8.dp))
     } else {
@@ -490,7 +490,7 @@ private fun DeckApp(kit: HomeKit, a: AppEntry) =
 /** DECK's switch laid flat: right and in the accent while playing. */
 @Composable
 private fun FlatSwitch(on: Boolean, onClick: () -> Unit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     HudButton(onClick, Modifier.size(56.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) accent else t.line(.12f)), label = if (on) "Pause" else "Play") {
         Box(Modifier.fillMaxSize().padding(4.dp), if (on) Alignment.CenterEnd else Alignment.CenterStart) {
             Box(Modifier.size(24.dp).clip(CircleShape).background(if (on) onColor(accent) else t.fg))
@@ -540,7 +540,7 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
 
 @Composable
 private fun ColumnScope.PosterPlayer(kit: HomeKit, track: dev.tachyon.sentinel.data.Track) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     Box(Modifier.fillMaxWidth().height(2.dp).background(t.fg))
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         HudButton(kit.player, Modifier.weight(1f).testTag("posterPlayer"), label = "Open the player") {

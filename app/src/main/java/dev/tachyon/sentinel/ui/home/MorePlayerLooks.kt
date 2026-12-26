@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.data.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -90,7 +91,7 @@ private val Ink = Color(0xFF0A0A0A)
 /** VINYL: the cover is the label of a record that spins while music plays, a tonearm that follows the song, and a waveform to seek on. */
 @Composable
 internal fun ColumnScope.VinylPlayer(track: Track, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, preview: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     val at = rememberElapsed(track); val done = track.progress(at)
     val art = remember(track.art) { track.art?.asImageBitmap() }
     val turn by rememberTurn(track.playing, 3200)
@@ -147,7 +148,7 @@ internal fun ColumnScope.VinylPlayer(track: Track, onMedia: (MediaAction) -> Uni
 /** TAPE: the song on a cassette label, reels that turn and wind the tape across, a seconds counter and piano keys. */
 @Composable
 internal fun ColumnScope.TapePlayer(track: Track, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, preview: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     val at = rememberElapsed(track); val done = track.progress(at)
     val art = remember(track.art) { track.art?.asImageBitmap() }
     val turn by rememberTurn(track.playing, 2000)
@@ -224,7 +225,7 @@ private fun RowScope.Key(text: String, path: String, down: Boolean, lit: Boolean
 /** ORBIT: round cover in the middle, the song as a ring to turn for seeking, the visualizer as ticks round the edge. */
 @Composable
 internal fun ColumnScope.OrbitPlayer(track: Track, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
     var drag by remember { mutableStateOf<Float?>(null) }

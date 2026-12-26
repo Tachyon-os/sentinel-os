@@ -220,7 +220,7 @@ private fun IndexHud(s: Settings) {
         HudText(s.unitId, size = 7.5.sp, spacing = 0.22.em, raw = true)
         HudText("SEC_INDEX", size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
         Spacer(Modifier.weight(1f))
-        Box(Modifier.size(6.dp).background(LocalAccent.current))
+        Box(Modifier.size(6.dp).background(fill2()))
         HudText(s.statusWord, size = 7.5.sp, color = t.dim, spacing = 0.22.em)
     }
 }
@@ -349,7 +349,7 @@ private fun SignalIndex(kit: IndexKit) {
                     Column(Modifier.width(64.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         HudText("${kit.uses[a.key] ?: 0}×", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
                         Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.1f))) {
-                            Box(Modifier.fillMaxWidth(((kit.uses[a.key] ?: 0).toFloat() / top).coerceAtLeast(.04f)).fillMaxHeight().background(LocalAccent.current))
+                            Box(Modifier.fillMaxWidth(((kit.uses[a.key] ?: 0).toFloat() / top).coerceAtLeast(.04f)).fillMaxHeight().background(fill2()))
                         }
                     }
                 }
@@ -362,7 +362,7 @@ private fun SignalIndex(kit: IndexKit) {
 /** The alphabet round a soft card: drag to spin it, tap a letter for only its apps, tap it again for all. */
 @Composable
 private fun LetterWheel(kit: IndexKit, letter: Char?, count: Int, onPick: (Char) -> Unit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     val has = remember(kit.list) { lettersOf(kit.list, kit.s).toSet() }
     var spin by remember { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxWidth().softPanel(24.dp).padding(vertical = 8.dp), Alignment.Center) {

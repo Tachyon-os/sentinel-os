@@ -226,9 +226,9 @@ private fun Header(left: String, right: String) = Row(Modifier.fillMaxWidth(), A
     Lbl(left); Lbl(right, color = LocalTokens.current.fg, raw = true)
 }
 
-/** A bar that fills [k] of its width in [color]. */
+/** A bar that fills [k] of its width in [color], the second accent by default: it measures. */
 @Composable
-private fun Level(k: Float, modifier: Modifier, color: Color = LocalAccent.current, r: Dp = 5.dp) =
+private fun Level(k: Float, modifier: Modifier, color: Color = fill2(), r: Dp = 5.dp) =
     Box(modifier.clip(RoundedCornerShape(r)).background(unlit())) { Box(Modifier.fillMaxHeight().fillMaxWidth(k.coerceIn(0f, 1f)).clip(RoundedCornerShape(r)).background(color)) }
 
 @Composable
@@ -272,7 +272,7 @@ private fun Glance(kit: HomeKit, c: ClockState) = Column(Modifier.padding(horizo
     val n = kit.next
     Mono("${c.day3}, ${c.dateShort.replace('.', '/')} · ${c.time}", 22.sp)
     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(LocalAccent.current))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(fill2()))
         HudText(n?.let { "${it.title.uppercase()} · ${clockOf(it.begin)}" } ?: "NOTHING NEXT TODAY", size = 10.sp, spacing = 0.12.em, raw = n != null)
     }
 }
@@ -322,7 +322,7 @@ private fun Ticker(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(
     Header("SYS.CLOCK", "T+${c.hour24.pad()}${c.mm}")
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), Arrangement.Center, Alignment.Bottom) { Mono(c.time, 50.sp); Mono(":${c.ss}", 50.sp, color = t.dim) }
     Row(Modifier.fillMaxWidth().height(14.dp), Arrangement.spacedBy(2.dp), Alignment.Bottom) {
-        repeat(60) { i -> Box(Modifier.weight(1f).height(if (i % 5 == 0) 14.dp else 8.dp).background(if (i <= c.second) accent else off)) }
+        repeat(60) { i -> Box(Modifier.weight(1f).height(if (i % 5 == 0) 14.dp else 8.dp).background(if (i <= c.second) fill2() else off)) }
     }
 }
 
@@ -365,7 +365,7 @@ private fun BracketsFace(c: ClockState) = Column(Modifier.fillMaxWidth().ph().pa
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Row(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { repeat(12) { i -> Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= c.second / 5) accent else off)) } }
+        Row(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { repeat(12) { i -> Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= c.second / 5) fill2() else off)) } }
         Mono("${c.ss}S", 13.sp, spacing = 0.12.em)
     }
 }
@@ -379,7 +379,7 @@ private fun Spectrum(c: ClockState) = Column(Modifier.fillMaxWidth().ph().paddin
         repeat(60) { i ->
             val base = .25f + .75f * abs(sin(i * 1.7) * cos(i * .43)).toFloat()
             Box(Modifier.weight(1f).height((10 + base * 46 * if (i == c.second) 1f else .82f).dp).clip(RoundedCornerShape(1.5.dp))
-                .background(if (i < c.second) accent else if (i == c.second) t.fg else off))
+                .background(if (i < c.second) fill2() else if (i == c.second) t.fg else off))
         }
     }
     Scale("00", "15", "30", "45", "59")
@@ -487,7 +487,7 @@ private data class Rect4(val x: Float, val y: Float, val w: Float, val h: Float)
 
 @Composable
 private fun Lcd(c: ClockState) = Row(Modifier.fillMaxWidth().blk().padding(horizontal = 16.dp, vertical = 18.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-    val dot = if (c.second % 2 == 0) LocalAccent.current else unlit()
+    val dot = if (c.second % 2 == 0) fill2() else unlit()
     Segment(c.hh[0], Modifier.size(44.dp, 82.dp)); Segment(c.hh[1], Modifier.size(44.dp, 82.dp))
     Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { repeat(2) { Box(Modifier.size(8.dp).clip(CircleShape).background(dot)) } }
     Segment(c.mm[0], Modifier.size(44.dp, 82.dp)); Segment(c.mm[1], Modifier.size(44.dp, 82.dp))
@@ -631,7 +631,7 @@ private fun Tag(c: ClockState) = Row(Modifier.fillMaxWidth(), verticalAlignment 
         Box(Modifier.size(12.dp).clip(CircleShape).background(t.bg))
         Big(c.time, 48.sp, Modifier.weight(1f), t.bg)
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Lbl(c.day3, color = t.bg, raw = true); Lbl(c.dateShort, color = t.bg.copy(alpha = .6f), raw = true); Lbl("W${c.week}", color = LocalAccent.current, raw = true)
+            Lbl(c.day3, color = t.bg, raw = true); Lbl(c.dateShort, color = t.bg.copy(alpha = .6f), raw = true); Lbl("W${c.week}", color = fill2(), raw = true)
         }
     }
 }

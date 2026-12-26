@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.geometry.Offset
@@ -97,7 +98,7 @@ val StripWidth = 28.dp
  */
 @Composable
 fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode, settings: Int? = null, focus: FocusHooks? = null) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     val view = LocalView.current; val haptics = LocalFeedback.current.haptics
     val scope = rememberCoroutineScope()
     var touching by remember { mutableStateOf(false) }

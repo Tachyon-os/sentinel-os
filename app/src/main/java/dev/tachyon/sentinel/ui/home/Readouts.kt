@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.CircleShape
@@ -89,7 +90,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             }.padding(top = Gap.S),
             verticalArrangement = Arrangement.spacedBy(Gap.Xs),
         ) {
-            if (r == Readout.PWR && power?.charging == true) Caption("CHARGING", color = accent) else Caption(labels[r] ?: r.name)
+            if (r == Readout.PWR && power?.charging == true) Caption("CHARGING", color = fill2()) else Caption(labels[r] ?: r.name)
             if (r == Readout.HDG && heading != null) HeadingValue(heading)
             else HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else LocalTokens.current.fg)
             if (r == Readout.PWR && power?.charging == true) ChargeLine(power.level)
@@ -162,7 +163,7 @@ private fun StyledReadouts(slots: List<Readout>, values: Map<Readout, String>, n
             }
         }
         else -> Row(modifier.fillMaxWidth(), Arrangement.SpaceAround) {
-            val track = t.fg.copy(alpha = .1f); val fill = LocalAccent.current
+            val track = t.fg.copy(alpha = .1f); val fill = fill2()
             slots.forEachIndexed { i, r ->
                 val v = values[r] ?: "--"; val k = if (r == Readout.PWR) (power?.level ?: 0) / 100f else ringLevel(r, v)
                 Column(Modifier.readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}"), horizontalAlignment = Alignment.CenterHorizontally) {

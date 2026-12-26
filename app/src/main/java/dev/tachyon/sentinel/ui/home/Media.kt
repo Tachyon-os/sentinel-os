@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.data.round
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
@@ -115,7 +116,7 @@ private fun Levels(playing: Boolean, s: Settings?, width: Dp, height: Dp, bar: D
 /** Four accent bars that bounce while music plays and rest when it pauses. */
 @Composable
 private fun Eq(playing: Boolean, bar: Dp, height: Dp) {
-    val accent = LocalAccent.current
+    val accent = fill2()
     val live = playing && LocalMotion.current
     val wave = rememberInfiniteTransition("eq")
     Row(Modifier.height(height), Arrangement.spacedBy(Gap.Xs), Alignment.Bottom) {
@@ -330,7 +331,7 @@ fun ColumnScope.PlayerBody(track: Track, video: Boolean, onMedia: (MediaAction) 
 /** The original player: album art, or a 16:9 preview for video apps, then the full controls. */
 @Composable
 private fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
     val app = track.app.uppercase()

@@ -33,7 +33,10 @@ val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
 /** The second accent, for markers and bars that fill up; null with TWO ACCENTS off, where each spot keeps its usual color. */
 val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 
-/** TWO ACCENTS' rule: markers and things that fill up (ticks, now markers, bars, rings, progress, readout badges) wear the second accent; off, the first. */
+/**
+ * TWO ACCENTS' rule, by job: the first accent is for the time and what needs you (alerts, counts, an event coming up, the hour on a chart);
+ * the second is for what fills, plays or moves (bars, ticks, progress, the player's button and visualizer, the date line, live marks, the INDEX letters). Off, the first.
+ */
 @Composable
 fun fill2(): Color = LocalAccent2.current ?: LocalAccent.current
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
