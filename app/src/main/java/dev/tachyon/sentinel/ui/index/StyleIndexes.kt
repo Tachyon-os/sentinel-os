@@ -1,4 +1,5 @@
 package dev.tachyon.sentinel.ui.index
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import dev.tachyon.sentinel.data.letterIndex
 import dev.tachyon.sentinel.ui.sheetColor
 import androidx.compose.foundation.layout.navigationBars
@@ -182,6 +183,15 @@ fun StyledIndex(
 }
 
 // ---------- the parts the styles share
+
+/** A slide sideways over the list steps through [pages]: to the left for the next, to the right for the one before; it stops at the ends. */
+internal fun <T> Modifier.swipePages(pages: List<T>, at: T, pick: (T) -> Unit): Modifier = if (pages.size < 2) this else pointerInput(pages, at) {
+    var dx = 0f
+    detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+        val step = when { dx < -64.dp.toPx() -> 1; dx > 64.dp.toPx() -> -1; else -> 0 }
+        if (step != 0) pages.getOrNull(pages.indexOf(at) + step)?.let(pick)
+    }) { change, amount -> dx += amount; change.consume() }
+}
 
 /** The search field: [deco] is its look, [lead] what sits before the text, [trail] what after it. GO opens the first match. */
 @Composable
@@ -426,7 +436,7 @@ private fun DeckIndex(kit: IndexKit) {
         }
         // the grid fades out above the bar instead of being cut through its icons
         val fold = remember { FilterFold() }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(listOf<IconHue?>(null) + IconHue.entries.filter { (counts[it] ?: 0) > 0 }, hue) { hue = it }.fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
             if (kit.query.isBlank() && hue == null && pinned.isNotEmpty()) item(key = "pinned") {
                 Column {
                     SoftLabel("PINNED", Modifier.padding(top = 14.dp, bottom = 8.dp))
@@ -568,6 +578,7 @@ private fun BriefIndex(kit: IndexKit) {
     val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
     val chips = @Composable {
         val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
+        LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
         val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(320), label = "pill")
         val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(320), label = "pill")
         Box(Modifier.fillMaxWidth().foldAway(fold).padding(top = 10.dp).clip(RoundedCornerShape(24.dp)).background(softFill()).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
@@ -590,7 +601,7 @@ private fun BriefIndex(kit: IndexKit) {
             SoftSquare(Icons.CLOSE, "Close the INDEX", kit.close)
         }
         if (!kit.s.searchBottom) { bar(); chips() }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = 28.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(listOf<AppCategory?>(null) + kinds, kind) { kind = it }.fadeEdges(bottom = 28.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
             // the four used most in one pebble on top
             if (most.isNotEmpty()) item(key = "most") {
                 Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(32.dp)).background(softFill()).padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 4.dp)) {
@@ -631,11 +642,12 @@ private fun BandsIndex(kit: IndexKit) {
         OnBlock(sheet) {
             val ink = LocalTokens.current
             Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(sheet).windowInsetsPadding(WindowInsets.navigationBars)) {
-                val sideways = rememberScrollState()
+                val sideways = rememberScrollState(); val spots = remember { mutableStateMapOf<AppCategory?, Int>() }
+                LaunchedEffect(kind) { spots[kind]?.let { sideways.animateScrollTo((it - 60).coerceAtLeast(0)) } }
                 Row(Modifier.fillMaxWidth().foldAway(fold).sidewaysFade(sideways).horizontalScroll(sideways).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
                     (listOf<AppCategory?>(null) + kinds).forEach { k ->
                         val on = kind == k
-                        HudButton({ kind = k }, Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (on) ink.fg else Color.Transparent), label = k?.title ?: "ALL") {
+                        HudButton({ kind = k }, Modifier.height(32.dp).onPlaced { spots[k] = it.positionInParent().x.roundToInt() }.clip(RoundedCornerShape(10.dp)).background(if (on) ink.fg else Color.Transparent), label = k?.title ?: "ALL") {
                             HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) ink.bg else ink.dim, spacing = 0.18.em)
                         }
                     }
@@ -645,7 +657,7 @@ private fun BandsIndex(kit: IndexKit) {
                 val letters = remember(shown, kit.s.labels) { letterIndex(shown.map { it.label(kit.s) }) }
                 val strip = kit.s.alphabet != AlphaMode.OFF && shown.size > 12
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) StripWidth else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+                    LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).swipePages(listOf<AppCategory?>(null) + kinds, kind) { kind = it }.fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) StripWidth else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
                         items(shown, key = { it.key }) { NameRow(kit, it) }
                         if (shown.isEmpty()) item { NoMatch(kit) }
                     }

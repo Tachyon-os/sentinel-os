@@ -244,7 +244,8 @@ fun IndexScreen(
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
-        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }
+            .swipePages(listOf<AppCategory?>(null) + AppCategory.entries.filter { (counts[it] ?: 0) > 0 }, s.catFilter) { c -> onUpdate { it.copy(catFilter = c) } }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
             if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
