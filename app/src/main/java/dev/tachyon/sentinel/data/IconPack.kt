@@ -7,15 +7,17 @@ import kotlinx.serialization.json.JsonNames
 /** Icons: Sentinel's monochrome look, or each app's own colors. */
 enum class IconStyle { MONO, COLOR, THEMED }
 
-/** Where the line icons come from: Sentinel's own, one of Keyline's four styles (Keyline Icons, MIT) or Streamline Core's three (CC BY 4.0). */
+/** Where the line icons come from: Sentinel's own, one of Keyline's four styles (Keyline Icons, MIT), Streamline Core's three (CC BY 4.0) or Hugeicons' stroke rounded (MIT). */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 enum class UiIcons(val folder: String) {
     @JsonNames("TODAY") SENTINEL(""), STROKE("stroke"), TWO_TONE("two-tone"), DUOTONE("duotone"), FILL("fill"),
-    CORE_LINE("core-line"), CORE_REMIX("core-remix"), CORE_SOLID("core-solid");
-    /** Streamline Core's styles: no sharp corners of their own. */
+    CORE_LINE("core-line"), CORE_REMIX("core-remix"), CORE_SOLID("core-solid"), HUGE("huge");
+    /** Streamline Core's styles. */
     val core get() = name.startsWith("CORE_")
-    val label get() = name.replace("CORE_", "CORE ").replace('_', '-')
+    /** Sets with no sharp corners of their own: Streamline Core and Hugeicons. */
+    val ownCorners get() = core || this == HUGE
+    val label get() = if (this == HUGE) "HUGEICONS" else name.replace("CORE_", "CORE ").replace('_', '-')
 }
 
 /** A hand-picked icon, stored per app as "pack/drawable". */

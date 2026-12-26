@@ -12,7 +12,7 @@ class IconLookTest {
     private val pack = IconPack.parse(File("src/main/assets/icons/keyline.json").readText())
 
     @Test fun everyMappedIconHasAllEightKeylineVersions() {
-        for (name in keylineNames.values.toSet()) for (style in UiIcons.entries.filter { it != UiIcons.SENTINEL && !it.core }) for (sharp in listOf(false, true))
+        for (name in keylineNames.values.toSet()) for (style in UiIcons.entries.filter { it != UiIcons.SENTINEL && !it.ownCorners }) for (sharp in listOf(false, true))
             assertTrue(pack.art(name, style, sharp)?.isNotEmpty() == true, "$name ${style.folder} sharp=$sharp")
     }
 
@@ -39,5 +39,14 @@ class IconLookTest {
         val bell = IconLook(UiIcons.CORE_LINE, sharp = true, pack = core).art(Lucide.BELL)!!
         assertTrue(bell.all { !it.s || it.w > 0f })
         assertEquals("CORE LINE", UiIcons.CORE_LINE.label)
+    }
+
+    private val huge = IconPack.parse(File("src/main/assets/icons/huge.json").readText())
+
+    @Test fun hugeiconsHasEveryMappedIconInItsOneStyleAndNoSharpOnes() {
+        for (name in keylineNames.values.toSet()) assertTrue(huge.art(name, UiIcons.HUGE, sharp = true)?.isNotEmpty() == true, name)
+        assertTrue(IconLook(UiIcons.HUGE, sharp = true, pack = huge).art(Lucide.BELL)!!.all { !it.s || it.w > 0f })
+        assertTrue(UiIcons.HUGE.ownCorners)
+        assertEquals("HUGEICONS", UiIcons.HUGE.label)
     }
 }

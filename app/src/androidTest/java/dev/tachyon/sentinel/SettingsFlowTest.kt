@@ -280,9 +280,15 @@ class SettingsFlowTest {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         open("ICONS")
         rule.onNodeWithTag("iconSample").assertExists()
+        // KEYLINE is shut until it's tapped; HUGEICONS has one style, picked from its row
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconSet_KEYLINE"))
+        rule.onNodeWithTag("iconSet_KEYLINE").performClick()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_FILL"))
         rule.onNodeWithTag("icons_FILL").performClick()
         rule.runOnIdle { assertEquals(UiIcons.FILL, current.uiIcons) }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_HUGE"))
+        rule.onNodeWithTag("icons_HUGE").performClick()
+        rule.runOnIdle { assertEquals(UiIcons.HUGE, current.uiIcons) }
     }
 
     @Test fun cornersAndLineSitAtTheFootOfTheLittleHome() {

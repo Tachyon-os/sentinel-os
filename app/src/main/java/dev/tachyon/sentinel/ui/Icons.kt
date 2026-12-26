@@ -50,7 +50,7 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
             ?: listOf(IconPart(path, if (fill) 1f else 0f, !fill) to PathParser().parsePathString(path).toPath())
     }
     // every line is drawn with round ends and corners, so no icon looks sharper than its neighbours; only Keyline's SHARP squares them
-    val square = art != null && look.sharp && !look.style.core
+    val square = art != null && look.sharp && !look.style.ownCorners
     fun line(width: Float) = if (square) Stroke(width, cap = StrokeCap.Square, join = StrokeJoin.Miter) else Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val line = line(w)
     Canvas(modifier.size(size)) {
@@ -69,6 +69,7 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
 @Composable
 fun FavMark(on: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = if (on) LocalAccent.current else LocalTokens.current.line(.4f)) {
     val look = LocalIconLook.current
-    if (on && look.style != UiIcons.SENTINEL) CompositionLocalProvider(LocalIconLook provides look.copy(style = if (look.style.core) UiIcons.CORE_SOLID else UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
+    // Hugeicons has no filled style, so its star fills the way SENTINEL's does
+    if (on && look.style != UiIcons.SENTINEL && look.style != UiIcons.HUGE) CompositionLocalProvider(LocalIconLook provides look.copy(style = if (look.style.core) UiIcons.CORE_SOLID else UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
     else LineIcon(Lucide.STAR, modifier, size, color, 2f, fill = on)
 }
