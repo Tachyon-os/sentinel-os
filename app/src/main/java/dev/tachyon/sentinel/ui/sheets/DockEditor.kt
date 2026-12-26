@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DockLabel
 import dev.tachyon.sentinel.data.DockStyle
-import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.dockApps
@@ -80,7 +79,7 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     DockLook(s, apps, onUpdate)
 }
 
-/** How the dock looks: its style as little docks, then labels and icon size. */
+/** How the dock looks: its style as little docks, then labels. Icon size lives in ICONS (05). */
 @Composable
 fun DockLook(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val few = dockApps(apps, s).take(4)
@@ -93,7 +92,6 @@ fun DockLook(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
         }
     }
     OptionGroup("DOCK LABELS", choices(s.dockLabel, DockLabel.BOTH to "BOTH", DockLabel.ICON to "ICON", DockLabel.NAME to "NAME") { v -> onUpdate { it.copy(dockLabel = v) } }, 3)
-    OptionGroup("ICON SIZE", choices(s.iconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(iconSize = v) } }, 4)
 }
 
 /** One dock style drawn small with the first apps of the dock. */

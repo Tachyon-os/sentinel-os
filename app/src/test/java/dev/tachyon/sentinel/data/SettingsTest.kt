@@ -136,13 +136,13 @@ class SettingsTest {
         assertEquals(BarStyle.CLASSIC, Settings().barStyle)
     }
 
-    @Test fun dockIconsStartBiggerAndResize() {
-        assertEquals(IconSize.L, Settings().iconSize)
-        assertEquals(listOf(38, 46, 52, 56), IconSize.entries.map { it.dp })
+    @Test fun iconsStartAtAndroidsNormalSize() {
+        assertEquals(IconSize.N, Settings().iconSize)
+        assertEquals(listOf(38, 46, 48, 52, 56), IconSize.entries.map { it.dp })
     }
 
     @Test fun theIndexSizesItsIconsApartFromTheDock() {
-        assertEquals(IconSize.L, Settings().indexIconSize)
+        assertEquals(IconSize.N, Settings().indexIconSize)
         val s = decodeSettings(encodeSettings(Settings(iconSize = IconSize.XL, indexIconSize = IconSize.M)))
         assertEquals(IconSize.XL to IconSize.M, s.iconSize to s.indexIconSize)
     }

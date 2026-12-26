@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.settings
 
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.ReadoutStyle
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
@@ -363,6 +364,9 @@ private fun IconsSection(s: Settings, apps: List<AppEntry>, onUpdate: Update) = 
                 }
             }
         }
+        val sizes = { now: IconSize, set: (IconSize) -> Unit -> choices(now, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.N to "NORMAL", IconSize.L to "LARGE", IconSize.XL to "HUGE", set = set) }
+        OptionGroup("DOCK ICON SIZE", sizes(s.iconSize) { v -> onUpdate { it.copy(iconSize = v) } }, 5, Modifier.testTag("dockIconSize"), hint = "THE DOCK, AND THE APPS ON CLASSIC'S AND DECK'S HOME")
+        OptionGroup("INDEX ICON SIZE", sizes(s.indexIconSize) { v -> onUpdate { it.copy(indexIconSize = v) } }, 5, Modifier.testTag("indexIconSize"), hint = "EVERY INDEX LIST AND GRID")
         if (s.iconStyle == IconStyle.THEMED) SettingRow("THE TILE BEHIND EVERY THEMED ICON · IN THE DOCK, THE INDEX AND SEARCH") {
             RowLabel("THEMED SHAPE")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {

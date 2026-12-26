@@ -66,8 +66,8 @@ enum class AlphaMode { OFF, TOUCH, ALWAYS }
 
 /** How FOCUS SEARCH lays out the apps under a letter: three to a row, or big rows. */
 enum class FocusLook { TILES, ROWS }
-/** How big app icons are everywhere: the dock, the INDEX lists and grids, the homes. */
-enum class IconSize(val dp: Int) { S(38), M(46), L(52), XL(56) }
+/** How big app icons are: the dock and the homes take one, the INDEX its own. NORMAL is Android's own size. */
+enum class IconSize(val dp: Int) { S(38), M(46), N(48), L(52), XL(56) }
 /** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
@@ -257,9 +257,9 @@ data class Settings(
     /** App icons beside the names in the INDEX, drawn like the dock's. */
     val indexIcons: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
-    val iconSize: IconSize = IconSize.L,
+    val iconSize: IconSize = IconSize.N,
     /** The INDEX's own app icon size, set apart from the dock's. */
-    val indexIconSize: IconSize = IconSize.L,
+    val indexIconSize: IconSize = IconSize.N,
     val iconStyle: IconStyle = IconStyle.MONO,
     /** Package of the icon pack in use; empty means each app uses its own icon. */
     val iconPack: String = "",
