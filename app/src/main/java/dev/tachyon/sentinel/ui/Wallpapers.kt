@@ -20,12 +20,16 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** The 1.3 set: still pictures with depth, one part of each moving with the music. */
+val NewWallpapers = setOf(Wallpaper.ARCH, Wallpaper.DUNES, Wallpaper.BLOCKS, Wallpaper.PRISM, Wallpaper.CORNERS, Wallpaper.DISC, Wallpaper.DOT, Wallpaper.LINE)
+
 /** Wallpapers with too much detail to draw every frame: painted once into a bitmap, then shown as an image. */
 val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE,
-    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
+    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
+
 
 /** Wallpapers with a part that can take the accent color. */
-val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
+val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
 
 private const val W = 360f
 private const val H = 780f
@@ -52,14 +56,20 @@ fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg
             Wallpaper.TILES -> tiles()
             Wallpaper.TIERS -> tiers()
             Wallpaper.LANES -> lanes()
+            Wallpaper.ARCH -> arch()
+            Wallpaper.DUNES -> dunes()
+            Wallpaper.BLOCKS -> blocks()
+            Wallpaper.PRISM -> prism()
+            Wallpaper.CORNERS -> corners()
+            Wallpaper.DISC -> disc()
+            Wallpaper.DOT -> dot()
+            Wallpaper.LINE -> fineLine()
             else -> Unit
         }
     }
     c.restore()
 }
 
-/** The same seeded random as the preview, so each pattern always comes out the same. */
-private class Seeded(private var seed: Long) { fun next(): Float { seed = seed * 16807 % 2147483647; return seed / 2147483647f } }
 
 private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, val tint: Boolean) {
     fun mix(t: Float, to: Int = fg) = ColorUtils.blendARGB(bg, to, t)
@@ -286,6 +296,82 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
         for (k in 46 downTo 1) { val r = 6f + k * 9; stadium(r, fill(bg)); stadium(r - 2, fill(mix(.07f - k * .0004f))) }
         stadium(6f, fill(bg))
         if (tint) stadium(4.5f, fill(mix(.8f, accent)).apply { setShadowLayer(9f, 0f, 0f, accent) })
+    }
+
+    private fun shadow(p: Paint, blur: Float, dx: Float, dy: Float, alpha: Float = .6f, color: Int = 0xFF000000.toInt()) =
+        p.apply { setShadowLayer(blur / 2, dx, dy, ColorUtils.setAlphaComponent(color, (alpha * 255).toInt())) }
+    private fun archPath(r: Float) = Path().apply { moveTo(Arch.CX - r, H + 20); lineTo(Arch.CX - r, Arch.CY); arcTo(RectF(Arch.CX - r, Arch.CY - r, Arch.CX + r, Arch.CY + r), 180f, 180f); lineTo(Arch.CX + r, H + 20) }
+
+    /** Seven flat arches rising from the bottom, dark outside and light inside; the inner one in the accent. */
+    fun arch() {
+        for (k in 0 until Arch.N) c.drawPath(archPath(Arch.radius(k)), fill(if (k == Arch.ACCENT && tint) accent else mix(.1f + .4f * k / (Arch.N - 1))).apply { style = Paint.Style.STROKE; strokeWidth = Arch.WIDTH })
+    }
+
+    /** Five flat dunes, lighter at the back, with a plain sun behind them. */
+    fun dunes() {
+        c.drawCircle(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R, fill(if (tint) accent else mix(.6f)))
+        for (k in 0 until Dunes.LAYERS) c.drawPath(Path().apply { moveTo(-5f, H + 5); var x = -5f; while (x <= W + 5) { lineTo(x, Dunes.top(k, x, 0f, 0f)); x += 5 }; lineTo(W + 5, H + 5); close() }, fill(mix(Dunes.tone(k))))
+    }
+
+    /** A small city seen from straight above: a grid of flat squares, taller blocks bigger and lighter, a few in the accent. */
+    fun blocks() {
+        for (b in Blocks.city) {
+            val side = b.side(0f); val x = Blocks.OX + b.i * Blocks.CELL + (Blocks.CELL - side) / 2; val y = Blocks.OY + b.j * Blocks.CELL + (Blocks.CELL - side) / 2
+            c.drawRoundRect(RectF(x, y, x + side, y + side), 3f, 3f, fill(if (b.hot && tint) accent else mix(.1f + .4f * b.tall)))
+        }
+    }
+
+    /** A plain triangle with a beam going in and a fan of eight flat bands coming out, one in the accent. */
+    fun prism() {
+        c.drawLine(Prism.beamFrom[0], Prism.beamFrom[1], Prism.beamTo[0], Prism.beamTo[1], fill(mix(.5f)).apply { strokeWidth = 2f })
+        for (i in 0 until 8) c.drawPath(prismBand(i), fill(if (i == Prism.ACCENT && tint) accent else mix(.1f + .035f * i)))
+        c.drawPath(Path().apply { moveTo(Prism.top[0], Prism.top[1]); lineTo(Prism.left[0], Prism.left[1]); lineTo(Prism.right[0], Prism.right[1]); close() }, fill(mix(.12f)))
+    }
+
+    private fun prismBand(i: Int) = Path().apply {
+        val (a0, a1) = Prism.band(i); val (ox, oy) = Prism.out[0] to Prism.out[1]
+        moveTo(ox, oy); lineTo(ox + kotlin.math.cos(a0) * 900, oy + sin(a0) * 900); lineTo(ox + kotlin.math.cos(a1) * 900, oy + sin(a1) * 900); close()
+    }
+
+    /** A flat Bauhaus grid of quarter circles, circles and squares in three greys, two in the accent. */
+    fun corners() {
+        val s = Corners.SIDE
+        for (sh in Corners.grid) {
+            val p = fill(if (sh.accent && tint) accent else mix(sh.tone))
+            when {
+                sh.kind < .7f -> { val (cx, cy, start) = Corners.quarter(sh); c.drawArc(RectF(cx - s + 4, cy - s + 4, cx + s - 4, cy + s - 4), start, 90f, true, p) }
+                sh.kind < .85f -> c.drawCircle(sh.x + s / 2, sh.y + s / 2, s / 2 - 8, p)
+                else -> c.drawRect(sh.x + 8, sh.y + 8, sh.x + s - 8, sh.y + s - 8, p)
+            }
+        }
+    }
+
+    /** One large soft disc leaning in from the right edge, a thin accent arc on its rim. */
+    fun disc() {
+        c.drawCircle(Disc.CX, Disc.CY, Disc.R, shadow(Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(Disc.CX - Disc.R, Disc.CY - Disc.R, Disc.CX, Disc.CY + Disc.R, mix(.16f), mix(.03f), Shader.TileMode.CLAMP) }, 40f, -18f, 0f, .7f))
+        discArc(.54f)
+    }
+    fun discArc(sweep: Float) {
+        val r = Disc.R + 14; val deg = Math.toDegrees(sweep.toDouble()).toFloat()
+        c.drawArc(RectF(Disc.CX - r, Disc.CY - r, Disc.CX + r, Disc.CY + r), Math.toDegrees(Disc.MID.toDouble()).toFloat() - deg / 2, deg, false,
+            fill(if (tint) accent else mix(.8f)).apply { style = Paint.Style.STROKE; strokeWidth = 3f; strokeCap = Paint.Cap.ROUND })
+    }
+
+    /** One small accent dot low on the screen and three faint rings. */
+    fun dot() {
+        Dot.rings.forEachIndexed { i, r -> c.drawCircle(Dot.CX, Dot.CY, r, stroke(.1f - i * .025f, 1f)) }
+        val dot = if (tint) accent else mix(.85f)
+        c.drawCircle(Dot.CX, Dot.CY, 7f, shadow(fill(dot), 16f, 0f, 0f, 1f, dot))
+    }
+
+    /** A single fine line across the screen with light falling below it and a short accent segment. */
+    fun fineLine() {
+        val y = FineLine.Y
+        c.drawRect(0f, y, W, y + 220, Paint().apply { shader = LinearGradient(0f, y, 0f, y + 220, ink(.07f), ink(0f), Shader.TileMode.CLAMP) })
+        c.drawLine(0f, y, W, y, stroke(.55f, 1.5f))
+        val seg = if (tint) accent else fg
+        c.drawLine(W / 2 - 30, y, W / 2 + 30, y, fill(seg).apply { strokeWidth = 2.5f; strokeCap = Paint.Cap.ROUND })
     }
 
     /** Film grain: a tile of random specks of the drawing color, repeated over the frame. */

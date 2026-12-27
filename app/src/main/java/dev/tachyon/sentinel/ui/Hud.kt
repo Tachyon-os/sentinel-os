@@ -54,6 +54,8 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.LocalPt
+import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.ui.theme.motion
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,12 +69,16 @@ import androidx.compose.animation.animateColorAsState
 @Composable
 fun HudText(
     text: String, modifier: Modifier = Modifier, size: TextUnit = 11.sp, color: Color = LocalTokens.current.fg,
-    spacing: TextUnit = 0.12.em, display: Boolean = false, style: TextStyle = TextStyle.Default, maxLines: Int = 1,
+    spacing: TextUnit = 0.12.em, display: Boolean = false, style: TextStyle = TextStyle.Default, maxLines: Int = 1, raw: Boolean = false,
+    scroll: Boolean = true,
 ) {
+    // [raw] text is the user's own (an app, a song, a person) and never gets translated
+    val shown = if (raw || !LocalPt.current) text else tr(text)
     // long text scrolls twice and then rests: a marquee that never stops keeps the whole screen drawing every frame
-    val roll = maxLines == 1 && LocalMotion.current
+    // [scroll] off: a label in a tight grid ends in … instead, so a row of names stays still and readable
+    val roll = maxLines == 1 && scroll && LocalMotion.current
     Text(
-        text, if (roll) modifier.basicMarquee(iterations = 2, initialDelayMillis = 1000, repeatDelayMillis = 1000, spacing = MarqueeSpacing(32.dp), velocity = 25.dp) else modifier,
+        shown, if (roll) modifier.basicMarquee(iterations = 2, initialDelayMillis = 1000, repeatDelayMillis = 1000, spacing = MarqueeSpacing(32.dp), velocity = 25.dp) else modifier,
         color = color, fontSize = size, letterSpacing = spacing, maxLines = maxLines, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
         fontFamily = if (display) LocalDisplayFont.current else LocalTextFont.current, style = style, softWrap = maxLines > 1,
     )
@@ -94,7 +100,7 @@ fun spin(periodMs: Int, reverse: Boolean = false): State<Float> {
 
 /** Diagonal hatch strip, the mockup's "////////" bar. */
 @Composable
-fun Hatch(modifier: Modifier = Modifier, color: Color = LocalTokens.current.fg, height: Dp = 5.dp) =
+fun Hatch(modifier: Modifier = Modifier, color: Color = LocalAccent.current, height: Dp = 5.dp) =
     Canvas(modifier.height(height).clipToBounds()) {
         val gap = 5.dp.toPx(); var x = -size.height
         while (x < size.width) { drawLine(color, Offset(x, size.height), Offset(x + size.height, 0f), 2.dp.toPx() / 1.4f); x += gap }
@@ -156,7 +162,8 @@ fun blink(): Float {
 /** How many signals an app has waiting: a small accent circle with the count, "99" at most. */
 @Composable
 fun Badge(count: Int, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current
+    // notification badges wear the second accent, when there is one
+    val accent = dev.tachyon.sentinel.ui.theme.fill2()
     // dark digits on a light accent, light ones on a dark accent
     val ink = if (accent.luminance() > .5f) Color(0xFF050505) else Color.White
     Box(modifier.defaultMinSize(16.dp, 16.dp).background(accent, CircleShape).padding(horizontal = 4.dp).testTag("badge"), Alignment.Center) {

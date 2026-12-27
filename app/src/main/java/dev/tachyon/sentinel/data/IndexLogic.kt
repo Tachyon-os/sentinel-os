@@ -1,6 +1,10 @@
 package dev.tachyon.sentinel.data
 
 const val MAX_DOCK = 5
+/** The fewest typed characters that can open an app on its own. */
+const val AUTO_LAUNCH_MIN = 2
+/** How long the INDEX waits after the last keystroke before opening a unique match. */
+const val AUTO_LAUNCH_DELAY_MS = 400L
 
 fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
     val q = query.trim()
@@ -13,18 +17,30 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
         Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
     }
     return apps.filter { a ->
-        val shown = a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch)))
+        val shown = a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch))))
         shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
             (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
     }.sortedWith(order)
 }
 
+/**
+ * The app a typed query opens by itself: a prefix match on its label, never a private or hidden one, and only when the
+ * match is unique. A unique exact label match beats longer prefix matches, so "chrome" picks Chrome over Chrome Beta.
+ */
+fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry? {
+    val q = query.trim()
+    if (q.length < AUTO_LAUNCH_MIN) return null
+    val matches = apps.filter { it.key !in s.hidden && it.key !in s.privateApps && it.label(s).startsWith(q, ignoreCase = true) }
+    val exact = matches.filter { it.label(s).equals(q, ignoreCase = true) }
+    return exact.singleOrNull() ?: matches.singleOrNull()
+}
+
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
-fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden }
+fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden && it.key !in s.privateApps }
 
 fun dockApps(apps: List<AppEntry>, s: Settings): List<AppEntry> {
     val byKey = apps.associateBy { it.key }
-    return s.dockKeys.filter { it !in s.hidden }.mapNotNull { byKey[it] }.take(MAX_DOCK)
+    return s.dockKeys.filter { it !in s.hidden && it !in s.privateApps }.mapNotNull { byKey[it] }.take(MAX_DOCK)
 }
 
 /** Drops references to apps that are no longer installed. */
@@ -33,6 +49,7 @@ fun Settings.pruned(existing: Set<String>): Settings = copy(
     dock = dock?.filter { it in existing },
     customIcons = customIcons.filterKeys { it in existing },
     hidden = hidden.filter { it in existing },
+    privateApps = privateApps.filter { it in existing },
     order = order.filter { it in existing },
     labels = labels.filterKeys { it in existing },
     categories = categories.filterKeys { it in existing },
@@ -55,6 +72,9 @@ fun Settings.toggleDock(key: String): Settings = when {
 
 fun Settings.moveInDock(key: String, dir: Int) = copy(dock = dockKeys.move(key, dir))
 
+/** Puts [new] in [old]'s slot; [old] leaves the dock but stays a favorite. */
+fun Settings.replaceInDock(old: String, new: String) = copy(dock = dockKeys.map { if (it == old) new else it }.distinct())
+
 /** Swaps [key] with its neighbour in direction [dir]; unchanged at the edges or when absent. */
 fun List<String>.move(key: String, dir: Int): List<String> {
     val i = indexOf(key); val j = i + dir
@@ -69,5 +89,14 @@ fun Settings.freshIndex() = if (keepFilters) this else copy(catFilter = null, fa
 fun letterOf(label: String): Char =
     java.text.Normalizer.normalize(label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
 
+/** The units whose name starts with [letter], in list order, for FOCUS SEARCH. */
+fun underLetter(list: List<AppEntry>, s: Settings, letter: Char) = list.filter { letterOf(it.label(s)) == letter }
+
 /** Each letter's first position in the list, for the alphabet strip. */
 fun letterIndex(labels: List<String>): Map<Char, Int> = buildMap { labels.forEachIndexed { i, l -> putIfAbsent(letterOf(l), i) } }
+
+/** Moves a unit into PRIVATE or back out. */
+fun Settings.togglePrivate(key: String) = copy(privateApps = if (key in privateApps) privateApps - key else privateApps + key)
+
+/** The private units, in name order. */
+fun privateUnits(apps: List<AppEntry>, s: Settings) = apps.filter { it.key in s.privateApps }.sortedBy { it.label(s) }

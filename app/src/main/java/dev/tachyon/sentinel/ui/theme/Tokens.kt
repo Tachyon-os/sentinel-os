@@ -9,8 +9,10 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 
 /** Surface colors; [ink] is drawn with alpha for hairlines, grids and fills. */
-data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color) {
+data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color, val edge: Color = Color.Transparent) {
     fun line(alpha: Float) = ink.copy(alpha = alpha)
+    /** The outline of a surface: the OLED [edge] when there is one, else [usual]. */
+    fun edgeOr(usual: Color) = if (edge.alpha > 0f) edge else usual
 }
 
 // text and lines in the same warm off-white as the WHITE accent
@@ -47,8 +49,30 @@ fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.them
 fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light) ?:
     if (light && s.accent == WHITE_ACCENT) Color(0xFF111111) else Color(s.accent or 0xFF000000)
 
-/** OLED black: the background goes pure black and the panels halfway there, so no palette looks washed out. */
-fun Tokens.oled() = copy(bg = Color.Black, panel = lerp(Color.Black, panel, .5f))
+/**
+ * OLED black: the background goes pure black, and every palette lands where JET STREAM always did: panels a hair off black
+ * in the palette's own tone, and outlines a quiet mix of the [accent] and the text, so a loud accent doesn't ring every card.
+ * Both are set by contrast, not by a fixed share, so a palette with a light or colorful panel ends up as calm as a dark one.
+ */
+fun Tokens.oled(accent: Color): Tokens {
+    // pure black first: panels and tiles stay only just off it, the edges carry the palette, and dim text stays readable
+    val tint = lerp(ink, accent, .15f)
+    return copy(bg = Color.Black, panel = Color.Black.stepTo(lerp(panel, accent, .25f), 1.1), ink = tint, dim = dim.readableOnBlack(), mute = mute.readableOnBlack(),
+        edge = Color.Black.stepTo(lerp(accent, fg, .5f), 1.56))
+}
+
+/** Lifted towards white until it reads as text on black (4.5:1). */
+private fun Color.readableOnBlack(): Color { var out = this; var i = 0; while (contrast(out, Color.Black) < 4.5 && i++ < 20) out = lerp(out, Color.White, .08f); return out }
+
+/** An accent that reads on pure black: lifted towards white until it does. */
+fun liftOnBlack(c: Color): Color { var out = c; var i = 0; while (contrast(out, Color.Black) < 3.0 && i++ < 20) out = lerp(out, Color.White, .1f); return out }
+
+/** This color moved towards [c], as little as it takes to stand [ratio] apart from where it started. */
+private fun Color.stepTo(c: Color, ratio: Double): Color {
+    var f = 0f; var out = this
+    while (f < 1f && contrast(out, this) < ratio) { f += .005f; out = lerp(this, c, f) }
+    return out
+}
 
 /** WCAG contrast ratio, 1.0–21.0. */
 fun contrast(a: Color, b: Color): Double {
@@ -59,3 +83,6 @@ fun contrast(a: Color, b: Color): Double {
 /** "#7b5cff" / "7B5CFF" → 0xFF7B5CFF, anything else → null. */
 fun parseHex(text: String): Long? =
     text.trim().removePrefix("#").takeIf { it.length == 6 && it.all { c -> c.isDigit() || c.uppercaseChar() in 'A'..'F' } }?.toLong(16)?.or(0xFF000000)
+
+/** HIGH CONTRAST: the dim greys pulled most of the way to the text color, and every outline a solid line of it. */
+fun Tokens.contrast() = copy(dim = androidx.compose.ui.graphics.lerp(dim, fg, .6f), mute = androidx.compose.ui.graphics.lerp(mute, fg, .6f), soft = fg, edge = fg.copy(alpha = .55f))

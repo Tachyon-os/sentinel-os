@@ -103,6 +103,13 @@ class IndexLogicTest {
         assertEquals(listOf("k2", "k1", "k3", "k4", "k5"), full.moveInDock("k2", -1).dockKeys)
     }
 
+    @Test fun replaceKeepsTheSlotAndTheFavorite() {
+        val s = Settings(favs = listOf("a", "b", "c"), dock = listOf("a", "b", "c"))
+        assertEquals(listOf("a", "x", "c"), s.replaceInDock("b", "x").dockKeys)
+        assertEquals(listOf("a", "b", "c"), s.replaceInDock("b", "x").favs)
+        assertEquals(listOf("a", "c"), s.replaceInDock("b", "c").dockKeys) // never twice
+    }
+
     @Test fun moveSwapsNeighboursAndClampsAtEdges() {
         val l = listOf("a", "b", "c")
         assertEquals(listOf("b", "a", "c"), l.move("b", -1))
@@ -202,5 +209,63 @@ class IndexLogicTest {
         val apps = listOf(app("Chrome"), app("Docs"), app("Vault"))
         assertEquals(3, unitCount(apps, Settings()))
         assertEquals(2, unitCount(apps, Settings(hidden = listOf(apps[2].key))))
+    }
+
+    @Test fun focusSearchShowsOnlyTheLetter() {
+        val list = listOf(app("Camera"), app("Bank"), app("Clock"), app("Évora"), app("99 Taxi"))
+        val s = Settings(labels = mapOf(list[1].key to "Coins"))
+        assertEquals(listOf("Camera", "Bank", "Clock"), underLetter(list, s, 'C').map { it.name })
+        assertEquals(listOf("Évora"), underLetter(list, s, 'E').map { it.name })
+        assertEquals(listOf("99 Taxi"), underLetter(list, s, '#').map { it.name })
+        assertEquals(false, Settings().focusSearch); assertEquals(FocusLook.TILES, Settings().focusLook)
+    }
+
+    @Test fun autoLaunchMatchesUniquePrefixAndDefaultsOff() {
+        assertEquals(calc, autoLaunchTarget(all, Settings(), "cal"))
+        assertEquals(calc, autoLaunchTarget(all, Settings(), "  cal  "))
+        assertEquals(false, Settings().autoLaunch)
+    }
+
+    @Test fun autoLaunchRejectsAmbiguousPrefix() {
+        val chrome = app("Chrome"); val beta = app("Chrome Beta")
+        assertEquals(null, autoLaunchTarget(listOf(chrome, beta), Settings(), "chr"))
+    }
+
+    @Test fun autoLaunchExactMatchBeatsLongerPrefix() {
+        val chrome = app("Chrome"); val beta = app("Chrome Beta")
+        assertEquals(chrome, autoLaunchTarget(listOf(chrome, beta), Settings(), "chrome"))
+        assertEquals(chrome, autoLaunchTarget(listOf(beta, chrome), Settings(), "CHROME"))
+    }
+
+    @Test fun autoLaunchRejectsTwoExactMatches() {
+        val personal = app("Gmail", 0); val work = app("Gmail", 10)
+        assertEquals(null, autoLaunchTarget(listOf(personal, work), Settings(), "gmail"))
+    }
+
+    @Test fun autoLaunchNeedsAtLeastTwoCharacters() {
+        assertEquals(null, autoLaunchTarget(all, Settings(), "c"))
+        assertEquals(null, autoLaunchTarget(all, Settings(), ""))
+        assertEquals(null, autoLaunchTarget(all, Settings(), "   "))
+        assertEquals(null, autoLaunchTarget(all, Settings(), " c "))
+    }
+
+    @Test fun autoLaunchSkipsHiddenAndPrivateApps() {
+        val magazine = app("Magazine")
+        val hidden = Settings(hidden = listOf(maps.key), hiddenSearch = true)
+        assertEquals(magazine, autoLaunchTarget(listOf(maps, magazine), hidden, "ma"))
+        assertEquals(null, autoLaunchTarget(listOf(maps, magazine), hidden, "maps"))
+        val secret = Settings(privateApps = listOf(gmail.key))
+        assertEquals(null, autoLaunchTarget(all, secret, "gm"))
+    }
+
+    @Test fun autoLaunchMatchesCustomLabelNotSubstringAndIgnoresCase() {
+        val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
+        assertEquals(gmail, autoLaunchTarget(all, s, "wor"))
+        assertEquals(gmail, autoLaunchTarget(all, s, "WoRk"))
+        assertEquals(null, autoLaunchTarget(all, s, "mail"))
+    }
+
+    @Test fun autoLaunchOnEmptyListIsNull() {
+        assertEquals(null, autoLaunchTarget(emptyList(), Settings(), "cal"))
     }
 }

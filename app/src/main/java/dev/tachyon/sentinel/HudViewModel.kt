@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.autoBackupsToDelete
+import dev.tachyon.sentinel.data.autoBackupDue
+import dev.tachyon.sentinel.data.autoBackupName
+import dev.tachyon.sentinel.data.Lingo
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.data.isRaining
@@ -37,10 +41,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.withTimeoutOrNull
+import android.annotation.SuppressLint
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.freshIndex
-import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.data.needsWeather
 import dev.tachyon.sentinel.system.Atmos
 import dev.tachyon.sentinel.system.WeatherSource
 import android.graphics.Typeface
@@ -69,13 +79,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class View { HOME, INDEX, SETTINGS }
+enum class View { HOME, INDEX, SETTINGS, SEARCH, CHECKUP }
 enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
 data class Nav(
     val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null,
     val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false, val iconFor: String? = null,
+    /** SEARCH opened with these words, or SYSTEM CONFIG opened at this section or with this search. */
+    val find: String = "", val section: String? = null,
 )
 
 data class UiState(
@@ -93,6 +105,9 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     val mediaVersion = MutableStateFlow(0)
 
     private val access = MutableStateFlow(readAccess(app))
+    // weather asks for a fresh fetch through this; [wxAt] is when the last one ran
+    private val wxPoke = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var wxAt = 0L
     val notice = UpdateNotice(app)
     private val atmos = MutableStateFlow<Atmos?>(null)
 
@@ -102,20 +117,29 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {
+        autoBackups()
+        // TRAVEL MODE: home's time zone is the one the phone first started in
+        viewModelScope.launch { if (store.settings.first().homeZone.isEmpty()) update { it.copy(homeZone = java.time.ZoneId.systemDefault().id) } }
         // the first start after an update says so once; the details wait pinned in SIGNALS
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
         // the charge alert's level follows settings; the battery listener runs for the whole app
         viewModelScope.launch { store.settings.map { it.chargeAlert }.distinctUntilChanged().collect { Battery.alertAt = it } }
-        // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
+        // weather refreshes every 15 minutes while shown, at once when its settings or location access change, when
+        // home comes back after 15 minutes, and when you've moved about 2 km
         viewModelScope.launch {
-            combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
+            combine(store.settings, access) { s, a -> s.needsWeather.takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource, Readout.AIR in s.slots) } }
                 .distinctUntilChanged()
                 .collectLatest { key ->
                     if (key == null) { atmos.value = null; return@collectLatest }
-                    while (true) {
-                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it; warnRain(it) }
-                        delay(if (atmos.value == null) 60_000 else 30 * 60_000)
-                    }
+                    val moved = LocationListener { wxPoke.tryEmit(Unit) }
+                    val listening = store.settings.first().wxCity.isBlank() && listenForMoves(moved)
+                    try {
+                        while (true) {
+                            WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it; warnRain(it) }
+                            wxAt = System.currentTimeMillis()
+                            withTimeoutOrNull(if (atmos.value == null) 60_000L else WX_EVERY) { wxPoke.first() }
+                        }
+                    } finally { if (listening) getApplication<Application>().getSystemService(LocationManager::class.java).removeUpdates(moved) }
                 }
         }
     }
@@ -128,11 +152,24 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         val (mins, chance) = rainSoon(a.weather.rainSlots, now, isRaining(a.weather.cond)) ?: return
         if (now - rainWarned < 3 * 3_600_000L) return
         rainWarned = now
-        Alerts.post(getApplication(), Alerts.RAIN, if (mins < 15) "RAIN ANY MINUTE NOW" else "RAIN IN $mins MIN", "$chance% chance · ${a.place}")
+        Alerts.post(getApplication(), Alerts.RAIN, if (mins < 15) "RAIN ANY MINUTE NOW" else "RAIN IN $mins MIN", (if (Lingo.pt) "$chance% de chance · " else "$chance% chance · ") + a.place)
     }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
     // several permission and binder checks: off the main thread, so coming back home never waits on them
+    /** Back on home: weather older than 15 minutes is fetched again. */
+    /** A fresh forecast now, from the weather page. */
+    fun wxRefresh() { wxPoke.tryEmit(Unit) }
+    fun wxResume() { if (System.currentTimeMillis() - wxAt > WX_EVERY) wxPoke.tryEmit(Unit) }
+
+    /** Hears fixes other apps already asked for (no extra battery) and calls [moved] after about 2 km. */
+    @SuppressLint("MissingPermission")
+    private fun listenForMoves(moved: LocationListener): Boolean {
+        val app = getApplication<Application>()
+        if (app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        return runCatching { app.getSystemService(LocationManager::class.java).requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 5 * 60_000L, 2000f, moved, Looper.getMainLooper()); true }.getOrDefault(false)
+    }
+
     fun refreshAccess() { viewModelScope.launch(Dispatchers.Default) { access.value = readAccess(getApplication()) } }
     fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
@@ -141,6 +178,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         nav.update { Nav(view = view) }
     }
     fun openQuick(tab: QuickTab) = nav.update { it.copy(quick = tab) }
+    fun openSearch(words: String = "") = nav.update { Nav(view = View.SEARCH, find = words) }
+    fun openSettings(section: String? = null, find: String = "") = nav.update { Nav(view = View.SETTINGS, section = section, find = find) }
     fun openMenu(key: String) = nav.update { it.copy(menuKey = key) }
     fun toast(text: String?) = nav.update { it.copy(toast = text) }
 
@@ -161,7 +200,14 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Starts the app right away, with its launch sound, and leaves home clean behind it. */
     fun launch(key: String) {
-        repo.launch(key)
+        val s = ui.value.settings
+        // FOCUS MODE: the apps left out stay shut until the timer ends
+        if (dev.tachyon.sentinel.data.focusLocked(s, key, System.currentTimeMillis())) {
+            toast("LOCKED UNTIL ${dev.tachyon.sentinel.system.clockOf(s.focusUntil)} · FOCUS"); return
+        }
+        // OPEN FROM THE ICON: the app grows out of where it was tapped
+        if (s.openFromIcon) repo.launch(key, LastTouch.bounds(), LastTouch.options()) else repo.launch(key)
+        update { it.copy(recentApps = (listOf(key) + it.recentApps.filter { k -> k != key }).take(8)) }
         ui.value.settings.let { if (it.sound && !it.silent) Sounds.play(Cue.LAUNCH) }
         viewModelScope.launch { usage.bump(key) }
         nav.update { Nav() }
@@ -186,6 +232,13 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         val saved = runCatching { app.contentResolver.openInputStream(uri)?.let { media.saveWallpaper(it, displayName(uri) ?: "image.jpg") } }.getOrNull()
         if (saved == null) return@launch toast("COULD NOT READ THAT IMAGE // TRY ANOTHER")
         store.update { it.copy(wallpaper = Wallpaper.CUSTOM) }
+        mediaVersion.update { it + 1 }
+    }
+
+    /** Your own image goes; if it was the wallpaper, home goes back to none. */
+    fun deleteWallpaper() = viewModelScope.launch(Dispatchers.IO) {
+        media.deleteWallpaper()
+        store.update { if (it.wallpaper == Wallpaper.CUSTOM) it.copy(wallpaper = Wallpaper.NONE) else it }
         mediaVersion.update { it + 1 }
     }
 
@@ -255,21 +308,69 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         }.orEmpty()
     }.getOrDefault(emptyList())
 
+    /** Deletes one backup from the folder, then lists the folder again. */
+    fun deleteBackup(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val gone = runCatching { DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, uri) }.getOrDefault(false)
+        toast(if (gone) "BACKUP DELETED" else "COULD NOT DELETE // PICK THE BACKUP FOLDER AGAIN")
+        listBackups()
+    }
+
+    /** QUICK NOTE's composer, over everything; notes are kept pinned at the top of SIGNALS. */
+    val noteOpen = MutableStateFlow(false)
+    fun openNote() { noteOpen.value = true }
+    fun saveNote(text: String) { text.trim().takeIf { it.isNotEmpty() }?.let { t -> update { it.copy(quickNotes = (listOf(t) + it.quickNotes).take(20)) } }; noteOpen.value = false }
+    /** FOCUS MODE's sheet: pick the apps to keep, then how long. */
+    val focusOpen = MutableStateFlow(false)
+    fun startFocus(keys: List<String>, minutes: Int) {
+        update { it.copy(focusApps = keys, focusUntil = System.currentTimeMillis() + minutes * 60_000L) }; focusOpen.value = false
+    }
+    fun endFocus() = update { it.copy(focusApps = emptyList(), focusUntil = 0) }
+
+    fun clearNote(i: Int) = update { it.copy(quickNotes = it.quickNotes.filterIndexed { n, _ -> n != i }) }
+
+    /**
+     * AUTO BACKUP: checked a minute after start and then every hour; when one is due and the battery isn't low it saves
+     * Sentinel-NN-…-auto.zip and deletes the automatic ones past the newest five. Yours are never touched.
+     */
+    private fun autoBackups() = viewModelScope.launch(Dispatchers.IO) {
+        val prefs = getApplication<Application>().getSharedPreferences("backup", 0)
+        delay(60_000)
+        while (true) {
+            val s = store.settings.first(); val b = Battery.state.value
+            val lowBattery = b != null && !b.charging && b.level < 20
+            if (s.backupFolder.isNotEmpty() && !lowBattery && autoBackupDue(s.autoBackup, prefs.getLong("lastAuto", 0), System.currentTimeMillis())) {
+                if (saveBackup(s, auto = true) != null) {
+                    prefs.edit().putLong("lastAuto", System.currentTimeMillis()).apply()
+                    val files = folderFiles(s.backupFolder)
+                    autoBackupsToDelete(files.map { it.first }).forEach { gone -> files.firstOrNull { it.first == gone }?.let { runCatching { DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, it.second) } } }
+                    listBackups(s.backupFolder)
+                }
+            }
+            delay(3_600_000)
+        }
+    }
+
     /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder: every setting, plus the wallpaper and font files. */
     fun exportBackup() = viewModelScope.launch(Dispatchers.IO) {
-        val app = getApplication<Application>(); val s = store.settings.first()
-        val saved = runCatching {
+        val s = store.settings.first(); val saved = saveBackup(s, auto = false)
+        toast(saved?.let { "SAVED // $it" } ?: "COULD NOT SAVE // PICK THE BACKUP FOLDER AGAIN")
+        listBackups(s.backupFolder)
+    }
+
+    /** The backup file's name once written, or null when the folder can't be written. */
+    private fun saveBackup(s: Settings, auto: Boolean): String? {
+        val app = getApplication<Application>()
+        return runCatching {
             val tree = Uri.parse(s.backupFolder)
             val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val name = backupName(nextBackupNumber(folderFiles(s.backupFolder).map { it.first }), LocalDate.now())
+            val number = nextBackupNumber(folderFiles(s.backupFolder).map { it.first })
+            val name = if (auto) autoBackupName(number, LocalDate.now()) else backupName(number, LocalDate.now())
             val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name) ?: error("no document")
             (app.contentResolver.openOutputStream(doc) ?: error("no stream")).use { out ->
                 writeBackup(out, encodeSettings(s), media.wallpaper?.let { (media.wallpaperName ?: it.name) to it }, media.font?.let { (media.fontName ?: it.name) to it })
             }
             name
         }.getOrNull()
-        toast(saved?.let { "SAVED // $it" } ?: "COULD NOT SAVE // PICK THE BACKUP FOLDER AGAIN")
-        listBackups(s.backupFolder)
     }
 
     /** Restores settings, wallpaper and font from a backup zip; this phone keeps its own backup folder. */
@@ -314,6 +415,13 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
         Action.SILENT -> update { it.copy(silent = !it.silent) }
-        Action.NONE -> Unit
+        Action.SEARCH -> open(View.SEARCH)
+        Action.NOTE -> openNote()
+        Action.FOCUS -> focusOpen.value = true
+        // side pages slide in on home itself
+        Action.NONE, Action.WEATHER, Action.MONTH -> Unit
     }
 }
+
+/** How often weather is fetched while home is in use. */
+const val WX_EVERY = 15 * 60_000L

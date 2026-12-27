@@ -50,7 +50,7 @@ class WallpaperFlowTest {
         }
         pick(Wallpaper.HORIZON)
         rule.onNodeWithText("ACCENT · HORIZON").assertExists()
-        rule.onNodeWithText("DRAWN IN THE ACCENT").assertExists()
+        rule.onNodeWithText("Drawn in the accent").assertExists()
         pick(Wallpaper.LANES)
         rule.onNodeWithText("ACCENT · LANES").performScrollTo()
         rule.onNodeWithTag("toggle_ACCENT").performScrollTo().performClick()
@@ -90,5 +90,17 @@ class WallpaperFlowTest {
         val s = Settings(wallpaper = Wallpaper.LOOP)
         rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, {}, {}, null, null) {} } }
         assertTrue(rule.onAllNodesWithTag("reactive").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun yourOwnImageGoesOnASecondTap() {
+        var deleted = 0
+        val s = Settings(wallpaper = Wallpaper.CUSTOM)
+        rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, {}, {}, null, "me.jpg", { deleted++ }) {} } }
+        rule.onNodeWithTag("wallRail").performScrollToNode(hasTestTag("wallDelete"))
+        rule.onNodeWithTag("wallDelete").performClick()
+        rule.onNodeWithText("TAP AGAIN").assertExists()
+        rule.runOnIdle { assertEquals(0, deleted) }
+        rule.onNodeWithTag("wallDelete").performClick()
+        rule.runOnIdle { assertEquals(1, deleted) }
     }
 }

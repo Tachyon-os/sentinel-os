@@ -12,6 +12,10 @@ import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Build
 import dev.tachyon.sentinel.system.IconPacks
 import dev.tachyon.sentinel.data.parseIconRef
 import androidx.compose.ui.graphics.ImageBitmap
@@ -29,7 +33,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
     @Volatile private var targets = emptyMap<String, Pair<ComponentName, UserHandle>>()
     private val io = Dispatchers.IO.limitedParallelism(1) // refreshes run one at a time, in order
     // sized by memory, not count: about 100 dock-size icons, so a long app list can't push the heap into long GC pauses
-    private val icons = object : LruCache<String, ImageBitmap>(12 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
+    private val icons = object : LruCache<String, ImageBitmap>(32 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
 
@@ -90,6 +94,26 @@ class AppsRepository(private val context: Context, private val settings: Setting
         drawable?.toBitmap(ICON_PX, ICON_PX)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
     }
 
+    private val noMono = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    /**
+     * The app's own monochrome icon (Android 13 and later), cut like a normal icon with its safe zone filling the tile, for
+     * THEMED; null when the app ships none. Call off the main thread.
+     */
+    fun monoIcon(key: String): ImageBitmap? {
+        if (Build.VERSION.SDK_INT < 33) return null
+        if (key in noMono) return null
+        icons["mono|$key"]?.let { return it }
+        val (c, user) = targets[key] ?: return null
+        val mono = (launcher.resolveActivity(Intent().setComponent(c), user)?.getIcon(0) as? AdaptiveIconDrawable)?.monochrome
+        if (mono == null) { noMono += key; return null }
+        // an adaptive layer is 108 dp with the visible 72 in the middle: draw it half again as big so the middle fills the tile
+        val o = ICON_PX / 4
+        val b = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        mono.setBounds(-o, -o, ICON_PX + o, ICON_PX + o); mono.draw(Canvas(b))
+        return b.asImageBitmap().also { icons.put("mono|$key", it) }
+    }
+
     /** A notification's icon: its app's, or for apps with no launcher entry (screenshots, system) the package's. Kept like the others. */
     fun signalIcon(key: String?, pkg: String, iconPack: String = "", picked: String? = null): ImageBitmap? = key?.let { icon(it, iconPack, picked) }
         ?: icons["#$pkg"] ?: runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()?.also { icons.put("#$pkg", it) }
@@ -112,9 +136,9 @@ class AppsRepository(private val context: Context, private val settings: Setting
         runCatching { launcher.startShortcut(c.packageName, id, null, null, user) }
     }
 
-    fun launch(key: String, bounds: Rect? = null) {
+    fun launch(key: String, bounds: Rect? = null, options: android.os.Bundle? = null) {
         val (c, user) = targets[key] ?: return
-        try { launcher.startMainActivity(c, user, bounds, null) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
+        try { launcher.startMainActivity(c, user, bounds, options) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
     }
 
     fun openInfo(key: String) {

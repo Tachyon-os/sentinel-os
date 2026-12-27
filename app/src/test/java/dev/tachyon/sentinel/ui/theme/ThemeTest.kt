@@ -7,6 +7,7 @@ import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 import java.io.File
+import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -97,13 +98,15 @@ class PaletteThemeTest {
     }
 
     @Test fun catppuccinSwapsToTheMatchingFlavorAccent() {
-        assertEquals(Color(0xFF8839EF), effectiveAccent(Settings(accent = 0xFFCBA6F7, palette = "CATPPUCCIN · MOCHA"), light = true))
-        assertEquals(Color(0xFFCBA6F7), effectiveAccent(Settings(accent = 0xFF8839EF, palette = "CATPPUCCIN · LATTE"), light = false))
+        // the picked color holds on the other side too, as long as it shows there
+        assertEquals(Color(0xFFCBA6F7), effectiveAccent(Settings(accent = 0xFFCBA6F7, palette = "CATPPUCCIN · MOCHA"), light = true))
+        assertEquals(Color(0xFF8839EF), effectiveAccent(Settings(accent = 0xFF8839EF, palette = "CATPPUCCIN · LATTE"), light = false))
     }
 
-    @Test fun lightAccentsStayReadable() {
+    @Test fun lightAccentsStayTrueAndShow() {
         val s = Settings(accent = 0xFF8FBCBB, palette = "NORD")
-        assertTrue(contrast(effectiveAccent(s, light = true), tokensFor(s, light = true).bg) >= 3.0)
+        assertEquals(Color(0xFF8FBCBB), effectiveAccent(s, light = true))
+        assertTrue(contrast(effectiveAccent(s, light = true), tokensFor(s, light = true).bg) >= 1.6)
         assertEquals(Color(0xFF8FBCBB), effectiveAccent(s, light = false))
     }
 
@@ -113,13 +116,22 @@ class PaletteThemeTest {
         assertEquals(Settings(accent = 0xFFFF5A60), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFFF5A60))
     }
 
-    @Test fun herbPalettesReadOnBothSides() {
+    @Test fun herbPalettesShowOnBothSides() {
         val herbs = Palettes.filter { it.name.startsWith("HERB ") }
-        assertEquals(listOf(1924, 1959, 2132, 2102, 1873, 2254, 1668).map { "HERB $it" }, herbs.map { it.name })
+        assertEquals(listOf(2132, 2102, 1668).map { "HERB $it" }, herbs.map { it.name })
         for (p in herbs) for ((_, hex) in p.colors) for (light in listOf(false, true)) {
             val s = Settings(palette = p.name, accent = hex)
             val accent = paletteAccent(s, light) ?: error("${p.name} has no accent")
-            assertTrue(contrast(accent, tokensFor(s, light).bg) >= 3.0, "${p.name} ${hex.toString(16)} light=$light")
+            assertTrue(contrast(accent, tokensFor(s, light).bg) >= 1.6, "${p.name} ${hex.toString(16)} light=$light")
+        }
+    }
+
+    @Test fun limelightShowsOnBothSides() {
+        val p = Palettes.first { it.name == "LIMELIGHT" }
+        for ((_, hex) in p.colors) for (light in listOf(false, true)) {
+            val s = Settings(palette = p.name, accent = hex); val t = tokensFor(s, light)
+            assertTrue(contrast(paletteAccent(s, light)!!, t.bg) >= 1.6, "${hex.toString(16)} light=$light")
+            assertTrue(contrast(t.fg, t.bg) >= 4.5 && contrast(t.dim, t.bg) >= 3.0, "text light=$light")
         }
     }
 }
@@ -134,21 +146,10 @@ class SwitchTest {
         assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFF5A60), light, dark))
     }
 
-    @Test fun mossyLeadsWithMatchaOnDeepGreen() {
-        val mossy = Palettes.first { it.name == "MOSSY" }
-        assertEquals("MATCHA" to 0xFFA9C93E, mossy.colors.first())
-        val s = pick(Settings(), mossy, 0xFFA9C93E)
-        assertEquals(Color(0xFF0F2A12), tokensFor(s, light = false).bg)
-        assertEquals(Color(0xFFFFF4E6), tokensFor(s, light = true).bg)
-        // the bright green stays itself on the deep side and turns to its darker twin on the cream one
-        assertEquals(Color(0xFFA9C93E), paletteAccent(s, light = false))
-        assertEquals(Color(0xFF5E7A10), paletteAccent(s, light = true))
-    }
-
     @Test fun aPaletteBringsItsOwnPairAndOthersGetTheFurthestHue() {
-        val mossy = Palettes.first { it.name == "MOSSY" }
-        assertEquals(0xFFFF4F6D, pairFor(mossy, 0xFFA9C93E))
-        assertEquals(0xFFA9C93E, pairFor(mossy, 0xFFFF4F6D))
+        val ayu = Palettes.first { it.name == "AYU" }
+        assertEquals(0xFF59C2FF, pairFor(ayu, 0xFFE6B450))
+        assertEquals(0xFFE6B450, pairFor(ayu, 0xFF59C2FF))
         // MOCHA's GREEN is not half of its pair: its partner is the accent furthest round the wheel, never itself
         val mocha = Palettes.first { it.name == "CATPPUCCIN · MOCHA" }
         assertTrue(pairFor(mocha, 0xFFA6E3A1) != 0xFFA6E3A1)
@@ -163,8 +164,30 @@ class SwitchTest {
         assertEquals(null, pick(loud.copy(accent2 = 0xFF111111), Palettes.first { it.name == "LOUD" }, 0xFFE2241F).accent2)
     }
 
+    @Test fun aSecondAccentYouCouldntTellApartIsTurnedRoundTheWheel() {
+        // a palette that isn't built in has no pair, so the second would be the first again
+        val mine = Settings(palette = "MINE", accent = 0xFF3D6BFF, twoAccents = true)
+        val second = secondAccent(mine, light = false)!!
+        assertTrue(!twins(second.toArgb().toLong() and 0xFFFFFFFFL, 0xFF3D6BFF), "$second")
+        // a pair that already differs in brightness stays as it is
+        assertEquals(Color(0xFFF0ECE4), secondAccent(Settings(palette = "LOUD", accent = 0xFFE2241F, twoAccents = true), light = false))
+    }
+
+    @Test fun anAccentIsTheSameColorOnBothSides() {
+        // AMBER and INDIGO's CORAL stay as picked on the light side, not a darker brown twin
+        assertEquals(Color(0xFFF6A403), paletteAccent(Settings(palette = "AMBER", accent = 0xFFF6A403), light = true))
+        assertEquals(Color(0xFFFF8A5C), paletteAccent(Settings(palette = "INDIGO", accent = 0xFFFF8A5C), light = true))
+        // a white that would vanish on the light side turns to the ink, never a color of another hue
+        val platinum = Settings(palette = "JET STREAM", accent = 0xFFDFEAE8)
+        assertEquals(tokensFor(platinum, light = true).fg, paletteAccent(platinum, light = true))
+        assertEquals(tokensFor(platinum, light = true).dim, secondAccent(platinum.copy(twoAccents = true), light = true))
+        val mist = Settings(palette = "AMBER", accent = 0xFFE7E7E7)
+        assertTrue(contrast(paletteAccent(mist, light = true)!!, tokensFor(mist, light = true).bg) >= 1.6)
+    }
+
     @Test fun everyNewPaletteHasBothSidesAndAPair() {
-        val names = listOf("CLOUD", "SHADES", "JET STREAM", "NOIR", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "ROSE", "AMBER", "VOLT")
+        val names = listOf("CLOUD", "SHADES", "JET STREAM", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "AMBER", "NEBULA", "INDIGO",
+            "OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH")
         for (n in names) {
             val p = Palettes.first { it.name == n }
             assertTrue(p.dark != null && p.light != null && p.pair != null, n)
@@ -172,17 +195,44 @@ class SwitchTest {
         }
     }
 
+    @Test fun ayuKeepsItsAccentOnBothSides() {
+        val s = Settings(palette = "AYU", accent = 0xFFE6B450)
+        assertEquals(Color(0xFFE6B450), paletteAccent(s, light = false))
+        assertEquals(Color(0xFFE6B450), paletteAccent(s, light = true))
+    }
+
     @Test fun oledTurnsTheBackgroundBlack() {
-        val t = tokensFor(Settings(palette = "SATOSHI"), light = false).oled()
+        val t = tokensFor(Settings(palette = "SATOSHI"), light = false).oled(Color(SENTINEL_RED))
         assertEquals(Color.Black, t.bg)
         assertEquals(Color(0xFFFFFFFF), t.fg)
     }
 
+    // on pure black the panels would vanish, so they get a quiet outline leaning to the accent; without OLED they keep their own
+    @Test fun oledOutlinesPanelsInTheAccent() {
+        val plain = tokensFor(Settings(), light = false); val oled = plain.oled(Color(SENTINEL_RED))
+        assertTrue(oled.edge.red > oled.edge.blue, "the edge leans to the red accent")
+        assertEquals(oled.edge, oled.edgeOr(Color.White))
+        assertEquals(Color.White, plain.edgeOr(Color.White))
+    }
+
+    // every palette on OLED lands in the same place: the same step for panels and edges, and dim text readable on the black
+    @Test fun oledLooksTheSameOnEveryPalette() = Palettes.filter { it.dark != null }.forEach { p ->
+        val t = p.dark!!.oled(Color(p.colors.first().second or 0xFF000000))
+        assertTrue(contrast(t.panel, Color.Black) in 1.07..1.14, "${p.name} panel ${contrast(t.panel, Color.Black)}")
+        assertTrue(contrast(t.dim, Color.Black) >= 4.5, "${p.name} dim text ${contrast(t.dim, Color.Black)}")
+        assertTrue(contrast(t.edge, Color.Black) in 1.5..1.62, "${p.name} edge ${contrast(t.edge, Color.Black)}")
+    }
+
+    @Test fun darkAccentsAreLiftedOnBlack() {
+        assertTrue(contrast(liftOnBlack(Color(0xFF004A80)), Color.Black) >= 3.0)
+        assertEquals(Color(SENTINEL_RED), liftOnBlack(Color(SENTINEL_RED)))
+    }
+
     @Test fun favoritesResolveInStarOrderAndWearWithTheirFirstAccent() {
-        val s = Settings(favPalettes = listOf("VOLT", "GONE", "SENTINEL"), palette = "VOLT", accent = 0xFFD1FF00)
+        val s = Settings(favPalettes = listOf("NORD", "GONE", "SENTINEL"), palette = "NORD", accent = 0xFF8FBCBB)
         val favs = favorites(s)
         // a palette that no longer exists drops out
-        assertEquals(listOf("VOLT", "SENTINEL"), favs.map { it.key })
+        assertEquals(listOf("NORD", "SENTINEL"), favs.map { it.key })
         assertEquals(listOf(true, false), favs.map { it.worn })
         val worn = favs[1].wear(s)
         assertEquals("", worn.palette)

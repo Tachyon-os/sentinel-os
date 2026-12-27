@@ -61,7 +61,7 @@ import dev.tachyon.sentinel.data.PlayerLook
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.VizStyle
 import dev.tachyon.sentinel.ui.home.PlayerSheet
-import dev.tachyon.sentinel.ui.settings.PlayerLookGroup
+import dev.tachyon.sentinel.ui.settings.VisualizerPicker
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
@@ -196,7 +196,7 @@ class FaceShots {
             rule.waitForIdle()
             save(dir, "settings_$title", "settings")
             if (title == "PALETTE") {
-                rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
+                rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_POIMANDRES"))
                 rule.waitForIdle()
                 save(dir, "settings_PALETTE_LIST", "settings")
             }
@@ -217,9 +217,9 @@ class FaceShots {
             rule.waitForIdle()
             save(dir, "wall_${w.name}", "wall")
         }
-        // ACCENT on every wallpaper, on VOLT's lime: the four new ones paint one part, the rest draw in it
+        // ACCENT on every wallpaper, on NOT YELLOW: the four new ones paint one part, the rest draw in it
         for (w in Wallpaper.entries - Wallpaper.CUSTOM - Wallpaper.NONE) {
-            s = base.copy(wallpaper = w, wpAccent = true, palette = "VOLT", accent = 0xFFD1FF00)
+            s = base.copy(wallpaper = w, wpAccent = true, palette = "NOT YELLOW", accent = 0xFFF3CE34)
             rule.waitForIdle()
             save(dir, "wall_${w.name}_ACCENT", "wall")
         }
@@ -240,7 +240,7 @@ class FaceShots {
         var picker by mutableStateOf(false)
         rule.mainClock.autoAdvance = false // the track plays forever, so the test moves the clock itself
         rule.setContent { HudTheme(s, 12, null) {
-            if (picker) Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("looks")) { PlayerLookGroup(s) {} }
+            if (picker) Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("looks")) { VisualizerPicker(s, {}, true, {}, {}) }
             else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(track, false, {}, {}, {}, s) }
         } }
         for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "player_${look.name}", "player") }
@@ -291,13 +291,53 @@ class FaceShots {
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(800); save(dir, "month_${theme.name}", "month") }
     }
 
+    @Test fun briefingDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var s by mutableStateOf(base)
+        val now = System.currentTimeMillis(); val h = java.time.LocalTime.now().let { it.hour + it.minute / 60f }
+        val plans = listOf(Triple(3.3f, 1f, "Design review"), Triple(5.8f, 1f, "Lunch"), Triple(11.8f, 2f, "Gym"))
+            .map { (at, long, name) -> dev.tachyon.sentinel.data.DayPlan(h + at, h + at + long, now + (at * 3_600_000).toLong(), name) }
+        val wx = dev.tachyon.sentinel.data.Weather(24, "RAIN", 8, 27, 19, 80, hourRain = List(24) { listOf(10, 10, 15, 20, 25, 30, 55, 80, 85, 70, 45, 30, 20, 15, 10, 10)[(it - h.toInt() + 24) % 24 % 16] })
+        val waiting = listOf("Chat" to 3, "GitHub" to 2, "Mail" to 2, "News" to 1, "Bank" to 1)
+            .map { (app, n) -> dev.tachyon.sentinel.data.Signal(app, "pkg.$app", 0, "", "", 0, false, false, app = app, count = n) }
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                androidx.compose.foundation.layout.Box(Modifier.testTag("brief").width(360.dp).height(780.dp)) {
+                    dev.tachyon.sentinel.ui.home.BriefingSheet(java.time.LocalDate.now(), "USER-01", plans, wx, dev.tachyon.sentinel.ui.home.Power(82, false, 845), waiting) {}
+                }
+            }
+        }
+        for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(1600); save(dir, "briefing_${theme.name}", "brief") }
+    }
+
+    @Test fun monthPageDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val today = java.time.LocalDate.of(2026, 12, 19)
+        fun at(h: Int) = today.atTime(h, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val plans = listOf(dev.tachyon.sentinel.data.CalEvent(today, at(10), "Design review", "WORK", 0xFF6FB6FF.toInt(), end = at(12), place = "Studio, room 2"),
+            dev.tachyon.sentinel.data.CalEvent(today, at(13), "Lunch with Ana", "FRIENDS", 0xFFC99BFF.toInt(), end = at(14), place = "Café Lisboa"),
+            dev.tachyon.sentinel.data.CalEvent(today, at(19), "Gym", "GYM", 0xFFF2C14E.toInt(), end = at(20)),
+            dev.tachyon.sentinel.data.CalEvent(today.plusDays(1), at(11), "Market", "HOME", 0xFF7AD37A.toInt()))
+        rule.setContent { HudTheme(base, 12, null) { androidx.compose.foundation.layout.Box(Modifier.testTag("page").width(360.dp).height(760.dp)) {
+            dev.tachyon.sentinel.ui.home.MonthPage(today, java.time.YearMonth.of(2026, 12), plans, {}, {}) {} } } }
+        rule.mainClock.advanceTimeBy(800); save(dir, "month_page", "page")
+    }
+
+    @Test fun trayDockDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val apps = listOf("Mochy", "Duck", "Chat", "Camera", "Photos").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        val s = base.copy(dockStyle = dev.tachyon.sentinel.data.DockStyle.TRAY, iconSize = dev.tachyon.sentinel.data.IconSize.XL, dockLabel = dev.tachyon.sentinel.data.DockLabel.ICON)
+        rule.setContent { HudTheme(s, 12, null) { androidx.compose.foundation.layout.Box(Modifier.testTag("page").width(360.dp)) {
+            dev.tachyon.sentinel.ui.home.DockPreview(apps, s) } } }
+        rule.mainClock.advanceTimeBy(500); save(dir, "dock_tray", "page")
+    }
+
     @Test fun readoutDetailsDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         val temps = listOf(21, 20, 20, 19, 19, 19, 20, 22, 24, 25, 27, 28, 29, 29, 28, 27, 26, 25, 24, 23, 22, 22, 21, 21)
         val rain = listOf(10, 10, 5, 0, 0, 0, 0, 5, 10, 20, 40, 70, 100, 100, 90, 60, 40, 20, 10, 10, 5, 5, 5, 0)
         val samples = listOf(
             Detail("PWR", "76%", lines = "ON BATTERY" to "~9H 40M LEFT", caption = "LAST 3 HOURS", pic = Pic.Cells(76, listOf(.92f, .9f, .88f, .85f, .82f, .8f, .78f, .76f)), tiles = listOf("TIME LEFT" to "~9H 40M", "TEMPERATURE" to "31.2°C", "VOLTAGE" to "4.02 V", "HEALTH" to "GOOD")),
-            Detail("FUEL", "9H 40M", lines = "LEFT AT THIS RATE" to "EMPTY ~22:00", caption = "NOW TO EMPTY", pic = Pic.Runway(76, "12:20", "EMPTY ~22:00"), tiles = listOf("LEVEL" to "76%", "EMPTY AT" to "~22:00")),
             Detail("NET", "4.2 M/S", lines = "WIFI" to "PEAK 9.8 M/S", caption = "LAST MINUTE", pic = Pic.Trace(listOf(.1f, .3f, .2f, .5f, .7f, .4f, 1f, .6f, .4f, .5f)), tiles = listOf("CONNECTION" to "WIFI", "PEAK" to "9.8 M/S")),
             Detail("STOR", "41 GB", "FREE", "OF 128 GB" to "68% USED", "STORAGE", Pic.Ring(.68f, "87 GB", "41 GB"), listOf("USED" to "87 GB", "TOTAL" to "128 GB")),
             Detail("DATA", "6.4 GB", lines = "MOBILE · DECEMBER" to "LIMIT 10 GB", caption = "EACH DAY THIS MONTH", pic = Pic.Days(listOf(.3f, .5f, .2f, .6f, .4f, .8f, .3f, .2f, .5f, .7f, .4f, .3f, 1f), 31, .64f), tiles = listOf("TODAY" to "420 MB", "THIS MONTH" to "6.4 GB")),

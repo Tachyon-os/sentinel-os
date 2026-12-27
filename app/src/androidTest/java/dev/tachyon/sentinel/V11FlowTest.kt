@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -75,7 +76,7 @@ class V11FlowTest {
         rule.setContent { HudTheme(Settings(), 12, null) { SystemConfig(Settings(), apps, {}, {}) } }
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("creator"))
         rule.onNodeWithTag("creator").assertExists()
-        rule.onNodeWithText("GITHUB PROFILE ›").assertExists()
+        rule.onNodeWithContentDescription("Open Tachyon's GitHub profile").assertExists()
     }
 
     @Test fun wallpaperPickerAppliesThePickedOne() {
@@ -91,8 +92,10 @@ class V11FlowTest {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { FontPicker(s, { s = it(s) }, {}, null) {} } }
         rule.onNodeWithTag("font_ORBITRON_display").performScrollTo().performClick()
-        rule.onNodeWithTag("font_JET_text").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.JET, s.body) }
+        rule.onNodeWithTag("slot_text").performScrollTo().performClick()
+        rule.onNodeWithTag("jump_ROUND").performScrollTo().performClick()
+        rule.onNodeWithTag("font_NUNITO_text").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.NUNITO, s.body) }
     }
 
     @Test fun settingsOpenFromTheEndOfTheIndex() {

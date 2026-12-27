@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.theme.fill2
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.derivedStateOf
@@ -64,6 +69,26 @@ import kotlin.math.roundToInt
 private const val GEAR = '*'
 private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ*".toList()
 
+/** One frame of the glide: a quarter of the way to item [goal], measured with the rows on screen; false once there (or stuck at an end). */
+private fun androidx.compose.foundation.gestures.ScrollScope.easeToward(list: LazyListState, goal: Int): Boolean {
+    val rows = list.layoutInfo.visibleItemsInfo
+    val distance = rows.firstOrNull { it.index == goal }?.offset?.toFloat()
+        ?: if (rows.isEmpty()) return false else (goal - list.firstVisibleItemIndex) * rows.sumOf { it.size }.toFloat() / rows.size - list.firstVisibleItemScrollOffset
+    if (kotlin.math.abs(distance) < 1f) return false
+    // far letters: one jump to a screen short of the goal, then glide the last screen; gliding the whole way builds a new screen
+    // of rows every frame and stutters on a long list
+    val screen = list.layoutInfo.viewportSize.height.toFloat()
+    if (kotlin.math.abs(distance) > screen * 2) return kotlin.math.abs(scrollBy(distance - kotlin.math.sign(distance) * screen)) > .1f
+    val step = distance * .25f
+    return kotlin.math.abs(scrollBy(if (kotlin.math.abs(step) < 1f) distance else step)) > .1f
+}
+
+/**
+ * FOCUS SEARCH: the strip reports instead of scrolling. [onLetter] as the finger lands on a letter, [onPoint] with the finger's
+ * place on screen once it slides off the strip toward the apps (null when it comes back), [onLift] when it lets go (its place, or null on the strip).
+ */
+class FocusHooks(val onLetter: (Char) -> Unit, val onPoint: (Offset?) -> Unit, val onLift: (Offset?) -> Unit)
+
 /** How much of each list edge the strip takes. */
 val StripWidth = 28.dp
 
@@ -72,14 +97,19 @@ val StripWidth = 28.dp
  * toward it in a wave, like Niagara, and the letter under it shows large beside the wave. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
  */
 @Composable
-fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode, settings: Int? = null) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode, settings: Int? = null, focus: FocusHooks? = null) {
+    val t = LocalTokens.current; val accent = fill2()
     val view = LocalView.current; val haptics = LocalFeedback.current.haptics
     val scope = rememberCoroutineScope()
     var touching by remember { mutableStateOf(false) }
     var current by remember { mutableStateOf<Char?>(null) }
     var fingerY by remember { mutableFloatStateOf(0f) }
     var lingering by remember { mutableStateOf(false) }
+    // the list glides to each letter instead of jumping: one glide eases a little closer to the newest letter every frame,
+    // so sliding along the strip moves the list smoothly however far apart the letters are
+    var glide by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var goal by remember { mutableStateOf<Int?>(null) }
+    val motion = dev.tachyon.sentinel.ui.theme.LocalMotion.current
     val active = touching || list.isScrollInProgress
     LaunchedEffect(active) { if (active) lingering = true else { delay(900); lingering = false } }
     val shown by animateFloatAsState(if (mode == AlphaMode.ALWAYS || active || lingering) 1f else 0f, tween(250), label = "alphabet")
@@ -98,26 +128,59 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         if (c == current) return
         current = c
         if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        target(c)?.let { scope.launch { list.scrollToItem(it) } }
+        if (focus != null) { if (c != GEAR) focus.onLetter(c); return }
+        target(c)?.let { i ->
+            if (!motion) { glide?.cancel(); glide = scope.launch { list.scrollToItem(i) }; return }
+            goal = i
+            // the glide ends once it arrives (so the screen can rest under a still finger); the next letter starts a new one
+            if (glide?.isActive != true) glide = scope.launch { list.scroll { while (true) { val g = goal ?: break; if (!easeToward(list, g)) break; withFrameNanos { } } } }
+        }
     }
 
     // both edges take the finger, so either thumb works; the letters always draw on the right
-    val drag = Modifier.pointerInput(letters) {
+    fun drag(at: Array<LayoutCoordinates?>) = Modifier.onGloballyPositioned { at[0] = it }.pointerInput(letters, focus != null) {
         awaitEachGesture {
             val down = awaitFirstDown(); down.consume()
-            touching = true; pick(down.position.y, size.height)
+            // FOCUS SEARCH waits to see what the finger does: the strips sit on the screen's edges, where Android's back swipe starts.
+            // A finger that holds still, slides along the letters or taps is for the strip; one that swipes in sideways first is
+            // Back, and the strip leaves it alone
+            var armed = focus == null
+            if (armed) { touching = true; pick(down.position.y, size.height) }
+            // then only a finger well off the strip is heading for the apps; the letter holds and its place is passed on.
+            // A wobble sideways while sliding never holds the letter, and coming back near the strip lets it follow again
+            var away = false; var last = down.position
+            fun onScreen(p: Offset) = at[0]?.takeIf { it.isAttached }?.localToRoot(p)
+            fun arm(y: Float) { armed = true; touching = true; pick(y, size.height) }
+            val leave = 56.dp.toPx(); val back = 32.dp.toPx(); val wait = 150L
             while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull() ?: break
-                if (!change.pressed) break
-                change.consume(); pick(change.position.y, size.height)
+                val event = if (armed) awaitPointerEvent() else withTimeoutOrNull(wait) { awaitPointerEvent() }
+                if (event == null) { arm(last.y); continue } // held still: it's for the letters
+                val change = event.changes.firstOrNull() ?: break
+                if (!change.pressed) {
+                    // a quick tap shows its letter and keeps it
+                    if (!armed && kotlin.math.abs(change.position.x - down.position.x) < 12.dp.toPx()) arm(down.position.y)
+                    break
+                }
+                change.consume()
+                val p = change.position; last = p
+                if (focus == null) { pick(p.y, size.height); continue }
+                if (!armed) {
+                    val d = p - down.position
+                    if (kotlin.math.abs(d.y) > 8.dp.toPx() && kotlin.math.abs(d.y) > kotlin.math.abs(d.x)) arm(p.y) else continue
+                }
+                val out = when { p.x < 0 -> -p.x; p.x > size.width -> p.x - size.width; else -> 0f }
+                away = out > if (away) back else leave
+                if (away) focus.onPoint(onScreen(p)) else { focus.onPoint(null); pick(p.y, size.height) }
             }
+            if (armed) focus?.onLift(if (away) onScreen(last) else null)
             touching = false; current = null
         }
     }
-    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag))
+    val left = remember { arrayOfNulls<LayoutCoordinates>(1) }; val right = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag(left)))
     Column(
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
-            .graphicsLayer { alpha = shown }.then(drag),
+            .graphicsLayer { alpha = shown }.then(drag(right)),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
         alphabet.forEachIndexed { i, c ->
@@ -131,10 +194,12 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
             // drawn behind, not laid out, so the strip keeps its spacing on short screens
             val ring = if (c == marked) Modifier.testTag("alphabetMark_$c").drawBehind { drawCircle(accent, 9.dp.toPx(), style = Stroke(1.5.dp.toPx())) } else Modifier
             if (c == GEAR) LineIcon(Icons.GEAR, bow.then(ring).testTag("alphabetGear"), size = 12.dp, color = color)
-            else HudText(c.toString(), bow.then(ring), size = 10.sp, spacing = 0.em, color = color)
+            // two lines allowed so the letter skips HudText's marquee: the strip redraws often while the list scrolls
+            else HudText(c.toString(), bow.then(ring), size = 10.sp, spacing = 0.em, color = color, maxLines = 2)
         }
     }
-    current?.let { c ->
+    // FOCUS SEARCH shows the letter big on its own panel, so the disc stays away
+    current?.takeIf { focus == null }?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
         // a solid disc with an accent ring keeps the letter readable over whatever row it lands on; it pops in with the letter
         val pop = remember { Animatable(.7f) }; val spec: AnimationSpec<Float> = motion(180)

@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,7 +40,7 @@ import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.PlayerLook
 import dev.tachyon.sentinel.ui.home.PlayerBody
-import dev.tachyon.sentinel.ui.settings.PlayerLookGroup
+import dev.tachyon.sentinel.ui.settings.VisualizerPicker
 import org.junit.Test
 
 /** What 1.2 adds on screen: the boot sequence, the palette editor and folders. */
@@ -53,7 +55,7 @@ class V12FlowTest {
         rule.onNodeWithText("CORE · SENSORS · SIGNALS 03 · OK").assertExists()
         rule.onNodeWithText("UNIT TACHY-01 ONLINE").assertExists()
         assertTrue(!done)
-        rule.mainClock.advanceTimeBy(800)
+        rule.mainClock.advanceTimeBy(1_300)
         assertTrue(done)
     }
 
@@ -93,10 +95,14 @@ class V12FlowTest {
         // the demo track plays forever, so the clock only moves when the test moves it
         rule.mainClock.autoAdvance = false
         var s by mutableStateOf(Settings())
-        rule.setContent { HudTheme(s, 12, null) { PlayerLookGroup(s, { s = it(s) }) } }
+        rule.setContent { HudTheme(s, 12, null) { VisualizerPicker(s, { s = it(s) }, true, {}, {}) } }
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithTag("player_CONSOLE").performClick()
-        assertEquals(PlayerLook.CONSOLE, s.playerLook)
+        // the card next to the middle one; a tap only picks it, APPLY sets it, like WALLPAPER
+        rule.onNodeWithTag("player_IMMERSE").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals(PlayerLook.CLASSIC, s.playerLook)
+        rule.onNodeWithTag("vizApply").performClick()
+        assertEquals(PlayerLook.IMMERSE, s.playerLook)
     }
 
     // each look shows the track and works its controls; video keeps CLASSIC
@@ -116,12 +122,12 @@ class V12FlowTest {
         rule.onNodeWithText("OPEN MUSIC →").assertExists()
     }
 
-    // while charging FUEL and PWR both say so and run the sweep, which never idles, so the test moves the clock
-    @Test fun chargingSweepsFuelAndPower() {
+    // while charging PWR says so and runs the sweep, which never idles, so the test moves the clock
+    @Test fun chargingSweepsPower() {
         rule.mainClock.autoAdvance = false
-        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.FUEL, Readout.PWR, Readout.NET), mapOf(Readout.FUEL to "43%", Readout.PWR to "43%"), false, power = Power(43, true)) } }
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.PWR, Readout.NET), mapOf(Readout.PWR to "43%"), false, power = Power(43, true)) } }
         rule.mainClock.advanceTimeBy(800)
-        rule.onAllNodesWithText("CHARGING").assertCountEquals(2)
+        rule.onAllNodesWithText("CHARGING").assertCountEquals(1)
     }
 
     // at night every app icon is tinted red, color or not; by day COLOR icons keep their colors

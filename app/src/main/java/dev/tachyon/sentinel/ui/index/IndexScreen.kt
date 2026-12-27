@@ -1,7 +1,27 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.theme.Feel
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
+import dev.tachyon.sentinel.ui.theme.motion
+import dev.tachyon.sentinel.data.underLetter
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.mutableStateMapOf
+import dev.tachyon.sentinel.data.privateUnits
+import dev.tachyon.sentinel.ui.softBorder
+import dev.tachyon.sentinel.ui.softFill
+import androidx.compose.ui.draw.clip
+import dev.tachyon.sentinel.ui.SoftSquare
+import dev.tachyon.sentinel.ui.SoftTitle
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.softPanel
+import dev.tachyon.sentinel.ui.soft
+import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.data.swipeFav
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,6 +66,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -78,7 +99,11 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.data.move
 import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.autoLaunchTarget
+import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AlphaMode
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.indexNow
 import dev.tachyon.sentinel.data.letterIndex
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
@@ -104,20 +129,43 @@ fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
     alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
+    unlock: (() -> Unit) -> Unit = { it() },
+    style: IndexStyle = s.indexNow, preview: Boolean = false,
 ) {
+    // APPEARANCE (07): the other styles draw the INDEX their own way
+    if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
+    // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
+    var unlocked by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
-    val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    // only typing arms auto launch, so a restored or prefilled query never opens an app on its own
+    var autoArmed by remember { mutableStateOf(false) }
+    val all = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    // WORK PROFILE TAB: work apps in a tab of their own, with the switch that pauses them
+    var work by rememberSaveable { mutableStateOf(false) }
+    val hasWork = apps.any { it.userId != 0 }
+    val list = remember(all, work, hasWork) { all.filter { !hasWork || (it.userId != 0) == work } }
     val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
     fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
-    val launch = { key: String -> dismiss(); onLaunch(key) }
+    val launch = { key: String -> autoArmed = false; dismiss(); onLaunch(key) }
     val listState = rememberLazyListState()
+    // FOCUS SEARCH: the letter on show (null for the whole list), whether the finger is still down, the app it's over, and where each app sits
+    val focusState = remember { FocusState() }
     // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
     LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
+    // AUTO LAUNCH: after a pause, open the one app the typed query prefixes; never while FOCUS SEARCH is held
+    LaunchedEffect(autoArmed, s.autoLaunch, query, list) {
+        if (!autoArmed || !s.autoLaunch) return@LaunchedEffect
+        val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
+        delay(AUTO_LAUNCH_DELAY_MS)
+        if (focusState.held) return@LaunchedEffect
+        autoArmed = false
+        launch(target.key)
+    }
 
     // CUSTOM moves start from the order the user currently sees
     fun move(key: String, dir: Int) = onUpdate { cur ->
@@ -133,14 +181,14 @@ fun IndexScreen(
     val search = @Composable {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             BasicTextField(
-                query, { query = it }, Modifier.weight(1f).height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
+                query, { query = it; autoArmed = true }, Modifier.weight(1f).height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
                 textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
                 cursorBrush = SolidColor(t.fg),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
                 decorationBox = { field ->
-                    Row(Modifier.fillMaxSize().well(RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                        LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f, round = true)
+                    Row(Modifier.fillMaxSize().well(RoundedCornerShape(if (s.soft) 16.dp else 12.dp), s.soft).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                        LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f)
                         Box(Modifier.weight(1f), Alignment.CenterStart) {
                             if (query.isEmpty()) HudText("SEARCH", size = 13.sp, color = t.mute, spacing = 0.15.em)
                             field()
@@ -148,18 +196,21 @@ fun IndexScreen(
                     }
                 },
             )
-            IconTab(Lucide.SORT, "Sort: ${sorts.first { it.first == s.sort }.second}", tab == "SORT" || s.sort != Sort.AZ, Modifier.testTag("sortTab")) { tab = if (tab == "SORT") null else "SORT" }
-            IconTab(Lucide.FILTER, "Type: ${s.catFilter?.title ?: "all"}", tab == "TYPE" || s.catFilter != null, Modifier.testTag("typeTab")) { tab = if (tab == "TYPE") null else "TYPE" }
+            IconTab(Lucide.SORT, "Sort: ${sorts.first { it.first == s.sort }.second}", tab == "SORT" || s.sort != Sort.AZ, Modifier.testTag("sortTab"), s.soft) { tab = if (tab == "SORT") null else "SORT" }
+            IconTab(Lucide.FILTER, "Type: ${s.catFilter?.title ?: "all"}", tab == "TYPE" || s.catFilter != null, Modifier.testTag("typeTab"), s.soft) { tab = if (tab == "TYPE") null else "TYPE" }
         }
     }
     // ALL or FAVORITES, what is set, and the open choices; they slide away with the finger as the list scrolls
     val filters = @Composable {
         Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            Switch2("ALL UNITS", "★ FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            if (hasWork) WorkTabs(work, apps.firstOrNull { it.userId != 0 }?.userId ?: 0) { work = it }
             listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
             // categories present on this phone, filled in automatically; tap again to clear
             AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
+                val sideways = rememberScrollState()
+                Row(Modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways), Arrangement.spacedBy(Gap.Xs)) {
                     OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
                     AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
                         OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
@@ -173,10 +224,14 @@ fun IndexScreen(
     }
 
     Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (s.soft) SoftTitle("INDEX") {
+            Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"), color = readableAccent(t.bg))
+            SoftSquare(Icons.CLOSE, "Close the INDEX", onClose)
+        }
+        else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
                 HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"))
+                Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"), color = readableAccent(t.bg))
             }
             HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
@@ -188,16 +243,35 @@ fun IndexScreen(
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
-        LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+        // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+            val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
+            if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }
-            itemsIndexed(loose, key = { _, a -> a.key }) { i, a ->
+            itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
+            // PRIVATE waits at the end, behind the fingerprint
+            val secret = privateUnits(apps, s)
+            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null) item(key = "private") {
+                PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
+                    inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, icon.takeIf { s.indexIcons }) }
+                }
+            }
             // settings live at the very end of the list, after the last app
-            if (query.isBlank()) item(key = "settings") {
+            if (query.isBlank() && s.soft) item(key = "settings") {
+                HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).softPanel().testTag("indexSettings"), label = "System settings") {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        LitIcon(Icons.GEAR)
+                        HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 10.sp, spacing = 0.18.em)
+                        LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
+                    }
+                }
+            }
+            else if (query.isBlank()) item(key = "settings") {
                 HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                         LineIcon(Icons.GEAR, size = 18.dp, stroke = 1.4f)
@@ -211,7 +285,11 @@ fun IndexScreen(
                     Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() })
+        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch) { dismiss(); onHold(it) }
+        // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
+        val latest by rememberUpdatedState(Triple(list, s, launch))
+        val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }
+        if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() }, hooks)
         }
         // at the bottom the search sits last, under the thumb and right above the keyboard
         if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(); search() }
@@ -223,8 +301,10 @@ fun IndexScreen(
  * On pure black (OLED BLACK) the field takes the panel's near-black instead of a grey tint, like the rest of the app.
  */
 @Composable
-private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape): Modifier {
+private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape, soft: Boolean = false): Modifier {
     val t = LocalTokens.current
+    // 1.3: a soft panel with no edge
+    if (soft) return background(softFill(), shape).softBorder(shape)
     return background(if (t.bg == Color.Black) t.panel else t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
 }
 
@@ -245,10 +325,47 @@ private fun Modifier.favSwipe(fav: Boolean, onFav: (Boolean) -> Unit): Modifier 
 
 /** A square icon button beside the search; filled while its choices are open or set away from the default. */
 @Composable
-private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, soft: Boolean = false, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(if (soft) 14.dp else 12.dp)
+    HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, shape) else Modifier.well(shape, soft)), label = label) {
+        LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f)
+    }
+}
+
+/** PRIVATE at the end of the INDEX: a locked card that the fingerprint opens into its units, with LOCK to close it again. */
+@Composable
+private fun PrivateCard(units: List<AppEntry>, open: Boolean, onUnlock: () -> Unit, onLock: () -> Unit, rows: @Composable (List<AppEntry>) -> Unit) {
     val t = LocalTokens.current
-    HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, RoundedCornerShape(12.dp)) else Modifier.well(RoundedCornerShape(12.dp))), label = label) {
-        LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f, round = true)
+    Column(Modifier.fillMaxWidth().padding(top = Gap.L).softPanel(22.dp).testTag("privateUnits"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HudButton(if (open) onLock else onUnlock, Modifier.fillMaxWidth(), label = if (open) "Lock private units" else "Unlock private units") {
+            Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                LitIcon(if (open) Lucide.LOCK_OPEN else Icons.LOCK)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText("PRIVATE", size = 10.sp, spacing = 0.18.em)
+                    HudText(if (open) "LOCKS AGAIN WHEN YOU LEAVE THE INDEX" else "${units.size} UNITS · YOUR FINGERPRINT OPENS IT", size = 7.sp, color = t.dim, spacing = 0.14.em)
+                }
+                if (open) Box(Modifier.clip(RoundedCornerShape(11.dp)).background(t.fg).padding(horizontal = 11.dp, vertical = 7.dp)) { HudText("LOCK", size = 8.sp, color = t.bg, spacing = 0.16.em) }
+                else LineIcon(Lucide.FINGERPRINT, size = 18.dp, stroke = 1.6f)
+            }
+        }
+        if (open) Column(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp)) { rows(units) }
+    }
+}
+
+/** 1.3: ALL UNITS and FAVORITES as two soft tiles; the picked one fills in. */
+@Composable
+private fun FavTiles(fav: Boolean, onPick: (Boolean) -> Unit) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        for ((text, pick) in listOf("ALL UNITS" to false, "FAVORITES" to true)) {
+            val on = fav == pick
+            HudButton({ onPick(pick) }, Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(16.dp)).background(if (on) picked() else softFill()).then(if (on) Modifier else Modifier.softBorder(RoundedCornerShape(16.dp))).testTag(if (pick) "showFavs" else "showAll"), label = text) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    if (pick) FavMark(on, size = 14.dp, color = if (on) onPicked() else t.fg) else LineIcon(Lucide.GRID, size = 14.dp, color = if (on) onPicked() else t.fg, stroke = 2f)
+                    HudText(text, size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
+                }
+            }
+        }
     }
 }
 
@@ -259,10 +376,13 @@ private fun Switch2(off: String, on: String, value: Boolean, onPick: (Boolean) -
     val x by animateFloatAsState(if (value) 1f else 0f, tween(350, easing = Ease), label = "switch")
     Box(Modifier.fillMaxWidth().height(40.dp).well(RoundedCornerShape(12.dp)).padding(3.dp)) {
         Box(Modifier.fillMaxWidth(.5f).fillMaxHeight().layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { p.place((p.width * x).roundToInt(), 0) } }
-            .background(t.fg, RoundedCornerShape(9.dp)))
+            .background(picked(), RoundedCornerShape(9.dp)))
         Row(Modifier.fillMaxSize()) {
             for ((text, pick) in listOf(off to false, on to true)) HudButton({ onPick(pick) }, Modifier.weight(1f).fillMaxHeight().testTag(if (pick) "showFavs" else "showAll"), label = text) {
-                HudText(text, size = 10.sp, color = if (value == pick) t.bg else t.fg, spacing = 0.2.em)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (pick) FavMark(true, size = 12.dp, color = if (value) onPicked() else t.fg)
+                    HudText(text, size = 10.sp, color = if (value == pick) onPicked() else t.fg, spacing = 0.2.em)
+                }
             }
         }
     }
@@ -276,21 +396,23 @@ private fun Modifier.bleed(edge: Dp) = layout { m, c ->
 }
 
 /** How far the filters have slid away, in pixels, following the list's scroll. */
-private class FilterFold : NestedScrollConnection {
+internal class FilterFold : NestedScrollConnection {
     var full = 0f
     var hidden by mutableFloatStateOf(0f)
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // only the finger folds them: a fling goes straight to the list, so a fast flick never stalls while the filters fold
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
         val next = (hidden - available.y).coerceIn(0f, full)
         return Offset(0f, hidden - next).also { hidden = next }
     }
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(220, easing = Ease)) { v, _ -> hidden = v }
+        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(Feel.ms(220), easing = Ease)) { v, _ -> hidden = v }
         return Velocity.Zero
     }
 }
 
 /** Lays the filters out as tall as they are still showing, fading as they go; only layout runs while they move. */
-private fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
+internal fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
     val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
     f.full = p.height.toFloat()
     val h = (p.height - f.hidden.roundToInt()).coerceIn(0, p.height)

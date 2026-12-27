@@ -13,9 +13,43 @@ fun wordTime(hour: Int, minute: Int): String {
     }
 }
 
-/** The five-minute phrase as two lines: "FIVE TO" over "TWELVE", or "NINE" over "O'CLOCK". */
-fun wordLines(hour: Int, minute: Int): List<String> = wordTime(hour, minute).replace("TWENTY FIVE", "TWENTY-FIVE").let { w ->
+/** The five-minute phrase as two lines: "FIVE TO" over "TWELVE", or "NINE" over "O'CLOCK"; in Portuguese "VINTE PARA AS" over "DEZ". */
+fun wordLines(hour: Int, minute: Int, pt: Boolean = false): List<String> = if (pt) ptLines(hour, minute) else wordTime(hour, minute).replace("TWENTY FIVE", "TWENTY-FIVE").let { w ->
     if (w.endsWith("O'CLOCK")) listOf(w.removeSuffix(" O'CLOCK"), "O'CLOCK") else listOf(w.substringBeforeLast(" "), w.substringAfterLast(" "))
+}
+
+/** The bottom line that means the hour on the dot, drawn small under a big hour. */
+val onTheHour = setOf("O'CLOCK", "EM PONTO")
+
+// Brazilian Portuguese: hours are feminine (UMA, DUAS), 12 is MEIO-DIA or MEIA-NOITE; past the half it counts down to the next hour
+private val ptOnes = listOf("ZERO", "UM", "DOIS", "TRÊS", "QUATRO", "CINCO", "SEIS", "SETE", "OITO", "NOVE", "DEZ", "ONZE", "DOZE",
+    "TREZE", "CATORZE", "QUINZE", "DEZESSEIS", "DEZESSETE", "DEZOITO", "DEZENOVE")
+private val ptTens = listOf("", "", "VINTE", "TRINTA", "QUARENTA", "CINQUENTA")
+private val ptSteps = listOf("", "CINCO", "DEZ", "QUINZE", "VINTE", "VINTE E CINCO", "MEIA")
+
+/** 0–59 in Portuguese words; [feminine] for hours: 21 → "VINTE E UMA", minutes → "VINTE E UM". */
+fun ptNumber(n: Int, feminine: Boolean = false): String {
+    val one = { d: Int -> if (feminine && d == 1) "UMA" else if (feminine && d == 2) "DUAS" else ptOnes[d] }
+    return if (n < 20) one(n) else ptTens[n / 10] + if (n % 10 == 0) "" else " E " + one(n % 10)
+}
+
+private fun ptHour(hour24: Int) = when (hour24 % 24) { 0 -> "MEIA-NOITE"; 12 -> "MEIO-DIA"; else -> ptNumber((hour24 % 12).takeIf { it != 0 } ?: 12, feminine = true) }
+private fun ptTo(hour24: Int) = ptHour(hour24).let { h -> when (h) { "UMA", "MEIA-NOITE" -> "PARA A"; "MEIO-DIA" -> "PARA O"; else -> "PARA AS" } }
+
+private fun ptLines(hour: Int, minute: Int): List<String> {
+    val five = minute / 5 * 5
+    return when {
+        five == 0 -> listOf(ptHour(hour), "EM PONTO")
+        five <= 30 -> listOf(ptHour(hour) + " E", ptSteps[five / 5])
+        else -> listOf("${ptSteps[(60 - five) / 5]} ${ptTo(hour + 1)}", ptHour(hour + 1))
+    }
+}
+
+/** POSTER's first line: "IT'S", or in Portuguese "É" for one o'clock, noon and midnight and "SÃO" for the rest. */
+fun itsWord(hour: Int, minute: Int, pt: Boolean = false): String {
+    if (!pt) return "IT'S"
+    val said = if (minute / 5 * 5 <= 30) ptHour(hour) else null
+    return if (said in setOf("UMA", "MEIO-DIA", "MEIA-NOITE")) "É" else "SÃO"
 }
 
 private val ones = listOf("ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE",
@@ -26,7 +60,9 @@ private val tens = listOf("", "", "TWENTY", "THIRTY", "FORTY", "FIFTY")
 fun numberWord(n: Int): String = if (n < 20) ones[n] else tens[n / 10] + if (n % 10 == 0) "" else "-" + ones[n % 10]
 
 /** The exact time in words, hour then minutes: 11:56 → ELEVEN / FIFTY-SIX, 9:05 → NINE / OH FIVE, 9:00 → NINE / O'CLOCK. */
-fun exactWords(hour24: Int, minute: Int, h24: Boolean): Pair<String, String> =
+fun exactWords(hour24: Int, minute: Int, h24: Boolean, pt: Boolean = false): Pair<String, String> = if (pt)
+    ptNumber(if (h24) hour24 else (hour24 % 12).takeIf { it != 0 } ?: 12, feminine = true) to if (minute == 0) "EM PONTO" else "E " + ptNumber(minute)
+else
     numberWord(if (h24) hour24 else (hour24 % 12).takeIf { it != 0 } ?: 12) to when {
         minute == 0 -> "O'CLOCK"
         minute < 10 -> "OH ${ones[minute]}"
@@ -63,3 +99,27 @@ private val matrix = mapOf(
 
 /** A digit as seven rows of five dots, for the MATRIX face. */
 fun glyph(digit: Char): List<String> = matrix[digit]?.split(" ") ?: List(7) { "00000" }
+
+private val blocks = mapOf(
+    '0' to "111101101101111", '1' to "010110010010111", '2' to "111001111100111", '3' to "111001011001111", '4' to "101101111001001",
+    '5' to "111100111001111", '6' to "111100111101111", '7' to "111001001001001", '8' to "111101111101111", '9' to "111101111001111",
+)
+
+/** A digit as 3×5 blocks, row by row, for the RELIEF face; anything else is blank. */
+fun blockGlyph(digit: Char): String = blocks[digit] ?: "0".repeat(15)
+
+/** RELIEF's key press over [p] from 0 to 1: sinks fast, then rises back without overshoot. */
+fun pressDepth(p: Float): Float = if (p < .35f) p / .35f else kotlin.math.cos((p - .35f) / .65f * Math.PI.toFloat() / 2f)
+
+/** A place's short code for ROLL's world line: initials for names of more words (NY, LA), else the first three letters (LON). */
+fun cityCode(name: String): String = name.trim().uppercase().split(Regex("\\s+")).let { w -> if (w.size > 1) w.joinToString("") { it.take(1) } else w[0].take(3) }
+
+private val tiny = mapOf(
+    'A' to "010101111101101", 'D' to "110101101101110", 'E' to "111100110100111", 'F' to "111100110100100", 'H' to "101101111101101",
+    'I' to "111010010010111", 'M' to "101111111101101", 'N' to "110101101101101", 'O' to "010101101101010", 'P' to "110101110100100",
+    'R' to "110101110101101", 'S' to "011100010001110", 'T' to "111010010010010", 'U' to "101101101101111", 'W' to "101101111111101",
+    '.' to "000000000000010", '-' to "000000111000000",
+)
+
+/** A letter, digit or mark as 3×5 dots for the small lines on MATRIX's board; anything unknown is blank. */
+fun tinyGlyph(ch: Char): String = tiny[ch] ?: blocks[ch] ?: "0".repeat(15)

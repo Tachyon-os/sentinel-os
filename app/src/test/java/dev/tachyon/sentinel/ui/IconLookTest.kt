@@ -12,12 +12,12 @@ class IconLookTest {
     private val pack = IconPack.parse(File("src/main/assets/icons/keyline.json").readText())
 
     @Test fun everyMappedIconHasAllEightKeylineVersions() {
-        for (name in keylineNames.values.toSet()) for (style in UiIcons.entries - UiIcons.TODAY) for (sharp in listOf(false, true))
+        for (name in keylineNames.values.toSet()) for (style in UiIcons.entries.filter { it != UiIcons.SENTINEL && !it.ownCorners }) for (sharp in listOf(false, true))
             assertTrue(pack.art(name, style, sharp)?.isNotEmpty() == true, "$name ${style.folder} sharp=$sharp")
     }
 
     @Test fun todayDrawsTheOwnPathAndKeylineSwapsItIn() {
-        assertNull(IconLook(UiIcons.TODAY, pack = pack).art(Lucide.BELL))
+        assertNull(IconLook(UiIcons.SENTINEL, pack = pack).art(Lucide.BELL))
         assertNotNull(IconLook(UiIcons.STROKE, pack = pack).art(Lucide.BELL))
         // an icon Keyline has no counterpart for keeps today's path in every style
         assertNull(IconLook(UiIcons.FILL, pack = pack).art("M0 0h24"))
@@ -30,5 +30,23 @@ class IconLookTest {
         // solid fill cuts the hands out of the clock face instead of drawing over them
         assertTrue(IconLook(UiIcons.FILL, pack = pack).art(Lucide.CLOCK)!!.any { it.e && it.f == 1f })
         assertEquals(false, IconLook(UiIcons.FILL, pack = pack).art(Lucide.CLOCK)!!.first().s)
+    }
+
+    private val core = IconPack.parse(File("src/main/assets/icons/core.json").readText())
+
+    @Test fun coreHasItsThreeStylesWithItsOwnLineAndNoSharpOnes() {
+        for (name in core.names) for (style in UiIcons.entries.filter { it.core }) assertTrue(core.art(name, style, false)?.isNotEmpty() == true, "$name ${style.folder}")
+        val bell = IconLook(UiIcons.CORE_LINE, sharp = true, pack = core).art(Lucide.BELL)!!
+        assertTrue(bell.all { !it.s || it.w > 0f })
+        assertEquals("CORE LINE", UiIcons.CORE_LINE.label)
+    }
+
+    private val huge = IconPack.parse(File("src/main/assets/icons/huge.json").readText())
+
+    @Test fun hugeiconsHasEveryMappedIconInItsOneStyleAndNoSharpOnes() {
+        for (name in keylineNames.values.toSet()) assertTrue(huge.art(name, UiIcons.HUGE, sharp = true)?.isNotEmpty() == true, name)
+        assertTrue(IconLook(UiIcons.HUGE, sharp = true, pack = huge).art(Lucide.BELL)!!.all { !it.s || it.w > 0f })
+        assertTrue(UiIcons.HUGE.ownCorners)
+        assertEquals("HUGEICONS", UiIcons.HUGE.label)
     }
 }

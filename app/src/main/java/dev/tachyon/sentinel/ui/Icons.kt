@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.data.UiIcons
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.Canvas
@@ -38,7 +41,7 @@ object Icons {
 
 /** A line icon on a 24-unit grid, drawn in the icon look worn ([LocalIconLook]): today's path, or its Keyline art. */
 @Composable
-fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false, round: Boolean = false) {
+fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false) {
     val look = LocalIconLook.current
     val w = stroke * look.weight / 2f
     val art = if (fill) null else look.art(path)
@@ -46,16 +49,27 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
         art?.map { it to PathParser().parsePathString(it.d).toPath().apply { fillType = if (it.e) PathFillType.EvenOdd else PathFillType.NonZero } }
             ?: listOf(IconPart(path, if (fill) 1f else 0f, !fill) to PathParser().parsePathString(path).toPath())
     }
-    // Keyline is drawn round unless sharp; today's icons keep the corners each caller asked for
-    val line = if (art != null && look.sharp) Stroke(w, cap = StrokeCap.Square, join = StrokeJoin.Miter)
-        else if (art != null || round) Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round) else Stroke(w)
+    // every line is drawn with round ends and corners, so no icon looks sharper than its neighbours; only Keyline's SHARP squares them
+    val square = art != null && look.sharp && !look.style.ownCorners
+    fun line(width: Float) = if (square) Stroke(width, cap = StrokeCap.Square, join = StrokeJoin.Miter) else Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val line = line(w)
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             for ((part, p) in parts) {
                 if (part.f > 0f) drawPath(p, color.copy(alpha = color.alpha * part.f))
-                if (part.s) drawPath(p, color, style = line)
+                // a set with its own line width (Core) keeps it, still scaled by THIN / REGULAR / BOLD
+                if (part.s) drawPath(p, color, style = if (part.w > 0f) line(part.w * look.weight / 2f) else line)
             }
         }
     }
+}
+
+/** The favorite mark in the icon style in use: a star, filled when [on], hollow when not. */
+@Composable
+fun FavMark(on: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = if (on) LocalAccent.current else LocalTokens.current.line(.4f)) {
+    val look = LocalIconLook.current
+    // Hugeicons has no filled style, so its star fills the way SENTINEL's does
+    if (on && look.style != UiIcons.SENTINEL && look.style != UiIcons.HUGE) CompositionLocalProvider(LocalIconLook provides look.copy(style = if (look.style.core) UiIcons.CORE_SOLID else UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
+    else LineIcon(Lucide.STAR, modifier, size, color, 2f, fill = on)
 }

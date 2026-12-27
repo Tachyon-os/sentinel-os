@@ -39,11 +39,50 @@ class WeatherTest {
         assertEquals(null, parsePlace("""{"generationtime_ms":0.5}"""))
     }
 
+    @Test fun uvComesAlongWhenTheModelHasIt() {
+        val w = parseWeather(json.replace("\"wind_speed_10m\":12.4", "\"wind_speed_10m\":12.4,\"uv_index\":6.6").replace("\"precipitation_probability_max\":[70]", "\"precipitation_probability_max\":[70],\"uv_index_max\":[9.2]"))!!
+        assertEquals(7, w.uv); assertEquals(9, w.uvMax); assertEquals("HIGH", uvWord(7))
+        assertEquals(null, parseWeather(json.replace("12.4", "12.4,\"uv_index\":null"))!!.uv)
+    }
+
+    @Test fun airReadsTheUsIndex() {
+        assertEquals(Air(42, 8, 15, 61, 12), parseAir("""{"current":{"us_aqi":42,"pm2_5":8.1,"pm10":15.2,"ozone":61,"nitrogen_dioxide":11.9}}"""))
+        assertEquals(null, parseAir("""{"current":{"us_aqi":null}}"""))
+        assertEquals("GOOD", airWord(42)); assertEquals("UNHEALTHY", airWord(180))
+    }
+
+    @Test fun thePlaceIsTheFirstNameThatSaysSomething() {
+        assertEquals("OLINDA", placeName(null, " ", "Olinda", "Pernambuco")); assertEquals("LOCAL", placeName(null, ""))
+    }
+
     // a reply missing a part gives no weather instead of a crash
     @Test fun partialRepliesGiveNothing() {
         assertEquals(null, parseWeather("""{"current":{"temperature_2m":20}}"""))
         assertEquals(null, parsePlace("""{"results":[]}"""))
         assertEquals(null, parsePlace("""{"results":[{"latitude":1,"longitude":2}]}"""))
         assertEquals(null, agreement("{}", "RAIN"))
+    }
+
+    @Test fun modelTempsReadEachSourceAndSkipGaps() {
+        val json = """{"current":{"temperature_2m_best_match":24.4,"temperature_2m_ecmwf_ifs025":23.6,"temperature_2m_gfs_seamless":null,"temperature_2m_jma_seamless":21.2}}"""
+        assertEquals(mapOf(WxSource.BEST to 24, WxSource.ECMWF to 24, WxSource.JMA to 21), modelTemps(json))
+        assertEquals(emptyMap(), modelTemps("nope"))
+        assertTrue(modelsUrl(1.0, 2.0, WxUnit.F).let { "best_match,ecmwf_ifs025" in it && "fahrenheit" in it })
+        // one model asked on its own answers without the suffix
+        assertEquals(19, currentTemp("""{"current":{"time":"2026-12-23T10:00","temperature_2m":18.6}}"""))
+        assertEquals(null, currentTemp("""{"error":true,"reason":"bad model"}"""))
+        assertTrue(modelUrl(1.0, 2.0, WxUnit.C, "ukmo_seamless").endsWith("models=ukmo_seamless"))
+    }
+
+    @Test fun theWeekComesWithItsSkies() {
+        val w = parseWeather("""{"current":{"temperature_2m":20,"weather_code":0,"wind_speed_10m":5,"apparent_temperature":21.6,"relative_humidity_2m":64,"wind_direction_10m":200},
+            "daily":{"temperature_2m_max":[27.1,25],"temperature_2m_min":[18.2,17],"precipitation_probability_max":[70,null],"weather_code":[61,3]}}""")!!
+        assertEquals(listOf(Day(18, 27, 70, "RAIN"), Day(17, 25, 0, "CLOUDY")), w.days)
+        assertEquals(22, w.feels); assertEquals(64, w.humidity); assertEquals(200, w.windFrom)
+        assertTrue(forecastUrl(1.0, 2.0, WxUnit.C, WxSource.BEST).contains("forecast_days=7"))
+    }
+
+    @Test fun windComesFromACompassPoint() {
+        assertEquals("N", compass(0)); assertEquals("N", compass(350)); assertEquals("SW", compass(225)); assertEquals("E", compass(95))
     }
 }

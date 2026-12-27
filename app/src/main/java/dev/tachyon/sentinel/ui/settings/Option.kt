@@ -1,5 +1,13 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
+import dev.tachyon.sentinel.ui.theme.LocalPt
+import dev.tachyon.sentinel.data.tr
+import dev.tachyon.sentinel.data.sentence
+import dev.tachyon.sentinel.ui.theme.FreshPalettes
+import androidx.compose.foundation.shape.CircleShape
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -214,7 +222,7 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
     // an unhurried slide, so the knob is seen travelling across
     val x by animateFloatAsState(if (on) 1f else 0f, motion(380), label = "switch")
-    val track by animateColorAsState(if (on) t.fg else t.line(.16f).compositeOver(t.bg), motion(380), label = "track")
+    val track by animateColorAsState(if (on) picked() else t.line(.16f).compositeOver(t.bg), motion(380), label = "track")
     Canvas(modifier.size(50.dp, 28.dp)) {
         val pad = 3.dp.toPx(); val knob = size.height - 2 * pad
         drawRoundRect(track, cornerRadius = CornerRadius(6.dp.toPx()))
@@ -227,7 +235,7 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
 /** A sentence under a setting: small and dim, wrapping onto more lines instead of running off the edge. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, color: Color = LocalTokens.current.dim) =
-    HudText(text, modifier, size = 10.sp, color = color, spacing = 0.08.em, maxLines = 4)
+    HudText(sentence(if (LocalPt.current) tr(text) else text), modifier, size = 11.sp, color = color, spacing = 0.02.em, maxLines = 4)
 
 /** The switch knob's color on [track]: [light] or [dark], whichever contrasts more. */
 fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(light, track) >= contrast(dark, track)) light else dark
@@ -265,7 +273,10 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
     if (nav.open != null) return
     // the settings search keeps only the sections that match, each on its own
     val query = LocalSettingsSearch.current.trim()
-    if (query.isNotEmpty() && !searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
+    // the list itself is SectionTiles; sections draw themselves as rows only for the search
+    if (query.isEmpty()) return
+    // in Portuguese the section answers to its Portuguese name and description too
+    if (!searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()} ${tr(title)} ${tr(desc)}")) return
     val place = sectionGroups.entries.firstNotNullOfOrNull { (group, titles) -> titles.indexOf(title).takeIf { it >= 0 }?.let { Triple(group, it == 0, it == titles.lastIndex) } }
     val (group, first, last) = if (query.isEmpty() && place != null) place else Triple("", true, true)
     SectionRow(num, title, desc, group.takeIf { first && it.isNotEmpty() }, first, last) { if (onOpen != null) onOpen() else nav.go(title) }
@@ -273,17 +284,17 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
 
 /** The groups the sections sit in, in order; each group is one card in the list. */
 val sectionGroups = linkedMapOf(
-    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER"),
+    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "APPEARANCE"),
     "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
     "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
-    "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS"),
+    "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS", "LANGUAGE"),
 )
 
-private val sectionIcons = mapOf(
-    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE,
+internal val sectionIcons = mapOf(
+    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "APPEARANCE" to Lucide.GRID,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
     "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
-    "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD,
+    "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD, "LANGUAGE" to Lucide.LANGUAGES,
 )
 
 /** One section in the list: a row of its group's card, with the group's label above the first row. */
@@ -295,16 +306,16 @@ private fun SectionRow(num: String, title: String, desc: String, group: String?,
         HudButton(onOpen, Modifier.fillMaxWidth().card(t.panel, t.line(.14f), first, last).testTag("section_$title"), label = "Open $title") {
             Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M, vertical = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).border(1.5.dp, t.line(.2f), RoundedCornerShape(4.dp)), Alignment.Center) {
-                    sectionIcons[title]?.let { LineIcon(it, size = 17.dp, stroke = 2f, round = true) }
+                    sectionIcons[title]?.let { LineIcon(it, size = 17.dp, stroke = 2f) }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
                         HudText(num, size = 9.sp, color = t.mute)
                         HudText(title, size = 13.sp, display = true, spacing = 0.06.em)
                     }
-                    HudText(desc, size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 1)
+                    HudText(sentence(desc), size = 10.sp, color = t.dim, spacing = 0.02.em, maxLines = 1)
                 }
-                LineIcon(Lucide.NEXT, size = 15.dp, color = t.mute, stroke = 2f, round = true)
+                LineIcon(Lucide.NEXT, size = 15.dp, color = t.mute, stroke = 2f)
             }
         }
     }
@@ -322,7 +333,7 @@ private fun SectionPage(num: String, title: String, desc: String, onBack: () -> 
                     HudText(num, size = 11.sp, color = LocalAccent2.current ?: LocalAccent.current)
                     HudText(title, size = 18.sp, display = true, spacing = 0.06.em)
                 }
-                HudText(desc, size = 9.sp, color = t.dim, spacing = 0.14.em, maxLines = 3)
+                HudText(sentence(desc), size = 11.sp, color = t.dim, spacing = 0.02.em, maxLines = 3)
             }
         }
         Hatch(Modifier.width(88.dp), height = 6.dp)
@@ -348,23 +359,25 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
     "DISPLAY" to "dark mode light mode brightness eyes bedtime sleep night mode red dim schedule theme dark light auto motion animation",
-    "PALETTE" to "colours look skin style palette palettes favorite favourite favorites star starred my own custom new editor yours built-in accent color colour catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest herb hex material you dynamic wallpaper colors",
+    "PALETTE" to "colours look skin style palette palettes favorite favourite favorites star starred my own custom new editor yours built-in accent color colour catppuccin dracula nord tokyo rose pine solarized everforest herb oxocarbon kanagawa moonfly poimandres ayu vitesse everblush hex material you dynamic wallpaper colors",
     "CHRONO" to "time hours minutes clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
-    "ATMOS" to "rain sun climate weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
-    "HOME" to "home screen main screen meeting appointment schedule media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels next event calendar agenda daily briefing morning summary",
-    "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",
-    "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar fuel gauge bingo heading compass hdg",
-    "DOCK" to "favorites favourites dock style brackets rail minimal slots icon size pack color colour monochrome",
-    "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick",
-    "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
+    "ATMOS" to "rain sun climate weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon page swipe week cities places big sky cards",
+    "APPEARANCE" to "aparencia aparência style styles estilo estilos layout home index classic signal dash deck poster brief bands columns no dock match the home combinar inicio início arsenal",
+    "HOME" to "home screen main screen meeting appointment schedule media player music dock bar style classic cover slim clock tab expand header hint readouts next event calendar agenda daily briefing morning summary tap targets clock app calendar app date weather app layout lock swap dock drag month swipe left search button magnifier beside joined",
+    "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview player classic immerse console vinyl tape orbit tiles peaks led scope bloom cascade",
+    "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage",
+    "DOCK" to "favorites favourites dock style brackets rail minimal tray slots labels names",
+    "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick swipe left swipe right side page weather page month",
+    "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet",
     "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",
     "WALLPAPER" to "picture react pulse beat bass music lock screen android home screen accent pattern image photo background backdrop dots lines grid dim blur",
-    "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
-    "ICONS" to "icons icon symbols glyphs keyline stroke outline two-tone duotone fill filled solid sharp rounded corners line weight thin bold custom set",
-    "IDENTITY" to "rename title unit id name subtitle status live word seconds counter hatch bar header reset defaults",
+    "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron mono round rounded sans geist manrope jakarta figtree onest instrument hanken nunito quicksand comfortaa varela fredoka dosis rubik zen maru martian fira code red hat azeret kode sometype major doto pixel dots",
+    "ICONS" to "icon size sizes small medium normal large huge dock index icon pack packs app icons color colour monochrome nova lawnchair icons icon symbols glyphs keyline stroke outline two-tone duotone fill filled solid sharp rounded corners line weight thin bold custom set themed shape round squircle square",
+    "IDENTITY" to "rename title unit id name subtitle status live word seconds counter hatch bar header reset defaults replay tour what's new whats new",
     "BACKUP" to "transfer new phone move theme code share copy paste look backup export import restore save zip file folder copy",
+    "LANGUAGE" to "idioma lingua portugues português portuguese brazil brasil english ingles translation translate locale",
     "ACCESS" to "allow grant privacy default launcher permissions home app notification access lock accessibility calendar location mobile network restricted",
 )
 
@@ -405,4 +418,25 @@ fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: Strin
                 },
         )
     }
+}
+
+/**
+ * Where a palette came from, as a small pill beside its name: SENTINEL (and NEW) for the ones that come with the launcher,
+ * in a quiet outline, and CUSTOM for yours, in the accent with a dot, like REACTIVE on the wallpapers.
+ */
+@Composable
+fun SourceTag(text: String, loud: Boolean = false) {
+    val t = LocalTokens.current; val tint = if (loud) LocalAccent.current else t.dim
+    Row(Modifier.border(1.dp, if (loud) tint else t.line(.3f), RoundedCornerShape(50)).padding(start = 5.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+        Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(4.dp).background(tint, CircleShape))
+        HudText(text, size = 7.sp, color = tint, spacing = 0.2.em)
+    }
+}
+
+/** The tags for a palette: CUSTOM for one of yours, else SENTINEL, with NEW while it is fresh. */
+@Composable
+fun SourceTags(name: String, custom: Boolean) {
+    if (custom) SourceTag("CUSTOM", loud = true)
+    else { SourceTag("SENTINEL"); if (name in FreshPalettes) SourceTag("NEW") }
 }

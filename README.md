@@ -9,7 +9,7 @@
 <img src="docs/screenshots/home-mocha.jpg" width="250" alt="The IMMERSE player, with the album art fading into the controls and the DOTS visualizer">
 
 <img src="docs/screenshots/home-block.jpg" width="250" alt="The wallpaper picker, with phone-shaped previews and the REACTIVE tag">&nbsp;
-<img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord, Gruvbox and more">&nbsp;
+<img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord and more">&nbsp;
 <img src="docs/screenshots/settings.jpg" width="250" alt="System Config, with numbered settings sections">
 
 <a href="https://github.com/Tachyon-os/sentinel-os/releases/latest"><img src="https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b" height="56" alt="Download the APK"></a>&nbsp;
@@ -54,8 +54,8 @@ New builds install over the old one as updates and keep your settings. Only buil
 
 **Look**
 - Dark, light, automatic, or Material You colors from your wallpaper
-- Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized, One Dark and Everforest, plus seven HERB palettes (1924, 1959, 2132, 2102, 1873, 2254 and 1668), each with a light and a dark side
-- 12 display and 8 text typefaces, or your own font file
+- Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Tokyo Night, Rosé Pine, Solarized, Everforest, [Oxocarbon](https://github.com/nyoom-engineering/oxocarbon.nvim), [Kanagawa](https://github.com/rebelot/kanagawa.nvim), [Moonfly](https://github.com/bluz71/vim-moonfly-colors), [Poimandres](https://github.com/drcmda/poimandres-theme), [Ayu](https://github.com/ayu-theme/ayu-colors), [Vitesse](https://github.com/antfu/vscode-theme-vitesse) and [Everblush](https://github.com/Everblush/nvim), plus three HERB palettes (2132, 2102 and 1668) and more, each with a light and a dark side
+- 43 typefaces grouped as tech, sans, round, mono and dots + pixels, or your own font file
 - Built-in wallpapers or your own image, with dim, blur and an optional grid
 
 Everything is in **System Config**, the last row of the INDEX, with a search bar at the top. Hold the home screen for quick settings.
@@ -80,8 +80,13 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 ## Credits
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono and VT323. Their licenses ship in `app/src/main/assets/licenses`.
+- MET NORWAY weather from the [Norwegian Meteorological Institute](https://api.met.no), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono, VT323, Geist, Manrope, Plus Jakarta Sans, Figtree, Onest, Instrument Sans, Hanken Grotesk, DM Sans, Nunito, Quicksand, Comfortaa, Varela Round, M PLUS Rounded 1c, Fredoka, Dosis, Rubik, Zen Maru Gothic, Geist Mono, Martian Mono, DM Mono, Fira Code, Red Hat Mono, Azeret Mono, Kode Mono, Sometype Mono, Major Mono Display, Doto and Instrument Serif. Their licenses ship in `app/src/main/assets/licenses`.
+- The start-up sound, made from [Kenney's Interface Sounds](https://kenney.nl/assets/interface-sounds) (CC0), pitched down and softened
+- The CORE icon styles (line, remix and solid) from [Streamline Core](https://www.streamlinehq.com/icons/core-solid) by Streamline, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the paths are rescaled to Sentinel's 24-point grid
+- LOADOUT's QR codes are drawn with [ZXing](https://github.com/zxing/zxing), under the Apache License 2.0
 - The ICONS styles from [Keyline Icons](https://keylineicons.com) (stroke, two-tone, duotone and fill, rounded and sharp), under the MIT license
+- The HUGEICONS style from [Hugeicons](https://hugeicons.com) (the free stroke rounded set), under the MIT license
 - The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 
 Made by [Tachyon](https://github.com/Tachyon-os). If Sentinel is on your phone and you'd like to help keep it going:

@@ -41,8 +41,32 @@ class SettingsTest {
         val d = Settings()
         assertEquals(Night.OFF, d.night); assertEquals(false, d.silent); assertEquals(false, d.wpReact); assertEquals(false, d.nextLine); assertEquals(true, d.boot)
         val s = Settings(night = Night.SCHEDULE, nightFrom = 21, nightTo = 6, silent = true, wpReact = true, nextLine = true, boot = false, doubleTap = Action.SILENT,
-            slots = listOf(Readout.FUEL, Readout.HDG, Readout.NEXT))
+            slots = listOf(Readout.UV, Readout.HDG, Readout.NEXT))
         assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
+    // 1.3: ten palettes left; whoever wore one gets the closest kept, and its star moves along
+    @Test fun cutPalettesMoveToTheirReplacement() {
+        val s = decodeSettings("""{"palette":"ONE DARK","accent":4292897909,"accent2":4288201593,"favPalettes":["ONE DARK","TOKYO NIGHT","MOSSY","NORD"]}""")
+        assertEquals("TOKYO NIGHT", s.palette); assertEquals(0xFF7AA2F7, s.accent); assertEquals(null, s.accent2)
+        assertEquals(listOf("TOKYO NIGHT", "SENTINEL", "NORD"), s.favPalettes)
+        val gruv = decodeSettings("""{"palette":"GRUVBOX","accent":4294634804}""")
+        assertEquals("", gruv.palette); assertEquals(0xFFFF5A60, gruv.accent)
+        assertEquals("NORD", decodeSettings("""{"palette":"NORD"}""").palette)
+    }
+
+    // 1.3: FUEL left the readouts and the TODAY icons are called SENTINEL; nothing else in the settings is lost
+    @Test fun fuelAndTodayLoadUnderTheirNewNames() {
+        val s = decodeSettings("""{"slots":["PWR","FUEL","WX"],"uiIcons":"TODAY","unitId":"ACE-07"}""")
+        assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.WX), s.slots)
+        assertEquals(listOf(Readout.PWR, Readout.HDG, Readout.WX), decodeSettings("""{"slots":["FUEL","HDG","WX"]}""").slots)
+        assertEquals(UiIcons.SENTINEL, s.uiIcons); assertEquals("ACE-07", s.unitId)
+    }
+
+    @Test fun skyReadoutsAskForWeather() {
+        assertEquals(false, Settings().needsWeather)
+        assertEquals(true, Settings(slots = listOf(Readout.PWR, Readout.UV, Readout.NET)).needsWeather)
+        assertEquals(true, Settings(weather = WxMode.LINE).needsWeather)
     }
 
     // 1.2: four new wallpapers and an accent switch for them; 1.1 settings load with the accent off
@@ -52,16 +76,23 @@ class SettingsTest {
         assertEquals(s, decodeSettings(encodeSettings(s)))
     }
 
-    // Tektur, Quantico and Major Mono left in 1.1: a phone that used one gets the default typeface
+    // Tektur and Quantico left in 1.1: a phone that used one gets the default typeface;
+    // Major Mono came back in 1.3 for the clock only, so labels set to it before 1.1 get the default too
     @Test fun removedTypefacesLoadAsTheDefault() {
         assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"TEKTUR"}""").font)
         assertEquals(FontId.SHARE, decodeSettings("""{"body":"MAJOR"}""").body)
         assertEquals(Face.DIAL, decodeSettings("""{"font":"QUANTICO","face":"DIAL"}""").face)
+        assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"VT323"}""").font)
+        assertEquals(FontId.NUNITO, decodeSettings("""{"font":"NUNITO","body":"NUNITO"}""").body)
     }
 
     @Test fun theOldWhiteAccentBecomesTheNewOne() = assertEquals(0xFFFBFAF2, decodeSettings("""{"accent":${0xFFE8E8E8}}""").accent)
 
     // nothing saved is a fresh install: defaults, plus the welcome tour still to see
+    @Test fun aRemovedVisualizerStyleLoadsBars() = assertEquals(VizStyle.BARS, decodeSettings("""{"vizStyle":"GLOW"}""").vizStyle)
+
+    @Test fun aDoubleTapThatLockedOpensSignals() = assertEquals(Action.SIGNALS, decodeSettings("""{"doubleTap":"LOCK"}""").doubleTap)
+
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(toured = false), decodeSettings(null))
 
     @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
@@ -105,9 +136,15 @@ class SettingsTest {
         assertEquals(BarStyle.CLASSIC, Settings().barStyle)
     }
 
-    @Test fun dockIconsStartBiggerAndResize() {
-        assertEquals(IconSize.M, Settings().iconSize)
-        assertEquals(listOf(32, 40, 48, 60), IconSize.entries.map { it.dp })
+    @Test fun iconsStartAtAndroidsNormalSize() {
+        assertEquals(IconSize.N, Settings().iconSize)
+        assertEquals(listOf(38, 46, 48, 52, 56), IconSize.entries.map { it.dp })
+    }
+
+    @Test fun theIndexSizesItsIconsApartFromTheDock() {
+        assertEquals(IconSize.N, Settings().indexIconSize)
+        val s = decodeSettings(encodeSettings(Settings(iconSize = IconSize.XL, indexIconSize = IconSize.M)))
+        assertEquals(IconSize.XL to IconSize.M, s.iconSize to s.indexIconSize)
     }
 
     @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)

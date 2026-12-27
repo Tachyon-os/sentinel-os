@@ -22,6 +22,12 @@ class SignalsTest {
         assertEquals("com.bank", appName("com.bank", null))
     }
 
+    @Test fun countTilesSortSignalsByKind() {
+        val list = listOf(sig("a", "p").copy(missed = true), sig("b", "p").copy(code = "4821"), sig("c", "p").copy(parcel = 2), sig("d", "p").copy(parcel = 0), sig("e", "p"))
+        assertEquals(listOf(5, 1, 1, 2), SignalKind.entries.map { k -> list.count { it.isOf(k) } })
+        assertEquals(listOf("c", "d"), list.filter { it.isOf(SignalKind.PARCELS) }.map { it.key })
+    }
+
     @Test fun alertedAppsMatchPackageAndUser() {
         val personal = AppEntry("p/.M#0", "p", "P", 0); val work = AppEntry("p/.M#10", "p", "P", 10); val other = AppEntry("q/.M#0", "q", "Q", 0)
         assertEquals(mapOf(work.key to 1), alerted(listOf(personal, work, other), listOf(sig("a", "p", user = 10))))
@@ -68,5 +74,63 @@ class SignalsTest {
         val now = 10_000_000_000L
         assertEquals(listOf("NOW", "2M", "59M", "1H", "23H", "2D"),
             listOf(0L, 2L, 59L, 60L, 23L * 60 + 59, 2L * 1440).map { agoText(now, now - it * 60_000) })
+    }
+
+    @Test fun loginCodesAreFoundNextToTheirWord() {
+        assertEquals("482913", loginCode("Bank", "Your verification code is 482913"))
+        assertEquals("123456", loginCode("", "Seu código de acesso: 123 456"))
+        assertEquals("725193", loginCode("", "G-725193 is your Google verification code."))
+        assertEquals("4821", loginCode("Login", "Use 4821 to sign in. Don't share this code"))
+    }
+
+    @Test fun amountsPhonesAndTextsWithoutACodeWordAreNotCodes() {
+        assertEquals("", loginCode("Pix", "Pix de R$ 1500 recebido"))
+        assertEquals("", loginCode("", "Code ready, call 11 98765-4321"))
+        assertEquals("", loginCode("Seu código", "Total: R$ 1500"))
+        assertEquals("", loginCode("", "Your code: 12.50"))
+        assertEquals("", loginCode("Ana", "See you at 1530 tomorrow"))
+    }
+
+    @Test fun missedCallsAreKnownByCategoryOrWords() {
+        kotlin.test.assertTrue(isMissedCall("missed_call", "Ana", ""))
+        kotlin.test.assertTrue(isMissedCall(null, "Chamada perdida", "Ana"))
+        kotlin.test.assertTrue(isMissedCall("call", "1 missed call", "Ana"))
+        kotlin.test.assertFalse(isMissedCall("msg", "Ana", "Call me later"))
+    }
+
+    @Test fun shopNotificationsBecomeParcels() {
+        assertEquals(3, parcelStep("com.shopee.br", "Shopee", "Seu pedido saiu para entrega"))
+        assertEquals(2, parcelStep("com.mercadolibre", "", "Your package is in transit"))
+        assertEquals(1, parcelStep("com.other.shop", "Pedido #123", "Seu pedido foi enviado"))
+        assertEquals(0, parcelStep("com.zzkko", "", "Pedido confirmado!"))
+    }
+
+    @Test fun aliExpressStepsAreRead() {
+        val ali = "com.alibaba.aliexpresshd"
+        assertEquals(2, parcelStep(ali, "AliExpress", "Seu pacote chegou ao centro de triagem"))
+        assertEquals(2, parcelStep(ali, "Atualização do pedido", "Seu pacote foi liberado pela alfândega e está em desembaraço"))
+        assertEquals(1, parcelStep(ali, "AliExpress", "Seu pacote foi entregue à transportadora"))
+        assertEquals(3, parcelStep(ali, "AliExpress", "Seu pacote está disponível para retirada"))
+        assertEquals(4, parcelStep(ali, "AliExpress", "Seu pacote foi entregue"))
+        assertEquals(4, parcelStep("com.amazon.mShop.android.shopping", "", "Your package was delivered"))
+        assertEquals(-1, parcelStep(ali, "AliExpress", "Ofertas de Natal com até 70% off"))
+    }
+
+    @Test fun chatsAndPlainTextAreNotParcels() {
+        assertEquals(-1, parcelStep("com.whatsapp", "Ana", "Seu pedido saiu para entrega"))
+        assertEquals(-1, parcelStep("com.other.app", "Ana", "I'm on the way"))
+        assertEquals(-1, parcelStep("com.shopee.br", "Shopee", "Flash sale today"))
+    }
+
+    @Test fun quietHoursWrapPastMidnight() {
+        assertEquals(true, inQuietHours(23, 22, 7)); assertEquals(true, inQuietHours(3, 22, 7)); assertEquals(false, inQuietHours(7, 22, 7)); assertEquals(false, inQuietHours(12, 22, 7))
+        assertEquals(true, inQuietHours(13, 13, 15)); assertEquals(false, inQuietHours(15, 13, 15))
+        assertEquals(true, Settings(quietHours = true).silentAt(23)); assertEquals(false, Settings(quietHours = false).silentAt(23)); assertEquals(true, Settings(silent = true).silentAt(12))
+    }
+
+    @Test fun starredPeopleComeFirstAndQuietAppsGo() {
+        val a = sig("a", "chat").copy(title = "Leo"); val b = sig("b", "chat").copy(title = "Ana"); val c = sig("c", "shop")
+        assertEquals(listOf("b", "a", "c"), peopleFirst(listOf(a, b, c), setOf("ANA")).map { it.key })
+        assertEquals(listOf("a", "b"), listOf(a, b, c).heard(Settings(quietApps = setOf("shop"))).map { it.key })
     }
 }

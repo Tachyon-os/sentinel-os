@@ -48,7 +48,8 @@ import kotlin.math.sin
  * settings page can show it without music. LIVE falls back to the beat when the audio can't be read.
  */
 @Composable
-fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: Boolean = false, bands: Int = s.vizBands) {
+fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: Boolean = false, bands: Int = s.vizBands,
+        draw: (DrawScope.(levels: FloatArray, base: Color, peak: Color) -> Unit)? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val ctx = LocalContext.current
     val live = !preview && s.vizSource == VizSource.LIVE
     val reading = remember { mutableStateOf(false) }
@@ -69,7 +70,7 @@ fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: B
     // smoothing state lives outside composition; each frame only redraws, it never recomposes the screen
     // one set of arrays for the player's life: a frame writes into them instead of making new ones
     val levels = remember(bands) { FloatArray(bands) }; val heardNow = remember(bands) { FloatArray(bands) }; val beat = remember(bands) { FloatArray(bands) }
-    val heard = remember { longArrayOf(0) }; val groups = remember { FloatArray(10) }
+    val heard = remember { longArrayOf(0) }; val groups = remember { FloatArray(10) }; val memo = remember(bands) { VizMemo() }
     Canvas(modifier) {
         // live levels only while real sound arrived in the last 1.5 s; silence or no audio yet plays the beat
         val sound = fft.takeIf { reading.value }?.let { fftToBands(it, bands, s.vizGain.k, heardNow) }
@@ -78,31 +79,34 @@ fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: B
             ?: beatLevels(time / 1e9, bands, playing || preview, beat).also { b -> for (i in b.indices) b[i] = (b[i] * s.vizGain.k).coerceIn(0f, 1f) }
         // the calm styles ease up and settle slowly; the rest follow the beat closely
         if (s.vizStyle.calm) smooth(levels, target, .14f, .06f, levels) else smooth(levels, target, out = levels)
-        drawViz(s.vizStyle, levels, base, peak, t.line(.12f), groups)
+        // a player look can draw the levels its own way, like the ticks round ORBIT
+        if (draw != null) draw(levels, base, peak) else drawViz(s.vizStyle, levels, base, peak, t.line(.12f), groups, memo)
     }
 }
 
-/** Draws one frame of [style] for the levels [l]; [g] is scratch room for the calm styles' groups (10 or more). */
-internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak: Color, ghost: Color, g: FloatArray = FloatArray(10)) {
+/** What a style remembers between frames: PEAKS' falling caps, CASCADE's last rows, SCOPE's drift. */
+class VizMemo {
+    var caps = FloatArray(0)
+    val rows = ArrayDeque<FloatArray>()
+    var frame = 0
+    var phase = 0f
+}
+
+/**
+ * Draws one frame of [style] for the levels [l]; [g] is scratch room for the calm styles' groups (10 or more),
+ * [memo] what a style carries from frame to frame (a fresh one draws a still first frame).
+ */
+internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak: Color, ghost: Color, g: FloatArray = FloatArray(10), memo: VizMemo = VizMemo()) {
     val n = l.size; val w = size.width; val h = size.height
+    // in a wide, low strip the round shapes stretch sideways instead of shrinking to a dot
+    val wide = if (w > h * 2.2f) min(w / 2, h * 1.8f) / (min(w, h) / 2) else 1f
+    fun oval(color: Color, c: Offset, r: Float, stroke: Float? = null) =
+        drawOval(color, Offset(c.x - r * wide, c.y - r), Size(2 * r * wide, 2 * r), style = stroke?.let { Stroke(it) } ?: androidx.compose.ui.graphics.drawscope.Fill)
     fun tint(v: Float) = if (v > .72f) peak else base
     // the compact header slot shows fewer, bigger shapes
     val small = w < 120.dp.toPx()
     when (style) {
         VizStyle.BARS -> { val step = w / n; l.forEachIndexed { i, v -> drawRect(tint(v), Offset(i * step + step * .15f, h * (1 - v)), Size(step * .7f, h * v)) } }
-        VizStyle.MIRROR -> { val step = w / n; l.forEachIndexed { i, v -> drawRect(tint(v), Offset(i * step + step * .15f, h / 2 * (1 - v)), Size(step * .7f, h * v)) } }
-        VizStyle.WAVE -> {
-            // alternate points above and below the midline, joined by curves through their midpoints
-            val step = w / (n - 1)
-            val pts = l.mapIndexed { i, v -> Offset(i * step, h / 2 + (if (i % 2 == 0) -1 else 1) * v * h * .45f) }
-            val path = Path().apply {
-                moveTo(pts[0].x, pts[0].y)
-                for (i in 1 until n) { val m = (pts[i - 1] + pts[i]) / 2f; quadraticTo(pts[i - 1].x, pts[i - 1].y, m.x, m.y) }
-                lineTo(pts.last().x, pts.last().y)
-            }
-            drawLine(ghost, Offset(0f, h / 2), Offset(w, h / 2), 1f)
-            drawPath(path, base, style = Stroke(min(w, h) * .025f + 1.5f))
-        }
         VizStyle.RING -> {
             val c = Offset(w / 2, h / 2); val r = min(w, h) * .26f; val reach = min(w, h) * .22f
             drawCircle(ghost, r, c, style = Stroke(1f))
@@ -114,9 +118,9 @@ internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak
         VizStyle.PULSE -> {
             val c = Offset(w / 2, h / 2); val m = min(w, h) / 2
             val third = n / 3; val bass = l.take(third).average().toFloat(); val mid = l.drop(third).take(third).average().toFloat(); val high = l.takeLast(third).average().toFloat()
-            drawCircle(peak, m * (.18f + .2f * bass), c)
-            drawCircle(base, m * (.45f + .25f * mid), c, style = Stroke(2f))
-            drawCircle(base.copy(alpha = .5f), m * (.7f + .28f * high), c, style = Stroke(1.5f))
+            oval(peak, c, m * (.18f + .2f * bass))
+            oval(base, c, m * (.45f + .25f * mid), 2f)
+            oval(base.copy(alpha = .5f), c, m * (.7f + .28f * high), 1.5f)
         }
         VizStyle.DOTS -> {
             val rows = 8; val step = w / n; val rh = h / rows; val r = min(step, rh) * .32f
@@ -143,15 +147,6 @@ internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak
             drawPath(fill, Brush.verticalGradient(listOf(base.copy(alpha = .22f * base.alpha), Color.Transparent)))
             drawPath(line, base, style = Stroke(min(w, h) * .02f + 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        // three soft lights for bass, mids and highs
-        VizStyle.GLOW -> {
-            groupLevels(l, 3, g); val r = min(h * .62f, w * .18f)
-            for (i in 0 until 3) {
-                val v = g[i]; val c = if (i == 0) peak else base; val at = Offset(w * (.2f + .3f * i), h / 2); val big = r * (.55f + .45f * v)
-                drawCircle(Brush.radialGradient(0f to c.copy(alpha = .35f + .45f * v), .45f to c.copy(alpha = .12f + .2f * v), 1f to c.copy(alpha = 0f), center = at, radius = big), big, at)
-                drawCircle(c.copy(alpha = .9f), max(2.dp.toPx(), r * .09f), at)
-            }
-        }
         // dots that hop on a line, with a shadow that shrinks as they rise
         VizStyle.HOP -> {
             val k = if (small) 3 else 5; groupLevels(l, k, g); val step = w / k; val r = min(step * .14f, h * .12f); val ground = h * .78f
@@ -168,6 +163,68 @@ internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak
             drawRoundRect(ghost, Offset(w * .03f, (h - th) / 2), Size(w * .94f, th), CornerRadius(th / 2))
             drawRoundRect(Brush.horizontalGradient(listOf(base.copy(alpha = .15f), if (v > .72f) peak else base, base.copy(alpha = .15f)), w / 2 - half, w / 2 + half),
                 Offset(w / 2 - half, (h - th) / 2), Size(half * 2, th), CornerRadius(th / 2))
+        }
+        // bars with a cap that floats back down after each hit
+        VizStyle.PEAKS -> {
+            if (memo.caps.size != n) memo.caps = FloatArray(n)
+            val step = w / n; val bw = step * .62f; val cap = max(2f, h * .035f)
+            l.forEachIndexed { i, v ->
+                memo.caps[i] = max(v, memo.caps[i] - .012f)
+                val x = i * step + (step - bw) / 2; val bh = (h - cap * 2) * v
+                drawRect(tint(v), Offset(x, h - bh), Size(bw, bh), alpha = .55f)
+                drawRect(tint(memo.caps[i]), Offset(x, (h - cap) * (1 - memo.caps[i])), Size(bw, cap))
+            }
+        }
+        // bars up from a line, a faded reflection under it
+        VizStyle.MIRROR -> {
+            val step = w / n; val bw = step * .62f; val line = h * .6f; val gap = 2.dp.toPx()
+            l.forEachIndexed { i, v ->
+                val x = i * step + (step - bw) / 2; val r = CornerRadius(bw / 2)
+                drawRoundRect(tint(v), Offset(x, line - line * v), Size(bw, line * v), r)
+                drawRoundRect(tint(v), Offset(x, line + gap), Size(bw, (h - line - gap) * v), r, alpha = .28f)
+            }
+        }
+        // lit segments like a hardware meter, the top quarter in the peak color
+        VizStyle.LED -> {
+            val rows = (h / 5.dp.toPx()).toInt().coerceIn(5, 12); val rh = h / rows; val step = w / n; val bw = step * .7f
+            l.forEachIndexed { i, v -> val lit = (v * rows).toInt()
+                for (row in 0 until rows) drawRect(if (row < lit) (if (row >= rows * .75f) peak else base) else ghost,
+                    Offset(i * step + (step - bw) / 2, h - (row + 1) * rh + 1f), Size(bw, rh - 2f))
+            }
+        }
+        // the wave itself on a faint grid, its height from the loudness
+        VizStyle.SCOPE -> {
+            for (k in 0..6) drawLine(ghost, Offset(w * k / 6, 0f), Offset(w * k / 6, h), 1f)
+            drawLine(ghost, Offset(0f, h / 2), Offset(w, h / 2), 1f)
+            val amp = l.average().toFloat(); memo.phase += .12f + amp * .25f; val ph = memo.phase
+            val wave = Path(); var x = 0f
+            while (x <= w) { val f = x / w
+                val y = h / 2 + sin(f * 22 + ph) * amp * h * .32f * sin(f * PI.toFloat()) + sin(f * 61 - ph * 1.4f) * amp * h * .1f
+                if (x == 0f) wave.moveTo(x, y) else wave.lineTo(x, y); x += 2f }
+            drawPath(wave, Brush.horizontalGradient(listOf(base, peak)), style = Stroke(min(w, h) * .02f + 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        // one soft shape that swells, the same on both sides
+        VizStyle.BLOOM -> {
+            val k = if (small) 6 else 10; groupLevels(l, k, g); val c = Offset(w / 2, h / 2); val r = min(w, h) / 2; val m = k * 2
+            fun at(i: Int): Offset { val v = g[if (i < k) i else m - 1 - i]; val a = 2 * PI * i / m - PI / 2; val d = r * (.42f + .55f * v)
+                return Offset(c.x + cos(a).toFloat() * d * wide, c.y + sin(a).toFloat() * d) }
+            val shape = Path()
+            for (i in 0..m) { val p = at(i % m); val q = at((i + 1) % m); val mid = Offset((p.x + q.x) / 2, (p.y + q.y) / 2)
+                if (i == 0) shape.moveTo(mid.x, mid.y) else shape.quadraticTo(p.x, p.y, mid.x, mid.y) }
+            shape.close()
+            val fill = Brush.radialGradient(listOf(peak, base), c, r * wide)
+            drawPath(shape, fill, alpha = .3f)
+            drawPath(shape, fill, style = Stroke(min(w, h) * .015f + 1.2f, join = StrokeJoin.Round))
+        }
+        // the last few seconds fall away under the newest row
+        VizStyle.CASCADE -> {
+            val rows = (h / 5.dp.toPx()).toInt().coerceIn(6, 16)
+            if (memo.rows.firstOrNull()?.size != n) memo.rows.clear()
+            if (memo.frame++ % 5 == 0 || memo.rows.isEmpty()) { memo.rows.addFirst(l.copyOf()); while (memo.rows.size > rows) memo.rows.removeLast() }
+            val step = w / n; val rh = h / rows
+            memo.rows.forEachIndexed { j, row -> row.forEachIndexed { i, v ->
+                drawRect(tint(v), Offset(i * step + 1f, j * rh + .5f), Size(step - 2f, rh - 1f), alpha = max(.06f, v * (1 - j.toFloat() / rows)))
+            } }
         }
     }
 }

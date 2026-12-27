@@ -35,6 +35,21 @@ class FaceMathTest {
         assertEquals(listOf("NINE", "O'CLOCK"), wordLines(21, 2))
     }
 
+    @Test fun portugueseSaysTheTimeTheBrazilianWay() {
+        assertEquals(listOf("NOVE E", "VINTE E CINCO"), wordLines(9, 27, pt = true))
+        assertEquals(listOf("NOVE E", "MEIA"), wordLines(21, 32, pt = true))
+        assertEquals(listOf("VINTE PARA AS", "DEZ"), wordLines(9, 40, pt = true))
+        assertEquals(listOf("CINCO PARA A", "UMA"), wordLines(12, 55, pt = true))
+        assertEquals(listOf("QUINZE PARA O", "MEIO-DIA"), wordLines(11, 45, pt = true))
+        assertEquals(listOf("DEZ PARA A", "MEIA-NOITE"), wordLines(23, 50, pt = true))
+        assertEquals(listOf("DUAS", "EM PONTO"), wordLines(14, 3, pt = true))
+        assertEquals("É", itsWord(13, 10, pt = true))
+        assertEquals("SÃO", itsWord(12, 50, pt = true))
+        assertEquals("SÃO", itsWord(9, 5, pt = true))
+        assertEquals("VINTE E UMA" to "E CINQUENTA E SEIS", exactWords(21, 56, h24 = true, pt = true))
+        assertEquals("UMA" to "EM PONTO", exactWords(13, 0, h24 = false, pt = true))
+    }
+
     @Test fun exactWordsSpellHourAndMinutes() {
         assertEquals("ELEVEN" to "FIFTY-SIX", exactWords(11, 56, h24 = true))
         assertEquals("NINE" to "OH FIVE", exactWords(21, 5, h24 = false))
@@ -47,5 +62,28 @@ class FaceMathTest {
         val shapes = ('0'..'9').map { slabCuts(it) }
         assertEquals(10, shapes.toSet().size)
         assertEquals(true, shapes.flatten().all { it.size == 4 && it.all { f -> f in 0f..1f } })
+    }
+
+    @Test fun reliefDigitsAreThreeByFiveBlocks() {
+        assertEquals(true, "0123456789".all { blockGlyph(it).length == 15 })
+        assertEquals("111101111101111", blockGlyph('8'))
+        assertEquals("0".repeat(15), blockGlyph(':'))
+        // every digit is told apart from the others
+        assertEquals(10, "0123456789".map(::blockGlyph).toSet().size)
+    }
+
+    @Test fun aPressSinksThenComesBack() {
+        assertEquals(0f, pressDepth(0f)); assertEquals(1f, pressDepth(.35f), .001f); assertEquals(0f, pressDepth(1f), .001f)
+        assertEquals(true, pressDepth(.6f) in 0f..1f)
+    }
+
+    @Test fun citiesGetShortCodes() {
+        assertEquals(listOf("LON", "NY", "TOK", "SP", "LA"), listOf("LONDON", "NEW YORK", "Tokyo", "SAO PAULO", " los  angeles ").map(::cityCode))
+    }
+
+    @Test fun matrixCanSpellEveryDay() {
+        val days = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "AM", "PM")
+        assertEquals(true, days.joinToString("").all { tinyGlyph(it).contains('1') })
+        assertEquals("0".repeat(15), tinyGlyph(' '))
     }
 }

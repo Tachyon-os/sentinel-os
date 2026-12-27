@@ -21,16 +21,28 @@ class MainActivity : ComponentActivity() {
     private val vm: HudViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        dev.tachyon.sentinel.system.CrashLog.install(this)
         super.onCreate(savedInstanceState)
         dev.tachyon.sentinel.system.Sounds.load(this)
         dev.tachyon.sentinel.system.Battery.start(this)
         dev.tachyon.sentinel.system.Steps.start(this)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
-        setContent { HudApp(vm, ::isHome, ::requestHome) }
-        // upright unless ROTATE is on
+        // icons load from the app list everywhere, so the DOCK page can draw the real dock
+        setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                dev.tachyon.sentinel.ui.home.LocalAppIcon provides { k, st -> vm.repo.icon(k, st.iconPack, st.customIcons[k]) },
+                dev.tachyon.sentinel.ui.home.LocalMonoIcon provides vm.repo::monoIcon,
+            ) {
+                HudApp(vm, ::isHome, ::requestHome)
+            }
+        }
+        // upright unless ROTATE is on, or STANDBY is on and the phone is charging, so it can turn sideways into the bedside clock
         lifecycleScope.launch {
-            vm.ui.map { it.settings.rotate }.distinctUntilChanged().collect {
+            // STANDBY only turns plain home sideways: the INDEX, settings or a sheet stay upright
+            kotlinx.coroutines.flow.combine(vm.ui.map { Triple(it.settings.rotate, it.settings.standby, it.nav == Nav()) }, dev.tachyon.sentinel.system.Battery.state.map { it?.charging == true }) { (rotate, standby, home), charging ->
+                rotate || (standby && charging && home)
+            }.distinctUntilChanged().collect {
                 requestedOrientation = if (it) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
         }
@@ -60,6 +72,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshAccess()
+        vm.wxResume()
     }
 
 

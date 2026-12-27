@@ -1,4 +1,5 @@
-# Sentinel's own code, compiled ahead of time when the app installs: the first start after an install or update
-# doesn't run it interpreted. Compose and the other libraries ship their own profiles.
+# All of Sentinel's own code, compiled ahead of time when the app installs. The recorded profile in
+# src/release/generated only covers what the emulator walk touched, so without this the settings, sheets
+# and faces it skips ran interpreted until the JIT caught up. AGP merges the two.
 HSPLdev/tachyon/sentinel/**->**(**)**
 Ldev/tachyon/sentinel/**;
