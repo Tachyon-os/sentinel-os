@@ -162,7 +162,8 @@ fun blink(): Float {
 /** How many signals an app has waiting: a small accent circle with the count, "99" at most. */
 @Composable
 fun Badge(count: Int, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current
+    // notification badges wear the second accent, when there is one
+    val accent = dev.tachyon.sentinel.ui.theme.fill2()
     // dark digits on a light accent, light ones on a dark accent
     val ink = if (accent.luminance() > .5f) Color(0xFF050505) else Color.White
     Box(modifier.defaultMinSize(16.dp, 16.dp).background(accent, CircleShape).padding(horizontal = 4.dp).testTag("badge"), Alignment.Center) {

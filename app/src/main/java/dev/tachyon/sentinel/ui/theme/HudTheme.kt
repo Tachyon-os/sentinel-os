@@ -34,8 +34,9 @@ val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
 val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 
 /**
- * TWO ACCENTS' rule, by job: the first accent is for the time and what needs you (alerts, counts, an event coming up, the hour on a chart);
- * the second is for what fills, plays or moves (bars, ticks, progress, the player's button and visualizer, the date line, live marks, the INDEX letters). Off, the first.
+ * TWO ACCENTS' rule, by job: the first accent is for the time and warnings (low charge, an event coming up, the hour on a chart);
+ * the second is for notifications and what fills, plays or moves (badges and unread dots, bars, ticks, progress, the player's button
+ * and visualizer, the date line, live marks, the INDEX letters). Off, the first.
  */
 @Composable
 fun fill2(): Color = LocalAccent2.current ?: LocalAccent.current

@@ -548,7 +548,7 @@ private fun ColumnsIndex(kit: IndexKit) {
                         pair.forEach { a ->
                             HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(56.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                                    Box { AppIcon(a.key, kit.s, kit.icon, kit.s.indexIconSize.dp.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
+                                    Box { AppIcon(a.key, kit.s, kit.icon, kit.s.indexIconSize.dp.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(fill2())) } }
                                     // long names wrap to a second line instead of scrolling
                                     HudText(a.label(kit.s), Modifier.weight(1f), size = 10.5.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = 13.sp))
                                 }
@@ -678,7 +678,7 @@ private fun NameRow(kit: IndexKit, a: AppEntry) {
     HudButton({ kit.launch(a.key) }, Modifier.fillMaxWidth(), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             HudText(a.label(kit.s), Modifier.weight(1f), size = 22.sp, display = true, spacing = 0.em, raw = true, scroll = false)
-            kit.alerts[a.key]?.takeIf { it > 0 }?.let { HudText("%02d".format(it), size = 9.sp, color = LocalAccent.current, spacing = 0.1.em, raw = true) }
+            kit.alerts[a.key]?.takeIf { it > 0 }?.let { HudText("%02d".format(it), size = 9.sp, color = fill2(), spacing = 0.1.em, raw = true) }
             HudText(a.type(kit.s).title.substringBefore(' '), size = 7.5.sp, color = t.dim, spacing = 0.18.em, scroll = false)
         }
     }

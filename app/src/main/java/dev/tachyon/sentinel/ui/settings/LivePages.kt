@@ -931,7 +931,7 @@ private fun SignalsSample(s: Settings, quiet: Boolean) {
                 listOf("C", "M", "P", "S", "B").forEachIndexed { i, l ->
                     Box(Modifier.size(32.dp)) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(t.line(.14f)), Alignment.Center) { HudText(l, size = 11.sp, display = true) }
-                        if (s.badges && i < 2) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp).size(9.dp).clip(CircleShape).background(accent))
+                        if (s.badges && i < 2) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp).size(9.dp).clip(CircleShape).background(dev.tachyon.sentinel.ui.theme.fill2()))
                     }
                 }
             }
