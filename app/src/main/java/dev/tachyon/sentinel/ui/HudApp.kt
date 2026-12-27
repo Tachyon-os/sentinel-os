@@ -8,6 +8,8 @@ import dev.tachyon.sentinel.LastTouch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.rememberCoroutineScope
@@ -146,18 +148,25 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // silent run (or quiet hours) keeps every signal off the screen; quiet apps never show
     val clockHour by produceState(java.time.LocalTime.now().hour) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = java.time.LocalTime.now().hour } }
     // what's on screen is the saved setup with SCHEDULED LOOKS, BEDTIME and the BATTERY SAVER LOOK laid over it; settings edit the saved one
-    val battery0 by dev.tachyon.sentinel.system.Battery.state.collectAsState()
+    // only the level and charging: temperature and voltage change every few seconds and would redraw the whole app
+    val battery0 by remember { dev.tachyon.sentinel.system.Battery.state.map { b -> b?.let { it.level to it.charging } }.distinctUntilChanged() }.collectAsState(null)
     val ctx0 = LocalContext.current
     val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
-    val saving = saverActive(state.settings.saverLook, battery0?.level, battery0?.charging == true, androidSaver)
+    val saving = saverActive(state.settings.saverLook, battery0?.first, battery0?.second == true, androidSaver)
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
     // FOCUS MODE: the locked apps' signals wait until it ends
     val focusOn = shown.focusUntil > System.currentTimeMillis()
     LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
-    val ui = state.copy(settings = shown).let { if (it.settings.silentAt(clockHour)) it.copy(signals = emptyList()) else it.copy(signals = it.signals.heard(it.settings)) }
-        .let { u -> if (!focusOn) u else u.copy(signals = u.signals.filter { sg -> u.apps.any { it.pkg == sg.pkg && it.key in shown.focusApps } }) }
+    // worked out again only when its inputs change, not on every redraw of the app
+    val ui = remember(state, shown, clockHour, focusOn) {
+        state.copy(settings = shown).let { if (it.settings.silentAt(clockHour)) it.copy(signals = emptyList()) else it.copy(signals = it.signals.heard(it.settings)) }
+            .let { u -> if (!focusOn) u else u.copy(signals = u.signals.filter { sg -> u.apps.any { it.pkg == sg.pkg && it.key in shown.focusApps } }) }
+    }
     val s = ui.settings
-    val iconOf: (String) -> ImageBitmap? = { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key])?.let { if (focusOn && key !in s.focusApps) dev.tachyon.sentinel.ui.home.greyed(it) else it } }
+    // the same function while the apps and the look are the same, so what draws icons isn't redrawn just because the app was
+    val iconOf: (String) -> ImageBitmap? = remember(ui.apps, s.iconPack, s.customIcons, focusOn, s.focusApps) {
+        { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key])?.let { if (focusOn && key !in s.focusApps) dev.tachyon.sentinel.ui.home.greyed(it) else it } }
+    }
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK || s.homeStyle != dev.tachyon.sentinel.data.HomeStyle.SENTINEL)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
     // only the views that show the time read these, so the rest of the screen does not redraw every second
@@ -435,7 +444,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             Appear(ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } }
             // STANDBY: charging and lying on its side, on plain home, it takes over as a bedside clock
-            val battery by dev.tachyon.sentinel.system.Battery.state.collectAsState()
+            val battery by remember { dev.tachyon.sentinel.system.Battery.state.distinctUntilChanged { a, b -> a?.charging == b?.charging && a?.level == b?.level && a?.minutes == b?.minutes } }.collectAsState(dev.tachyon.sentinel.system.Battery.state.value)
             val sideways = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             if (ui.nav == Nav() && dev.tachyon.sentinel.ui.home.standbyOn(s, battery?.charging == true, sideways)) {
                 val next by produceState<dev.tachyon.sentinel.data.NextEvent?>(null, hour) { value = withContext(Dispatchers.IO) { dev.tachyon.sentinel.system.nextEventInfo(ctx) } }
