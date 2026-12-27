@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 import dev.tachyon.sentinel.data.ringLevel
+import dev.tachyon.sentinel.ui.onPicked
+import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.softEdge
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -353,8 +355,8 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
     val ground = deckGround()
     Box(Modifier.fillMaxWidth().height(96.dp).bleed(14.dp)) {
         if (kit.s.wallpaper == Wallpaper.NONE) Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(88.dp).clip(CircleShape).background(ground))
-        HudButton({ kit.index(false) }, Modifier.align(Alignment.TopCenter).offset(y = 6.dp).size(68.dp).clip(CircleShape).background(t.fg).testTag("unitsHandle"), label = "Open the INDEX") {
-            LineIcon(Lucide.GRID, size = 24.dp, color = t.bg, stroke = 2f)
+        HudButton({ kit.index(false) }, Modifier.align(Alignment.TopCenter).offset(y = 6.dp).size(68.dp).clip(CircleShape).background(picked()).testTag("unitsHandle"), label = "Open the INDEX") {
+            LineIcon(Lucide.GRID, size = 24.dp, color = onPicked(), stroke = 2f)
         }
         if (kit.s.dockOn) {
             val four = kit.dock.take(4)
