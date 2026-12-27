@@ -268,4 +268,11 @@ class IndexLogicTest {
     @Test fun autoLaunchOnEmptyListIsNull() {
         assertEquals(null, autoLaunchTarget(emptyList(), Settings(), "cal"))
     }
+
+    // an app updating keeps every other app's icon: only the cache entries that name its package go
+    @Test fun anUpdateDropsOnlyThatPackagesIcons() {
+        val cached = listOf("|null|pkg.maps/.Main#0", "pack.x|null|pkg.maps/.Main#10", "|pkg.maps/ic_a|pkg.phone/.Main#0", "pkg.maps|null|pkg.phone/.Main#0",
+            "mono|pkg.maps/.Main#0", "#pkg.maps", "@pkg.maps/ic_a", "|null|pkg.phone/.Main#0", "|null|pkg.mapsplus/.Main#0", "#pkg.mapsplus", "mono|pkg.phone/.Main#0")
+        assertEquals(cached.take(7), cached.filter { namesPackage(it, "pkg.maps") })
+    }
 }

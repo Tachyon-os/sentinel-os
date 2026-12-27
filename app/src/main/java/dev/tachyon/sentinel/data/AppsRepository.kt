@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AppsRepository(private val context: Context, private val settings: SettingsStore, private val scope: CoroutineScope) {
@@ -38,11 +39,11 @@ class AppsRepository(private val context: Context, private val settings: Setting
     val apps: StateFlow<List<AppEntry>> = _apps
 
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(pkg: String, user: UserHandle) = refresh(prune = true)
-        override fun onPackageAdded(pkg: String, user: UserHandle) = refresh()
-        override fun onPackageChanged(pkg: String, user: UserHandle) = refresh()
-        override fun onPackagesAvailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
-        override fun onPackagesUnavailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
+        override fun onPackageRemoved(pkg: String, user: UserHandle) = refresh(prune = true, changed = listOf(pkg))
+        override fun onPackageAdded(pkg: String, user: UserHandle) = refresh(changed = listOf(pkg))
+        override fun onPackageChanged(pkg: String, user: UserHandle) = refresh(changed = listOf(pkg))
+        override fun onPackagesAvailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh(changed = pkgs.toList())
+        override fun onPackagesUnavailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh(changed = pkgs.toList())
     }
 
     // the last app list, kept on disk: after Android closes the launcher in the background, home comes back with its dock at once
@@ -54,8 +55,11 @@ class AppsRepository(private val context: Context, private val settings: Setting
         refresh()
     }
 
-    /** Re-reads the app list. Only a real uninstall prunes settings; apps that are briefly unavailable keep theirs. */
-    fun refresh(prune: Boolean = false) {
+    /**
+     * Re-reads the app list. Only a real uninstall prunes settings; apps that are briefly unavailable keep theirs. With
+     * [changed], only those packages' icons are dropped, so an app updating doesn't make every icon draw again.
+     */
+    fun refresh(prune: Boolean = false, changed: Collection<String>? = null) {
         scope.launch(io) {
             val found = mutableMapOf<String, Pair<ComponentName, UserHandle>>()
             val list = launcher.profiles.flatMap { user ->
@@ -68,14 +72,22 @@ class AppsRepository(private val context: Context, private val settings: Setting
                 }
             }
             targets = found
-            icons.evictAll()
+            if (changed == null) icons.evictAll()
+            else { icons.snapshot().keys.filter { k -> changed.any { namesPackage(k, it) } }.forEach(icons::remove); synchronized(this@AppsRepository) { changed.forEach(packs::remove) } }
             _apps.value = list
+            warmIcons()
             runCatching { saved.writeText(encodeApps(list)) }
             if (prune) settings.update { it.pruned(found.keys) }
         }
     }
 
     fun close() = launcher.unregisterCallback(callback)
+
+    /** Draws the dock's and favorites' icons ahead, off the main thread, so home never decodes them mid-frame. */
+    private fun warmIcons() = scope.launch(Dispatchers.IO) {
+        val s = settings.settings.first()
+        (s.dockKeys + s.favs).distinct().forEach { runCatching { icon(it, s.iconPack, s.customIcons[it]) } }
+    }
 
     private val packs = HashMap<String, IconPacks.Pack?>()
 
@@ -160,3 +172,6 @@ data class AppShortcut(val id: String, val label: String)
 
 /** The biggest icon is the XL dock at 60 dp: 180 px covers it at 3x. */
 private const val ICON_PX = 180
+
+/** Whether an icon cache [key] ("pack|picked|pkg/activity#user", "mono|…", "#pkg", "@pack/name") names [pkg]. */
+fun namesPackage(key: String, pkg: String) = key.split('|').any { part -> part.trimStart('@', '#').let { it == pkg || it.startsWith("$pkg/") } }
