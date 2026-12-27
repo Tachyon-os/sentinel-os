@@ -7,6 +7,7 @@ import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 import java.io.File
+import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -159,6 +160,15 @@ class SwitchTest {
         // a second picked by hand wins over the pair, and picking a first accent again brings the pair back
         assertEquals(Color(0xFFE2241F), secondAccent(loud.copy(twoAccents = true, accent2 = 0xFFE2241F), light = false))
         assertEquals(null, pick(loud.copy(accent2 = 0xFF111111), Palettes.first { it.name == "LOUD" }, 0xFFE2241F).accent2)
+    }
+
+    @Test fun aSecondAccentYouCouldntTellApartIsTurnedRoundTheWheel() {
+        // a palette that isn't built in has no pair, so the second would be the first again
+        val mine = Settings(palette = "MINE", accent = 0xFF3D6BFF, twoAccents = true)
+        val second = secondAccent(mine, light = false)!!
+        assertTrue(!twins(second.toArgb().toLong() and 0xFFFFFFFFL, 0xFF3D6BFF), "$second")
+        // a pair that already differs in brightness stays as it is
+        assertEquals(Color(0xFFF0ECE4), secondAccent(Settings(palette = "LOUD", accent = 0xFFE2241F, twoAccents = true), light = false))
     }
 
     @Test fun everyNewPaletteHasBothSidesAndAPair() {

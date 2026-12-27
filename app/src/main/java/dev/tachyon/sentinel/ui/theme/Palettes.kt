@@ -2,6 +2,8 @@ package dev.tachyon.sentinel.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.key
 
@@ -206,11 +208,27 @@ fun pairFor(p: Palette, first: Long): Long {
 /** The palette [s] is wearing: a built-in one by name, Sentinel's for no palette; your own and Material You have none here. */
 fun paletteFor(s: Settings): Palette? = if (s.palette.isEmpty()) Palettes.first() else Palettes.firstOrNull { it.name == s.palette }
 
-/** The second accent on this side, or null with TWO ACCENTS off: the one picked, else the palette's pair, made readable like the first. */
+/**
+ * The second accent on this side, or null with TWO ACCENTS off: the one picked, else the palette's pair, made readable like the first.
+ * A pair you couldn't tell from the first (your own palette, or one of near twins) is turned round the color wheel so both show.
+ */
 fun secondAccent(s: Settings, light: Boolean): Color? {
     if (!s.twoAccents) return null
-    val c = s.accent2 ?: paletteFor(s)?.let { pairFor(it, s.accent) } ?: s.accent
+    val c = s.accent2 ?: (paletteFor(s)?.let { pairFor(it, s.accent) } ?: s.accent).let { if (twins(it, s.accent)) turned(it) else it }
     return effectiveAccent(s.copy(accent = c), light)
+}
+
+/** Two colors a glance can't tell apart: close round the wheel and about as bright. */
+internal fun twins(a: Long, b: Long): Boolean {
+    val gap = Math.abs(hue(a) - hue(b)).let { minOf(it, 360 - it) }
+    return gap < 25 && Math.abs(Color(a).luminance() - Color(b).luminance()) < .15f
+}
+
+/** [c] turned [by] degrees round the color wheel, as strong and as bright. */
+private fun turned(c: Long, by: Float = 150f): Long {
+    val r = (c shr 16 and 0xFF) / 255f; val g = (c shr 8 and 0xFF) / 255f; val b = (c and 0xFF) / 255f
+    val max = maxOf(r, g, b); val sat = if (max == 0f) 0f else (max - minOf(r, g, b)) / max
+    return Color.hsv((hue(c) + by) % 360f, sat, max).toArgb().toLong() and 0xFFFFFFFFL
 }
 
 /** The palette holding [accent], or null for a custom color. */
