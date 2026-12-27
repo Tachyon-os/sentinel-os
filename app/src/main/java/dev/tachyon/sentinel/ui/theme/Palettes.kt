@@ -241,18 +241,24 @@ fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light)
 
 /** A themed palette's accent on the current side: its twin when it has one, pushed darker or lighter until it reads. */
 fun paletteAccent(s: Settings, light: Boolean): Color? {
-    var c = paletteFill(s, light) ?: return null
-    // too faint on this side: step towards black (light) or white (dark) until it reads
-    val bg = tokensFor(s, light).bg; val to = if (light) Color.Black else Color.White
-    var step = 0; while (contrast(c, bg) < 3.0 && step++ < 12) c = lerp(c, to, .12f)
+    val p = themed(s) ?: return null
+    val bg = tokensFor(s, light).bg
+    // the color you picked, the same on both sides; only one that would vanish here takes its twin, then steps until it shows
+    var c = Color(s.accent or 0xFF000000)
+    if (contrast(c, bg) >= SHOWS) return c
+    val i = p.colors.indexOfFirst { it.second == s.accent }
+    c = Color(((if (light) p.lightHex else p.darkHex)?.getOrNull(i) ?: s.accent) or 0xFF000000)
+    var step = 0; while (contrast(c, bg) < SHOWS && step++ < 12) c = if (light) c.deeper() else lerp(c, Color.White, .12f)
     return c
 }
 
-/** A themed palette's accent on this side as it is, before any push to read as text: what a picked tile or chip fills with. */
-fun paletteFill(s: Settings, light: Boolean): Color? {
-    val p = themed(s) ?: return null
-    val i = p.colors.indexOfFirst { it.second == s.accent }
-    return Color(((if (light) p.lightHex else p.darkHex)?.getOrNull(i) ?: s.accent) or 0xFF000000)
+/** How far an accent must stand off the background to show as a fill or a bar; text that needs more asks [readableAccent]. */
+private const val SHOWS = 1.6
+
+/** One step darker that stays vivid: stronger first, then darker, so a coral deepens to burnt orange instead of rust. */
+private fun Color.deeper(): Color {
+    val max = maxOf(red, green, blue); val sat = if (max == 0f) 0f else (max - minOf(red, green, blue)) / max
+    return Color.hsv(hue(toArgb().toLong() and 0xFFFFFFFFL), minOf(1f, sat + .1f), max * .92f)
 }
 
 /** Choosing a color: a themed palette takes over the surfaces, a Sentinel color goes back to black and white. */

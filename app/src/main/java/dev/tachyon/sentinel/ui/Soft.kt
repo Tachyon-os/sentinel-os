@@ -88,7 +88,7 @@ fun readableAccent(on: Color = softFill(), second: Boolean = false): Color =
 
 /** What's picked: a selected tab, chip or switch fills with the accent, so the palette shows wherever you choose something. */
 @Composable
-fun picked(): Color = dev.tachyon.sentinel.ui.theme.LocalAccentFill.current ?: LocalAccent.current
+fun picked(): Color = LocalAccent.current
 
 /** Text and icons on a [picked] fill. */
 @Composable

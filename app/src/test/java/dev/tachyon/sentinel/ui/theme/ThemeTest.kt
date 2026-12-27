@@ -98,13 +98,15 @@ class PaletteThemeTest {
     }
 
     @Test fun catppuccinSwapsToTheMatchingFlavorAccent() {
-        assertEquals(Color(0xFF8839EF), effectiveAccent(Settings(accent = 0xFFCBA6F7, palette = "CATPPUCCIN · MOCHA"), light = true))
-        assertEquals(Color(0xFFCBA6F7), effectiveAccent(Settings(accent = 0xFF8839EF, palette = "CATPPUCCIN · LATTE"), light = false))
+        // the picked color holds on the other side too, as long as it shows there
+        assertEquals(Color(0xFFCBA6F7), effectiveAccent(Settings(accent = 0xFFCBA6F7, palette = "CATPPUCCIN · MOCHA"), light = true))
+        assertEquals(Color(0xFF8839EF), effectiveAccent(Settings(accent = 0xFF8839EF, palette = "CATPPUCCIN · LATTE"), light = false))
     }
 
-    @Test fun lightAccentsStayReadable() {
+    @Test fun lightAccentsStayTrueAndShow() {
         val s = Settings(accent = 0xFF8FBCBB, palette = "NORD")
-        assertTrue(contrast(effectiveAccent(s, light = true), tokensFor(s, light = true).bg) >= 3.0)
+        assertEquals(Color(0xFF8FBCBB), effectiveAccent(s, light = true))
+        assertTrue(contrast(effectiveAccent(s, light = true), tokensFor(s, light = true).bg) >= 1.6)
         assertEquals(Color(0xFF8FBCBB), effectiveAccent(s, light = false))
     }
 
@@ -114,21 +116,21 @@ class PaletteThemeTest {
         assertEquals(Settings(accent = 0xFFFF5A60), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFFF5A60))
     }
 
-    @Test fun herbPalettesReadOnBothSides() {
+    @Test fun herbPalettesShowOnBothSides() {
         val herbs = Palettes.filter { it.name.startsWith("HERB ") }
         assertEquals(listOf(2132, 2102, 1668).map { "HERB $it" }, herbs.map { it.name })
         for (p in herbs) for ((_, hex) in p.colors) for (light in listOf(false, true)) {
             val s = Settings(palette = p.name, accent = hex)
             val accent = paletteAccent(s, light) ?: error("${p.name} has no accent")
-            assertTrue(contrast(accent, tokensFor(s, light).bg) >= 3.0, "${p.name} ${hex.toString(16)} light=$light")
+            assertTrue(contrast(accent, tokensFor(s, light).bg) >= 1.6, "${p.name} ${hex.toString(16)} light=$light")
         }
     }
 
-    @Test fun limelightReadsOnBothSides() {
+    @Test fun limelightShowsOnBothSides() {
         val p = Palettes.first { it.name == "LIMELIGHT" }
         for ((_, hex) in p.colors) for (light in listOf(false, true)) {
             val s = Settings(palette = p.name, accent = hex); val t = tokensFor(s, light)
-            assertTrue(contrast(paletteAccent(s, light)!!, t.bg) >= 3.0, "${hex.toString(16)} light=$light")
+            assertTrue(contrast(paletteAccent(s, light)!!, t.bg) >= 1.6, "${hex.toString(16)} light=$light")
             assertTrue(contrast(t.fg, t.bg) >= 4.5 && contrast(t.dim, t.bg) >= 3.0, "text light=$light")
         }
     }
@@ -171,11 +173,13 @@ class SwitchTest {
         assertEquals(Color(0xFFF0ECE4), secondAccent(Settings(palette = "LOUD", accent = 0xFFE2241F, twoAccents = true), light = false))
     }
 
-    @Test fun aPickedTileWearsTheAccentItselfNotTheDarkerTextOne() {
-        // AMBER on its light side is pushed darker to read as text, which turns it brown; a tile keeps the amber
-        val amber = Settings(palette = "AMBER", accent = 0xFFF6A403)
-        assertEquals(Color(0xFFF6A403), paletteFill(amber, light = true))
-        assertTrue(paletteAccent(amber, light = true) != paletteFill(amber, light = true))
+    @Test fun anAccentIsTheSameColorOnBothSides() {
+        // AMBER and INDIGO's CORAL stay as picked on the light side, not a darker brown twin
+        assertEquals(Color(0xFFF6A403), paletteAccent(Settings(palette = "AMBER", accent = 0xFFF6A403), light = true))
+        assertEquals(Color(0xFFFF8A5C), paletteAccent(Settings(palette = "INDIGO", accent = 0xFFFF8A5C), light = true))
+        // only one that would vanish changes: AMBER's MIST is near its light background
+        val mist = Settings(palette = "AMBER", accent = 0xFFE7E7E7)
+        assertTrue(contrast(paletteAccent(mist, light = true)!!, tokensFor(mist, light = true).bg) >= 1.6)
     }
 
     @Test fun everyNewPaletteHasBothSidesAndAPair() {
@@ -188,10 +192,10 @@ class SwitchTest {
         }
     }
 
-    @Test fun ayuWearsItsOwnLightAccents() {
+    @Test fun ayuKeepsItsAccentOnBothSides() {
         val s = Settings(palette = "AYU", accent = 0xFFE6B450)
         assertEquals(Color(0xFFE6B450), paletteAccent(s, light = false))
-        assertTrue(contrast(paletteAccent(s, light = true)!!, tokensFor(s, light = true).bg) >= 3.0)
+        assertEquals(Color(0xFFE6B450), paletteAccent(s, light = true))
     }
 
     @Test fun oledTurnsTheBackgroundBlack() {
