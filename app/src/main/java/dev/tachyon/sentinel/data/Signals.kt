@@ -79,10 +79,13 @@ private val systemNames = mapOf("com.samsung.android.app.smartcapture" to "Scree
 
 fun appName(pkg: String, label: String?): String = systemNames[pkg] ?: label ?: pkg
 
-/** A row of SIGNALS: one notification, or with [group] > 0 the head of that many from one app; [inGroup] rows sit under an open head. */
+/**
+ * A row of SIGNALS: one notification, or with [group] > 0 the head of that many from one app; [inGroup] rows sit under an open head.
+ * A head is keyed by its newest signal, not the app: one app can fold under LAST HOUR and again under EARLIER.
+ */
 data class SignalRow(val sig: Signal, val group: Int = 0, val inGroup: Boolean = false) {
     val id get() = "${sig.pkg}/${sig.userId}"
-    val key get() = if (group > 0) "group:$id" else sig.key
+    val key get() = if (group > 0) "group:${sig.key}" else sig.key
 }
 
 /** Several signals from one app fold under one head, newest first, unless that app's group is in [open]. */

@@ -40,8 +40,17 @@ class PatternTest {
 
     @Test fun signalsFoldByApp() {
         val list = listOf(sig("a1", "chat"), sig("m1", "mail"), sig("a2", "chat"))
-        assertEquals(listOf("group:chat/0", "m1"), signalRows(list, emptySet(), true).map { it.key })
-        assertEquals(listOf("group:chat/0", "a1", "a2", "m1"), signalRows(list, setOf("chat/0"), true).map { it.key })
+        assertEquals(listOf("group:a1", "m1"), signalRows(list, emptySet(), true).map { it.key })
+        assertEquals(listOf("group:a1", "a1", "a2", "m1"), signalRows(list, setOf("chat/0"), true).map { it.key })
         assertEquals(listOf("a1", "m1", "a2"), signalRows(list, emptySet(), false).map { it.key })
+    }
+
+    // issue #30: one app folded under LAST HOUR and again under EARLIER crashed the list with a repeated key
+    @Test fun oneAppFoldedInTwoSectionsKeepsKeysUnique() {
+        val recent = listOf(sig("r1", "chat"), sig("r2", "chat")); val older = listOf(sig("o1", "chat"), sig("o2", "chat"))
+        for (open in listOf(emptySet(), setOf("chat/0"))) {
+            val keys = signalRows(recent, open, true).map { it.key } + signalRows(older, open, true).map { it.key }
+            assertEquals(keys, keys.distinct())
+        }
     }
 }

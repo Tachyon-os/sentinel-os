@@ -123,8 +123,8 @@ private sealed interface Item { val key: String }
 private data class Heading(val text: String) : Item { override val key get() = "label:$text" }
 private data object News : Item { override val key = "update" }
 private data class Entry(val row: SignalRow, val pinned: Boolean) : Item { override val key get() = row.key }
-/** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR. */
-private data class StackTop(val id: String, val count: Int, val sig: Signal) : Item { override val key get() = "stack:$id" }
+/** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR. Keyed by its newest signal: an app can stack in two sections. */
+private data class StackTop(val id: String, val count: Int, val sig: Signal) : Item { override val key get() = "stack:${sig.key}" }
 
 /**
  * SIGNALS: the notification panel that drops from the top. Pinned signals sit on top and outlive their notification;
