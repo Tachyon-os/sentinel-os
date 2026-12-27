@@ -241,13 +241,18 @@ fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light)
 
 /** A themed palette's accent on the current side: its twin when it has one, pushed darker or lighter until it reads. */
 fun paletteAccent(s: Settings, light: Boolean): Color? {
-    val p = themed(s) ?: return null
-    val i = p.colors.indexOfFirst { it.second == s.accent }
-    var c = Color(((if (light) p.lightHex else p.darkHex)?.getOrNull(i) ?: s.accent) or 0xFF000000)
+    var c = paletteFill(s, light) ?: return null
     // too faint on this side: step towards black (light) or white (dark) until it reads
     val bg = tokensFor(s, light).bg; val to = if (light) Color.Black else Color.White
     var step = 0; while (contrast(c, bg) < 3.0 && step++ < 12) c = lerp(c, to, .12f)
     return c
+}
+
+/** A themed palette's accent on this side as it is, before any push to read as text: what a picked tile or chip fills with. */
+fun paletteFill(s: Settings, light: Boolean): Color? {
+    val p = themed(s) ?: return null
+    val i = p.colors.indexOfFirst { it.second == s.accent }
+    return Color(((if (light) p.lightHex else p.darkHex)?.getOrNull(i) ?: s.accent) or 0xFF000000)
 }
 
 /** Choosing a color: a themed palette takes over the surfaces, a Sentinel color goes back to black and white. */

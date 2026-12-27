@@ -30,6 +30,8 @@ import androidx.compose.runtime.getValue
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
 val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
+/** The accent as a fill, when it differs from [LocalAccent]: a yellow pushed darker to read as text turns brown, but a tile can wear the yellow itself with dark ink. */
+val LocalAccentFill = staticCompositionLocalOf<Color?> { null }
 /** The second accent, for markers and bars that fill up; null with TWO ACCENTS off, where each spot keeps its usual color. */
 val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 
@@ -106,6 +108,8 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalTokens provides (if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it }).let { if (s.highContrast) it.contrast() else it },
         LocalHighContrast provides s.highContrast,
         LocalAccent provides accent,
+        // only when the tile would still stand off the background; a pale one keeps the darker accent
+        LocalAccentFill provides (if (night || you || s.oled && !light) null else paletteFill(s, light)?.takeIf { contrast(it, tokensFor(s, light).bg) >= 1.4 }),
         // the second accent is lifted on OLED black like the first, or a dark one vanishes and only one accent shows
         LocalAccent2 provides (if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light))?.let { if (s.oled && !light) liftOnBlack(it) else it },
         LocalDisplayFont provides display,

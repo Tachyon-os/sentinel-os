@@ -171,6 +171,13 @@ class SwitchTest {
         assertEquals(Color(0xFFF0ECE4), secondAccent(Settings(palette = "LOUD", accent = 0xFFE2241F, twoAccents = true), light = false))
     }
 
+    @Test fun aPickedTileWearsTheAccentItselfNotTheDarkerTextOne() {
+        // AMBER on its light side is pushed darker to read as text, which turns it brown; a tile keeps the amber
+        val amber = Settings(palette = "AMBER", accent = 0xFFF6A403)
+        assertEquals(Color(0xFFF6A403), paletteFill(amber, light = true))
+        assertTrue(paletteAccent(amber, light = true) != paletteFill(amber, light = true))
+    }
+
     @Test fun everyNewPaletteHasBothSidesAndAPair() {
         val names = listOf("CLOUD", "SHADES", "JET STREAM", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "AMBER", "NEBULA", "INDIGO",
             "OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH")
