@@ -251,7 +251,8 @@ private fun ClockWidget(kit: HomeKit, cols: Int, rows: Int) {
     val t = LocalTokens.current; val open = LocalSheet.current
     Column(Modifier.fillMaxSize().softPanel(22.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Fit(Modifier.fillMaxWidth().weight(1f).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "The clock") { kit.tapClock() }) {
-            StyleClock(kit, kit.s.faceOf(HomeStyle.CLASSIC) ?: StyleFace.STACKED)
+            // a widget tile has its own size, so the face keeps its own numbers here
+            StyleClock(kit, kit.s.faceOf(HomeStyle.CLASSIC) ?: StyleFace.STACKED, scale = 1f)
         }
         if (cols < 4 || rows < 2) return@Column
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.graphicsLayer
 import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.foundation.Canvas
@@ -107,11 +109,14 @@ fun ClockSpot(kit: HomeKit, home: HomeStyle, modifier: Modifier = Modifier) {
     }
 }
 
-/** Draws [face] at its natural size; only this redraws each second. */
+/** How much bigger than their own numbers the faces are drawn; Big still shrinks a reading that would run past the edge. */
+private const val FaceScale = 1.3f
+
+/** Draws [face] a size up from its natural size; only this redraws each second. */
 @Composable
-fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false) {
-    val c = kit.clock.value
-    Box(if (wrap) modifier else modifier.fillMaxWidth()) {
+fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false, scale: Float = FaceScale) {
+    val c = kit.clock.value; val d = LocalDensity.current
+    Box(if (wrap) modifier else modifier.fillMaxWidth()) { CompositionLocalProvider(LocalDensity provides Density(d.density * scale, d.fontScale)) {
         when (face) {
             StyleFace.STACKED -> Stacked(c)
             StyleFace.ONE_LINE -> OneLine(c)
@@ -151,7 +156,7 @@ fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wra
             StyleFace.TIMELINE -> Timeline(kit, c)
             StyleFace.ACCENT_BAND -> AccentBand(kit, c)
         }
-    }
+    } }
 }
 
 /**
