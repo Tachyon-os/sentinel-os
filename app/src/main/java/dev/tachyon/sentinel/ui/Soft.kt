@@ -83,7 +83,8 @@ fun onColor(c: Color): Color = LocalTokens.current.let { t -> if (ratio(t.bg, c)
 
 /** The accent when it reads on [on], or the text color when it would not (a pale accent on a light theme). */
 @Composable
-fun readableAccent(on: Color = softFill()): Color = LocalAccent.current.let { a -> if (ratio(a, on) >= 3f) a else LocalTokens.current.fg }
+fun readableAccent(on: Color = softFill(), second: Boolean = false): Color =
+    (if (second) dev.tachyon.sentinel.ui.theme.fill2() else LocalAccent.current).let { a -> if (ratio(a, on) >= 3f) a else LocalTokens.current.fg }
 
 /** What's picked: a selected tab, chip or switch fills with the accent, so the palette shows wherever you choose something. */
 @Composable
@@ -107,8 +108,8 @@ fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
 /** An icon lit on a small tile filled with the accent, so the palette shows wherever there's an icon; [hot] adds a ring round it for things that need you. */
 @Composable
 fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier, second: Boolean = false) {
-    // a readout's badge is a marker: the second accent, unless it needs you
-    val accent = if (second && !hot) dev.tachyon.sentinel.ui.theme.fill2() else LocalAccent.current
+    // a readout's badge wears the second accent, lit up too when there's news (unread signals, charging)
+    val accent = if (second) dev.tachyon.sentinel.ui.theme.fill2() else LocalAccent.current
     Box(modifier.size(size).drawBehind {
         if (hot) { val out = 3.5.dp.toPx(); drawRoundRect(accent, Offset(-out, -out), Size(this.size.width + out * 2, this.size.height + out * 2), CornerRadius(this.size.width * .42f), style = Stroke(1.5.dp.toPx())) }
     }.clip(RoundedCornerShape(size * .32f)).background(accent), Alignment.Center) {

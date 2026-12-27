@@ -74,7 +74,8 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 ) {
     if (style != ReadoutStyle.TILES) return StyledReadouts(slots, values, notifAlert, modifier, labels, power, onOpen, onHold, style, sky)
     if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky, onHold)
-    val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
+    // unread signals and charging are news, so they light in the second accent
+    val line = LocalTokens.current.line(.3f); val accent = fill2()
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
         for ((i, r) in slots.withIndex()) Box(
             // a tap opens the readout's details, a hold changes it
@@ -98,7 +99,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             if (r == Readout.DATA) dataUsed?.let { Meter(it) }
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
         }
-        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), alert, Modifier.align(Alignment.TopEnd).offset(y = (-10).dp).testTag("badge_${r.name}"))
+        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), Modifier.align(Alignment.TopEnd).offset(y = (-10).dp).testTag("badge_${r.name}"))
         }
     }
 }
@@ -108,7 +109,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 @Composable
 private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
     heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?, onHold: ((Int) -> Unit)?) {
-    val t = LocalTokens.current; val accent = readableAccent()
+    val t = LocalTokens.current; val accent = readableAccent(second = true)
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         for ((i, r) in slots.withIndex()) {
             val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
@@ -139,7 +140,7 @@ private fun Modifier.readoutTap(r: Readout, i: Int, onOpen: ((Readout) -> Unit)?
 @Composable
 private fun StyledReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
     onOpen: ((Readout) -> Unit)?, onHold: ((Int) -> Unit)?, style: ReadoutStyle, sky: String?) {
-    val t = LocalTokens.current; val accent = readableAccent()
+    val t = LocalTokens.current; val accent = readableAccent(second = true)
     val label = { r: Readout -> if (r == Readout.PWR && power?.charging == true) "CHARGING" else labels[r] ?: r.name }
     val ink = { r: Readout -> if (r == Readout.NOTIF && notifAlert) accent else t.fg }
     when (style) {
@@ -184,10 +185,10 @@ private fun StyledReadouts(slots: List<Readout>, values: Map<Readout, String>, n
 
 /** The readout's icon cut out of a small filled square, sitting at the end of its line. */
 @Composable
-private fun Badge(path: String, alert: Boolean, modifier: Modifier) {
+private fun Badge(path: String, modifier: Modifier) {
     val t = LocalTokens.current
-    // the accent here too, like the 1.3 tiles; a second accent, when set, takes the ones that don't need you
-    val fill = if (alert) LocalAccent.current else LocalAccent2.current ?: LocalAccent.current
+    // the second accent, like the 1.3 tiles
+    val fill = fill2()
     Box(modifier.size(20.dp).background(fill, RoundedCornerShape(5.dp)), Alignment.Center) {
         LineIcon(path, size = 14.dp, color = onColor(fill), stroke = 2f)
     }
