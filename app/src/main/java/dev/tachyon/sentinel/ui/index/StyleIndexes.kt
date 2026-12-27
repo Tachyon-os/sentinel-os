@@ -189,7 +189,9 @@ internal fun <T> Modifier.swipePages(pages: List<T>, at: T, pick: (T) -> Unit): 
     var dx = 0f
     detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
         val step = when { dx < -64.dp.toPx() -> 1; dx > 64.dp.toPx() -> -1; else -> 0 }
-        if (step != 0) pages.getOrNull(pages.indexOf(at) + step)?.let(pick)
+        // ALL is a null page, so go by place, not by getOrNull
+        val to = pages.indexOf(at) + step
+        if (step != 0 && to in pages.indices) pick(pages[to])
     }) { change, amount -> dx += amount; change.consume() }
 }
 
