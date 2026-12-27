@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.home
+import dev.tachyon.sentinel.data.ringLevel
+import dev.tachyon.sentinel.ui.softEdge
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -331,7 +333,6 @@ private fun LetterOrb(kit: HomeKit, modifier: Modifier) {
 @Composable
 private fun ColumnScope.DeckHome(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val open = LocalSheet.current
-    var flipped by rememberSaveable { mutableStateOf(listOf<Int>()) }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(t.bg), Alignment.Center) { HudText(kit.s.unitId.take(1), size = 16.sp, display = true, spacing = 0.em, raw = true) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -340,32 +341,11 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
         }
         Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
     }
-    // the clock card's two readouts; under any face but CARD they sit in a row of their own
-    val cardReadouts = @Composable { m: Modifier ->
-        Row(m.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            val a = kit.slot(4); val b = kit.slot(5)
-            HudButton({ a?.let(kit.tapReadout) }, label = a?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(4)) }) { Chip("${kit.value(a)} ${a?.name ?: ""}".trim(), a?.let { readoutIcon(it) }) }
-            HudButton({ b?.let(kit.tapReadout) }, label = b?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(5)) }) { HudText("${b?.name ?: ""} ${kit.value(b)}".trim(), size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true) }
-        }
-    }
     if (kit.s.faceOf(HomeStyle.DECK) == StyleFace.CARD) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
         Ticking(kit.clock, color = fill2()) { it.date ?: it.dateShort }
         HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock", onLongClick = { open(HomeSheet.Face(HomeStyle.DECK)) }) { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
-        cardReadouts(Modifier.padding(top = 8.dp))
-    } else {
-        ClockSpot(kit, HomeStyle.DECK, Modifier.padding(top = 8.dp))
-        cardReadouts(Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp))
-    }
-    // readout pills: a tap flips one to its name, a hold changes it
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
-        repeat(4) { i ->
-            val r = kit.slot(i); val on = i in flipped
-            HudButton({ flipped = if (on) flipped - i else flipped + i }, Modifier.weight(1f).height(38.dp).clip(CircleShape).background(if (on) accent else t.bg).testTag("slot_$i"),
-                label = r?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(i)) }) {
-                HudText(if (on) r?.name ?: "" else kit.value(r), size = 9.sp, color = if (on) onColor(accent) else t.fg, spacing = 0.1.em, raw = true)
-            }
-        }
-    }
+    } else ClockSpot(kit, HomeStyle.DECK, Modifier.padding(top = 8.dp))
+    DeckRail(kit, Modifier.padding(top = 8.dp))
     // its two cards: the player (slim while nothing plays) and the weather, which takes the rest
     CardSpot(kit, 0, false, Modifier.padding(top = 8.dp))
     CardSpot(kit, 1, true, Modifier.padding(top = 8.dp))
@@ -383,6 +363,31 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
                 Spacer(Modifier.width(96.dp))
                 four.drop(2).forEach { DeckApp(kit, it) }
                 repeat(4 - four.size) { Spacer(Modifier.size(46.dp)) }
+            }
+        }
+    }
+}
+
+/** DECK's readouts: one card split in three, each with its icon, name, value and a bar that fills in the second accent; a tap opens it, a hold changes it. */
+@Composable
+private fun DeckRail(kit: HomeKit, modifier: Modifier) {
+    val t = LocalTokens.current; val open = LocalSheet.current; val shape = RoundedCornerShape(22.dp)
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(shape).background(t.bg).softBorder(shape)) {
+        repeat(3) { i ->
+            val r = kit.slot(i)
+            if (i > 0) Box(Modifier.fillMaxHeight().padding(vertical = 10.dp).width(1.dp).background(softEdge()))
+            HudButton({ r?.let(kit.tapReadout) }, Modifier.weight(1f).testTag("slot_$i"), label = r?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(i)) }) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        r?.let { LineIcon(readoutIcon(it), size = 12.dp, color = t.dim, stroke = 2f) }
+                        HudText(r?.let { lineName(it) } ?: "EMPTY", size = 7.sp, color = t.dim, spacing = 0.16.em, maxLines = 1)
+                    }
+                    HudText(kit.value(r), size = 16.sp, display = true, spacing = 0.em, maxLines = 1, raw = true)
+                    val k = when { r == null -> 0f; r == Readout.PWR -> (kit.power?.level ?: 0) / 100f; else -> ringLevel(r, kit.value(r)) }
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.1f))) {
+                        Box(Modifier.fillMaxWidth(k.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(fill2()))
+                    }
+                }
             }
         }
     }

@@ -19,16 +19,16 @@ val HomeStyle.index get() = IndexStyle.entries[ordinal]
 fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.CLASSIC -> listOf(Readout.WX, Readout.RAIN)
     HomeStyle.SIGNAL -> listOf(Readout.PWR, Readout.NET, Readout.ALARM)
-    HomeStyle.DECK -> listOf(Readout.PWR, Readout.NOTIF, Readout.STEPS, Readout.NEXT, Readout.WX, Readout.SUN)
+    HomeStyle.DECK -> listOf(Readout.PWR, Readout.NOTIF, Readout.WX)
     HomeStyle.POSTER -> listOf(Readout.PWR, Readout.WX, Readout.NOTIF, Readout.NEXT, Readout.RAIN, null)
     HomeStyle.BRIEF -> listOf(Readout.WX, Readout.PWR, Readout.NOTIF)
     HomeStyle.BANDS -> listOf(Readout.DAY, Readout.PWR, Readout.WX, Readout.NEXT, Readout.STEPS, Readout.NOTIF)
     HomeStyle.SENTINEL -> emptyList()
 }
 
-/** What [h]'s readouts show now; a saved list of the wrong length (an older version) falls back to the default. */
+/** What [h]'s readouts show now; a longer saved list (a home that had more) keeps its first ones, a shorter one falls back to the default. */
 fun Settings.slotsOf(h: HomeStyle): List<Readout?> =
-    if (h == HomeStyle.SENTINEL) slots else homeSlots[h]?.takeIf { it.size == defaultSlots(h).size } ?: defaultSlots(h)
+    if (h == HomeStyle.SENTINEL) slots else defaultSlots(h).size.let { n -> homeSlots[h]?.takeIf { it.size >= n }?.take(n) } ?: defaultSlots(h)
 
 /** Puts [r] in [h]'s slot [i]; when it already shows elsewhere on that home the two swap. Only POSTER takes the seconds (null). */
 fun Settings.pickHomeSlot(h: HomeStyle, i: Int, r: Readout?): Settings = when {

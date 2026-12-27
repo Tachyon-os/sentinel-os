@@ -33,10 +33,11 @@ class AppearanceTest {
     }
 
     @Test fun aPhoneThatHadDashKeepsItsOtherSettings() {
-        val saved = """{"homeStyle":"DASH","indexStyle":"DASH","accent":4294198070,"homeSlots":{"DASH":["ALARM","SUN","SCREEN"],"DECK":["PWR","NOTIF","STEPS","NEXT","WX","MOON"]},"homeFaces":{"DASH":"GREETING"},"homeCards":{"DASH":["MODE"]}}"""
+        val saved = """{"homeStyle":"DASH","indexStyle":"DASH","accent":4294198070,"homeSlots":{"DASH":["ALARM","SUN","SCREEN"],"DECK":["MOON","NOTIF","STEPS","NEXT","WX","PWR"]},"homeFaces":{"DASH":"GREETING"},"homeCards":{"DASH":["MODE"]}}"""
         val s = decodeSettings(saved)
         assertEquals(HomeStyle.SENTINEL, s.homeStyle); assertEquals(IndexStyle.SENTINEL, s.indexStyle)
-        assertEquals(Readout.MOON, s.slotsOf(HomeStyle.DECK)[5])
+        // DECK shows three now, so a phone that had six keeps its first three
+        assertEquals(listOf(Readout.MOON, Readout.NOTIF, Readout.STEPS), s.slotsOf(HomeStyle.DECK))
         assertEquals(4294198070, s.accent)
     }
 
@@ -63,7 +64,7 @@ class AppearanceTest {
         assertEquals(Readout.MOON, s.pickHomeSlot(HomeStyle.SENTINEL, 1, Readout.MOON).slots[1])
         assertEquals(s, s.pickHomeSlot(HomeStyle.BRIEF, 0, null))
         assertEquals(null, s.pickHomeSlot(HomeStyle.POSTER, 0, null).slotsOf(HomeStyle.POSTER)[0])
-        // a saved list of the wrong length falls back to the default
+        // a saved list too short falls back to the default
         assertEquals(defaultSlots(HomeStyle.DECK), Settings(homeSlots = mapOf(HomeStyle.DECK to listOf(Readout.PWR))).slotsOf(HomeStyle.DECK))
     }
 
