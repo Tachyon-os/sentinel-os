@@ -215,7 +215,8 @@ fun paletteFor(s: Settings): Palette? = if (s.palette.isEmpty()) Palettes.first(
 fun secondAccent(s: Settings, light: Boolean): Color? {
     if (!s.twoAccents) return null
     val c = s.accent2 ?: (paletteFor(s)?.let { pairFor(it, s.accent) } ?: s.accent).let { if (twins(it, s.accent)) turned(it) else it }
-    return effectiveAccent(s.copy(accent = c), light)
+    // two pale colors on the light side both turn to the ink; the second takes the dim ink then, so there are still two
+    return effectiveAccent(s.copy(accent = c), light).let { if (s.accent2 == null && it == effectiveAccent(s, light)) tokensFor(s, light).dim else it }
 }
 
 /** Two colors a glance can't tell apart: close round the wheel and about as bright. */
@@ -241,19 +242,22 @@ fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light)
 
 /** A themed palette's accent on the current side: its twin when it has one, pushed darker or lighter until it reads. */
 fun paletteAccent(s: Settings, light: Boolean): Color? {
-    val p = themed(s) ?: return null
+    themed(s) ?: return null
     val bg = tokensFor(s, light).bg
-    // the color you picked, the same on both sides; only one that would vanish here takes its twin, then steps until it shows
+    // the color you picked, the same on both sides, never another color in its place
     var c = Color(s.accent or 0xFF000000)
     if (contrast(c, bg) >= SHOWS) return c
-    val i = p.colors.indexOfFirst { it.second == s.accent }
-    c = Color(((if (light) p.lightHex else p.darkHex)?.getOrNull(i) ?: s.accent) or 0xFF000000)
+    // a white on the light side (or a near-black on the dark) has no hue to keep: it turns to the ink, as Sentinel's white does
+    if (c.saturation() < .15f) return tokensFor(s, light).fg
+    // a color that would vanish steps deeper (or lighter) in its own hue until it shows
     var step = 0; while (contrast(c, bg) < SHOWS && step++ < 12) c = if (light) c.deeper() else lerp(c, Color.White, .12f)
     return c
 }
 
 /** How far an accent must stand off the background to show as a fill or a bar; text that needs more asks [readableAccent]. */
 private const val SHOWS = 1.6
+
+private fun Color.saturation(): Float = maxOf(red, green, blue).let { max -> if (max == 0f) 0f else (max - minOf(red, green, blue)) / max }
 
 /** One step darker that stays vivid: stronger first, then darker, so a coral deepens to burnt orange instead of rust. */
 private fun Color.deeper(): Color {

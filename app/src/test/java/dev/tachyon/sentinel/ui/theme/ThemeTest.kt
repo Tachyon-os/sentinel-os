@@ -177,7 +177,10 @@ class SwitchTest {
         // AMBER and INDIGO's CORAL stay as picked on the light side, not a darker brown twin
         assertEquals(Color(0xFFF6A403), paletteAccent(Settings(palette = "AMBER", accent = 0xFFF6A403), light = true))
         assertEquals(Color(0xFFFF8A5C), paletteAccent(Settings(palette = "INDIGO", accent = 0xFFFF8A5C), light = true))
-        // only one that would vanish changes: AMBER's MIST is near its light background
+        // a white that would vanish on the light side turns to the ink, never a color of another hue
+        val platinum = Settings(palette = "JET STREAM", accent = 0xFFDFEAE8)
+        assertEquals(tokensFor(platinum, light = true).fg, paletteAccent(platinum, light = true))
+        assertEquals(tokensFor(platinum, light = true).dim, secondAccent(platinum.copy(twoAccents = true), light = true))
         val mist = Settings(palette = "AMBER", accent = 0xFFE7E7E7)
         assertTrue(contrast(paletteAccent(mist, light = true)!!, tokensFor(mist, light = true).bg) >= 1.6)
     }
