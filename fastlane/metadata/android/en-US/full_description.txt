@@ -1,0 +1,31 @@
+Sentinel OS is a privacy-first home screen for Android with a sci-fi HUD look. Monochrome by default, deeply customizable, and built to stay out of your way.
+
+<b>Private by design</b>
+No ads, no analytics, no crash reporting, no account and no server. Your apps, notifications, contacts, calendar and notes stay on your phone. Only weather (with your location rounded to about 1 km), the update check and web search go online, and only when you turn them on.
+
+<b>Seven homes</b>
+SENTINEL, CLASSIC, SIGNAL, DECK, POSTER, BRIEF and BANDS, each with its own app list (the INDEX) and its own clock faces. Readouts under the clock for battery, notifications, weather, steps, storage, network and more.
+
+<b>Apps</b>
+<ul>
+<li>The INDEX: search, favorites, filters you slide between, sort orders and an A–Z strip</li>
+<li>Search finds apps, contacts and settings, and does math</li>
+<li>Rename, hide, lock behind your fingerprint or uninstall any app</li>
+<li>Icon packs, per-app icons and several built-in icon sets</li>
+</ul>
+
+<b>Signals</b>
+Notifications in a panel that drops from the top, grouped by app or stacked, with quick notes pinned on top.
+
+<b>Look</b>
+<ul>
+<li>Dark, light, automatic or Material You, with OLED black</li>
+<li>Themed palettes such as Catppuccin, Dracula, Nord, Kanagawa and Ayu, each with two accents</li>
+<li>Dozens of built-in wallpapers drawn from your palette, or your own image</li>
+<li>Over 40 typefaces, or your own font file</li>
+</ul>
+
+<b>And more</b>
+A weather page, a month page, focus mode, a music player with a visualizer, gestures, automatic backups and a checkup. In English and Portuguese.
+
+Free and open source under the GPL-3.0.
