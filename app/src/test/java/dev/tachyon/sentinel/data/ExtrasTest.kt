@@ -96,4 +96,16 @@ class ExtrasTest {
         assertEquals("T10", planTime(CalEvent(d, 10, "x", "W", 0), clock))
         assertEquals("ALL DAY", planTime(CalEvent(d, 10, "x", "W", 0, allDay = true, end = 99), clock))
     }
+
+    // MONTH's list under the grid: the seven days from [from] that have plans, all-day plans first, then by start
+    @Test fun weekAheadListsTheNextSevenDaysInOrder() {
+        val d = LocalDate.of(2026, 12, 27)
+        fun e(day: LocalDate, begin: Long, title: String, allDay: Boolean = false) = CalEvent(day, begin, title, "Home", 0, allDay)
+        val plans = listOf(e(d.minusDays(1), 5, "yesterday"), e(d, 20, "late"), e(d, 10, "early"), e(d, 0, "all day", true),
+            e(d.plusDays(2), 9, "tuesday"), e(d.plusDays(6), 9, "last"), e(d.plusDays(7), 9, "too far")).groupBy { it.date }
+        val week = weekAhead(plans, d)
+        assertEquals(listOf(d, d.plusDays(2), d.plusDays(6)), week.map { it.first })
+        assertEquals(listOf("all day", "early", "late"), week.first().second.map { it.title })
+        assertEquals(emptyList(), weekAhead(emptyMap(), d))
+    }
 }
