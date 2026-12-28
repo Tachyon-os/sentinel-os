@@ -372,10 +372,8 @@ private val renamedAccents = mapOf(0xFFE8E8E8 to WHITE_ACCENT, 0xFFE5322D to SEN
 fun decodeSettings(text: String?): Settings =
     // nothing saved yet is a fresh install: it gets the welcome tour; updates keep their settings and skip it
     if (text == null) Settings(toured = false)
-    // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
-    // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
+    // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one
     else try { json.decodeFromString<Settings>(withoutGone(text)).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
-        doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }

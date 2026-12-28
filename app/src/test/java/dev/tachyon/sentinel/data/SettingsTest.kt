@@ -91,7 +91,8 @@ class SettingsTest {
     // nothing saved is a fresh install: defaults, plus the welcome tour still to see
     @Test fun aRemovedVisualizerStyleLoadsBars() = assertEquals(VizStyle.BARS, decodeSettings("""{"vizStyle":"GLOW"}""").vizStyle)
 
-    @Test fun aDoubleTapThatLockedOpensSignals() = assertEquals(Action.SIGNALS, decodeSettings("""{"doubleTap":"LOCK"}""").doubleTap)
+    // double-tap can lock again (#34): a saved double-tap lock stays a lock
+    @Test fun aDoubleTapLockStaysALock() = assertEquals(Action.LOCK, decodeSettings("""{"doubleTap":"LOCK"}""").doubleTap)
 
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(toured = false), decodeSettings(null))
 
