@@ -25,6 +25,7 @@ import dev.tachyon.sentinel.data.parseAir
 import dev.tachyon.sentinel.data.placeName
 import dev.tachyon.sentinel.data.Weather
 import dev.tachyon.sentinel.data.forecastUrl
+import dev.tachyon.sentinel.data.nearby
 import dev.tachyon.sentinel.data.agreement
 import dev.tachyon.sentinel.data.panelUrl
 import dev.tachyon.sentinel.data.geocodeUrl
@@ -51,7 +52,7 @@ data class Atmos(val weather: Weather, val place: String, val source: String = "
 object WeatherSource {
     suspend fun fetch(ctx: Context, s: Settings): Atmos? = withContext(Dispatchers.IO) {
         runCatching {
-            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, nameOf(ctx, it)) }
+            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(nearby(it.latitude), nearby(it.longitude), nameOf(ctx, it)) }
             val (lat, lon, place) = spot ?: return@runCatching null
             val json = get(forecastUrl(lat, lon, s.wxUnit, s.wxSource))
             parseWeather(json)?.let { if (s.wxSource == WxSource.METNO) runCatching { applyMet(it, get(metUrl(lat, lon)), utcOffset(json), System.currentTimeMillis(), s.wxUnit == WxUnit.F) }.getOrDefault(it) else it }?.let { w ->
@@ -72,7 +73,7 @@ object WeatherSource {
     /** What every source says for now at the same spot, for ATMOS to compare them. */
     suspend fun compare(ctx: Context, s: Settings): Map<WxSource, Int> = withContext(Dispatchers.IO) {
         runCatching {
-            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "") }
+            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(nearby(it.latitude), nearby(it.longitude), "") }
             spot?.let { (lat, lon) ->
                 val all = runCatching { modelTemps(get(modelsUrl(lat, lon, s.wxUnit))) }.getOrDefault(emptyMap())
                 // one model the shared request can't serve empties it for all: ask each missing one on its own
