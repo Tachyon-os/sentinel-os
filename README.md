@@ -35,6 +35,19 @@ Kotlin · Jetpack Compose · Android 12+
 
 New builds install over the old one as updates and keep your settings. Only builds signed with the project's release key are published, so only those can update an installed copy.
 
+### Android's unverified-developer check
+
+> [!WARNING]
+> Google is rolling out Android developer verification, which [Keep Android Open](https://keepandroidopen.org) warns will lock down installing apps from outside its stores. Since 30 September 2026 it checks apps installed from partner app stores (Google Play, Galaxy Store, Xiaomi GetApps and a few others) in Brazil, Indonesia, Singapore and Thailand. Google plans to extend it to every app on certified Android devices in 2027. Sentinel comes from GitHub, not from those stores, so the check doesn't touch it today, but Android may later warn that it comes from an unverified developer.
+
+If Android ever says Sentinel is from an unverified developer, its [advanced flow](https://android-developers.googleblog.com/2026/03/android-developer-verification.html) lets you install it anyway. It is a one-time setup:
+
+1. Turn on **Developer options**.
+2. Confirm that no one is pressuring you to change your security settings.
+3. Restart the phone and sign in again.
+4. Wait one day, then confirm it's you with your fingerprint, face or PIN.
+5. Allow apps from unverified developers for 7 days or for good. Android still shows a warning: tap **Install anyway**.
+
 ## What it does
 
 **Home**
