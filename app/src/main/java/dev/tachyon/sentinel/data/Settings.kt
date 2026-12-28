@@ -72,7 +72,7 @@ enum class FocusLook { TILES, ROWS }
 /** How big app icons are: the dock and the homes take one, the INDEX its own. NORMAL is Android's own size. */
 enum class IconSize(val dp: Int) { S(38), M(46), N(48), L(52), XL(56) }
 /** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS, FILTER }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 /** How every sheet and page moves: quick and tight, as it was, or slow and calm. */
 enum class MotionFeel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.45f) }
@@ -131,6 +131,8 @@ data class Settings(
     /** SCREEN FILTER and how much of it shows; Android 13 and up, where a layer can be filtered. */
     val filter: ScreenFilter = ScreenFilter.NONE,
     val filterStrength: Float = 1f,
+    /** The filter a gesture turns back on after turning it off. */
+    val lastFilter: ScreenFilter = ScreenFilter.FILM,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
@@ -436,3 +438,8 @@ fun Settings.toggleFontFav(id: FontId) = copy(fontFavs = if (id in fontFavs) fon
 fun Settings.savePair() = copy(fontPairs = (listOf(font to body) + fontPairs).distinct())
 
 fun Settings.dropPair(pair: Pair<FontId, FontId>) = copy(fontPairs = fontPairs - pair)
+
+/** The FILTER ON/OFF gesture: turns the screen filter off, remembering it, or back on to the one last used. */
+fun Settings.toggleFilter(): Settings =
+    if (filter != ScreenFilter.NONE) copy(filter = ScreenFilter.NONE, lastFilter = filter)
+    else copy(filter = lastFilter.takeIf { it != ScreenFilter.NONE } ?: ScreenFilter.FILM)

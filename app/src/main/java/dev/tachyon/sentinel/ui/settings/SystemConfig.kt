@@ -172,7 +172,7 @@ import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 import dev.tachyon.sentinel.data.indexNow
 
-private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.FOCUS to "FOCUS MODE", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE")
+private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.FOCUS to "FOCUS MODE", Action.FILTER to "FILTER ON/OFF", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page: sections 01–21 in four groups, each opening on its own page. */
 @Composable
@@ -291,15 +291,17 @@ fun SystemConfig(
             }
             item {
                 Section("14", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                    // the filter switch only where a filter can run
+                    val withFilter = if (dev.tachyon.sentinel.ui.screenFiltersWork) listOf(Action.FILTER) else emptyList()
                     Group("ON HOME") {
                         GestureCards(listOf(
                             GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
                             GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.SEARCH, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
                             GestureSpec("SWIPE RIGHT", Move.RIGHT, s.swipeRight, listOf(Action.WEATHER, Action.MONTH, Action.NONE)) { st, a -> st.copy(swipeRight = a, swipeLeft = if (a != Action.NONE && st.swipeLeft == a) Action.NONE else st.swipeLeft) },
                             GestureSpec("SWIPE LEFT", Move.LEFT, s.swipeLeft, listOf(Action.MONTH, Action.WEATHER, Action.NONE)) { st, a -> st.copy(swipeLeft = a, swipeRight = if (a != Action.NONE && st.swipeRight == a) Action.NONE else st.swipeRight) },
-                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
-                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(hold = a) },
-                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
+                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(doubleTap = a) },
+                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(hold = a) },
+                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(twoDown = a) },
                             GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
                     }

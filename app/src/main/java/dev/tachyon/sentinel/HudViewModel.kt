@@ -59,6 +59,7 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.tachyon.sentinel.data.Action
+import dev.tachyon.sentinel.data.toggleFilter
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppsRepository
 import dev.tachyon.sentinel.data.FontId
@@ -418,6 +419,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.SEARCH -> open(View.SEARCH)
         Action.NOTE -> openNote()
         Action.FOCUS -> focusOpen.value = true
+        Action.FILTER -> update { it.toggleFilter() }
         // side pages slide in on home itself
         Action.NONE, Action.WEATHER, Action.MONTH -> Unit
     }

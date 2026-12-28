@@ -32,7 +32,7 @@ private val shortNames = listOf(
     "face", "faceSizes", "block", "words", "secs", "theme", "autoBy", "night", "nightFrom", "nightTo", "accent", "palette", "twoAccents",
     "accent2", "oled", "uiIcons", "iconSharp", "iconWeight", "font", "body", "backdrop", "wallpaper", "wpDim", "wpBlur", "wpAccent", "dockStyle",
     "iconStyle", "iconSize", "hatch", "vizStyle", "vizColor", "playerLook", "myPalettes", "name", "dark", "light", "bg", "panel", "text", "dim",
-    "look", "indexIconSize", "filter", "filterStrength",
+    "look", "indexIconSize", "filter", "filterStrength", "lastFilter",
 )
 private val letters = ('a'..'z') + ('A'..'Z')
 private val colorNames = setOf("accent", "accent2", "bg", "panel", "text", "dim")
