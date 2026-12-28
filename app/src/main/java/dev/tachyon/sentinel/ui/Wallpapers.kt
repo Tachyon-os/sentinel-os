@@ -393,6 +393,8 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
     }
 
     private val light get() = ColorUtils.calculateLuminance(bg) > .5
+    // a paint for a shader: opaque, since the paint's own alpha fades whatever the shader draws
+    private fun shaded() = fill(android.graphics.Color.BLACK)
     private fun blurred(color: Int, radius: Float) = fill(color).apply { maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) }
     private fun alpha(color: Int, a: Float) = ColorUtils.setAlphaComponent(color, (a * 255).toInt().coerceIn(0, 255))
     private fun across(x0: Float, x1: Float, color: Int, a: Float) =
@@ -411,9 +413,9 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
             val start = if (down) 21.6f else 201.6f
             fun arc(radius: Float, from: Float, sweep: Float, paint: Paint) = c.drawArc(RectF(cx - radius, cy - radius, cx + radius, cy + radius), from, sweep, false, paint)
             val lit = across(cx - r, cx + r, rim, if (tint) .9f else .75f)
-            arc(r - 2, start, 136.8f, fill(0).apply { style = Paint.Style.STROKE; strokeWidth = 7f; shader = lit; maskFilter = BlurMaskFilter(5f, BlurMaskFilter.Blur.NORMAL) })
-            arc(r - 1, start, 136.8f, fill(0).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f; shader = lit })
-            arc(r + 16, start + 5.7f, 125.4f, fill(0).apply { style = Paint.Style.STROKE; strokeWidth = 1f; shader = across(cx - r, cx + r, fg, .12f) })
+            arc(r - 2, start, 136.8f, shaded().apply { style = Paint.Style.STROKE; strokeWidth = 7f; shader = lit; maskFilter = BlurMaskFilter(5f, BlurMaskFilter.Blur.NORMAL) })
+            arc(r - 1, start, 136.8f, shaded().apply { style = Paint.Style.STROKE; strokeWidth = 1.6f; shader = lit })
+            arc(r + 16, start + 5.7f, 125.4f, shaded().apply { style = Paint.Style.STROKE; strokeWidth = 1f; shader = across(cx - r, cx + r, fg, .12f) })
         }
     }
 
@@ -422,11 +424,11 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
         c.drawRect(0f, 0f, W, H, Paint().apply { shader = LinearGradient(0f, 0f, W * .4f, H, intArrayOf(mix(.05f), mix(.16f), mix(.24f)), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP) })
         val shade = { a: Float -> alpha(android.graphics.Color.BLACK, if (light) a * .22f else a) }
         c.drawCircle(W * .6f, H * .27f + 24, W * .5f, blurred(shade(.55f), 30f))
-        c.drawCircle(W * .6f, H * .27f, W * .5f, fill(0).apply { shader = android.graphics.RadialGradient(W * .5f, H * .2f, W * .62f, intArrayOf(mix(.42f), mix(.3f), mix(.18f)), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP) })
+        c.drawCircle(W * .6f, H * .27f, W * .5f, shaded().apply { shader = android.graphics.RadialGradient(W * .5f, H * .2f, W * .62f, intArrayOf(mix(.42f), mix(.3f), mix(.18f)), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP) })
         c.save(); c.translate(W * .12f, H * .66f); c.rotate(-10.3f)
         val disc = RectF(-W * .56f, -H * .16f, W * .56f, H * .16f)
         c.drawOval(RectF(disc).apply { offset(10f, 26f) }, blurred(shade(.45f), 24f))
-        c.drawOval(disc, fill(0).apply { shader = LinearGradient(0f, -H * .16f, 0f, H * .16f, mix(.4f), mix(.26f), Shader.TileMode.CLAMP) })
+        c.drawOval(disc, shaded().apply { shader = LinearGradient(0f, -H * .16f, 0f, H * .16f, mix(.4f), mix(.26f), Shader.TileMode.CLAMP) })
         c.save(); c.clipPath(Path().apply { addOval(disc, Path.Direction.CW) })
         val ox = -W * .18f; val oy = -H * .02f; var r = 8f
         while (r < W * .9f) { c.drawOval(RectF(ox - r, oy - r * .42f, ox + r, oy + r * .42f), stroke(.045f, .8f)); r += 4.2f }
