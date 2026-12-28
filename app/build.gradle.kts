@@ -41,6 +41,8 @@ android {
     }
 
     buildFeatures { compose = true; buildConfig = true }
+    // the code goes into the APK compressed: about 2 MB smaller to download, and Android unpacks it once on install
+    packaging { dex { useLegacyPackaging = true } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
