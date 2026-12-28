@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the notes for a release: `beta` for a build of a branch, `tag` for a v* release.
-# A tagged release uses docs/releases/<tag>.md when it exists, otherwise the list of changes.
+# A release or beta uses docs/releases/<version>.md when it exists, otherwise the list of changes.
 set -euo pipefail
 repo="https://github.com/$GITHUB_REPOSITORY" sha=${GITHUB_SHA::7} tag=${TAG:-$GITHUB_REF_NAME}
 # a version lists changes since the last version; a beta, since the last build of any kind
@@ -11,7 +11,9 @@ else prev=$(git describe --tags --match 'v*' --exclude "${INTO:-none}" --abbrev=
 changes() {
   # user-facing commits only: ci, docs, build and test commits are left out
   local list n
-  list=$(git log --no-merges --format='- %s (%h)' "${prev:+$prev..}HEAD" | grep -Ev '^- ((ci|docs|build|test):|Update |Merge )' || true)
+  # a change made twice (taken back and put in again) is listed once
+  list=$(git log --no-merges --format='- %s (%h)' "${prev:+$prev..}HEAD" | grep -Ev '^- ((ci|docs|build|test):|Update |Merge |Revert |Hold )' \
+    | awk '{ s = $0; sub(/ \([0-9a-f]+\)$/, "", s) } !seen[s]++' || true)
   n=$(grep -c . <<<"$list" || true)
   head -n 20 <<<"$list"
   if [ "$n" -gt 20 ]; then echo "- …and $((n - 20)) more"; fi
@@ -21,6 +23,9 @@ link() { if [ -n "$prev" ]; then echo; echo "[Every change since $prev]($repo/co
 if [ "$1" = tag ]; then
   if [ -f "docs/releases/$tag.md" ]; then cat "docs/releases/$tag.md"
   else echo "### Changes${prev:+ since $prev}"; echo; changes; fi
+elif [ -f "docs/releases/v${SENTINEL_VERSION:-none}.md" ]; then
+  # a beta with notes written for it
+  echo "**Beta build** · \`$GITHUB_REF_NAME\` at $sha"; echo; cat "docs/releases/v$SENTINEL_VERSION.md"
 else
   echo "**Beta build** · \`$GITHUB_REF_NAME\` at $sha"
   echo
