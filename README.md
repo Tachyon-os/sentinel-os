@@ -73,6 +73,8 @@ Sentinel is privacy first. It has no ads, no analytics, no crash reporting, no a
 
 The code is all here, so anyone can check.
 
+The full policy, with every permission and what it is for, is in [PRIVACY.md](PRIVACY.md).
+
 ## Permissions
 
 Sentinel asks only for what a feature needs, and only when you turn that feature on.
@@ -98,6 +100,10 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 | Install packages | Installing an update you chose to download |
 | Request uninstall | The UNINSTALL button |
 
+
+## License
+
+Sentinel OS is free software under the [GNU General Public License v3.0](LICENSE). The icons, typefaces and sounds keep their own licenses, listed under Credits.
 
 ## Credits
 
