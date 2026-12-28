@@ -149,7 +149,7 @@ internal fun DayTile(d: LocalDate, inMonth: Boolean, today: LocalDate, picked: B
             plans.take(2).forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Box(Modifier.size(2.dp, 7.dp).background(Color(p.color)))
-                    HudText(p.title, size = 6.sp, spacing = 0.em, maxLines = 1, raw = true)
+                    HudText(p.title, size = 6.sp, spacing = 0.em, maxLines = 1, raw = true, scroll = false)
                 }
             }
             if (plans.size > 2) HudText("+${plans.size - 2}", size = 6.sp, color = t.mute, spacing = 0.em)
