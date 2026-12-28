@@ -38,7 +38,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 ### Android's unverified-developer check
 
 > [!WARNING]
-> Google is rolling out [Android developer verification](https://developer.android.com/developer-verification/guides). Since 30 September 2026 it checks apps installed from partner app stores (Google Play, Galaxy Store, Xiaomi GetApps and a few others) in Brazil, Indonesia, Singapore and Thailand. Google plans to extend it to every app on certified Android devices in 2027. Sentinel comes from GitHub, not from those stores, so the check doesn't touch it today, but Android may later warn that it comes from an unverified developer.
+> Google is rolling out Android developer verification, which [Keep Android Open](https://keepandroidopen.org) warns will lock down installing apps from outside its stores. Since 30 September 2026 it checks apps installed from partner app stores (Google Play, Galaxy Store, Xiaomi GetApps and a few others) in Brazil, Indonesia, Singapore and Thailand. Google plans to extend it to every app on certified Android devices in 2027. Sentinel comes from GitHub, not from those stores, so the check doesn't touch it today, but Android may later warn that it comes from an unverified developer.
 
 If Android ever says Sentinel is from an unverified developer, its [advanced flow](https://android-developers.googleblog.com/2026/03/android-developer-verification.html) lets you install it anyway. It is a one-time setup:
 
