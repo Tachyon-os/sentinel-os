@@ -2,7 +2,7 @@
 
 # SENTINEL OS
 
-**A HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way, This is a passion project,I'm still learning so I hope we can see it improve even more as time goes on
+**A privacy-first HUD launcher for Android.** No ads, no tracking, no account. Monochrome by default, deeply customizable, and built to stay out of your way, This is a passion project,I'm still learning so I hope we can see it improve even more as time goes on
 
 <img src="docs/screenshots/home-orbit.jpg" width="250" alt="Home screen with the rolling clock, weather, fuel gauge readout and dock, on the LANES wallpaper">&nbsp;
 <img src="docs/screenshots/home-catppuccin.jpg" width="250" alt="The same home screen on the Catppuccin palette, while charging">&nbsp;
@@ -27,7 +27,7 @@ Kotlin · Jetpack Compose · Android 12+
 
 1. Download the APK above and open it, or install it through [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os). Allow installs from your browser or file manager if Android asks.
 2. Open Sentinel and accept the prompt to make it your **home app**.
-3. For notifications, music and double-tap lock, grant access from **Settings → 18 ACCESS**.
+3. For notifications, music and double-tap lock, grant access from **Settings → 20 ACCESS**.
 
 > [!NOTE]
 > Android locks notification and accessibility access for apps installed from an APK. If a switch is greyed out,
@@ -60,6 +60,19 @@ New builds install over the old one as updates and keep your settings. Only buil
 
 Everything is in **System Config**, the last row of the INDEX, with a search bar at the top. Hold the home screen for quick settings.
 
+## Privacy
+
+Sentinel is privacy first. It has no ads, no analytics, no crash reporting, no account and no server of its own.
+
+- **Stays on your phone:** your apps, notifications, contacts, calendar, app usage, steps and notes are read on the phone and never sent anywhere.
+- **The microphone** is only for the LIVE visualizer: it reads the levels of what is playing and records nothing.
+- **What goes online, and only for features you turn on:**
+  - **Weather** sends your location, rounded to about 1 km, to [Open-Meteo](https://open-meteo.com) or [MET Norway](https://api.met.no), or the city you type instead.
+  - **Update check** asks GitHub whether a newer version exists. You can turn it off.
+  - **Web search** opens DuckDuckGo in your browser when you tap it.
+
+The code is all here, so anyone can check.
+
 ## Permissions
 
 Sentinel asks only for what a feature needs, and only when you turn that feature on.
@@ -69,11 +82,20 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 | Home app role | Being your launcher |
 | Notification access | Signals panel, the NOTIF count, red dots and the music player |
 | Accessibility service | Double-tap to lock; it reads nothing on screen |
-| Calendar | The NEXT readout |
+| Calendar | The NEXT readout and the month page |
+| Contacts | Finding people in search |
+| App usage | Sorting apps by use, and the SCREEN readout |
+| Physical activity | The STEPS readout |
+| Nearby devices (Bluetooth) | The battery of your earbuds and watch |
 | Approximate location | Weather where you are; not needed if you type a city |
 | Phone state | Telling 5G from LTE in the NET readout |
 | Microphone | The LIVE music visualizer; it reads the levels of what is playing and records nothing |
-| Internet, network state | Weather and the NET readout |
+| Internet, network state | Weather, the update check and the NET readout |
+| Do not disturb | SILENT RUN |
+| Notifications | Sentinel's own quiet alerts: charge and rain soon |
+| Biometrics | Unlocking your PRIVATE apps |
+| Wallpaper | Setting a wallpaper on the lock screen too |
+| Install packages | Installing an update you chose to download |
 | Request uninstall | The UNINSTALL button |
 
 
