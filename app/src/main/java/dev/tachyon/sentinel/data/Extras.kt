@@ -84,10 +84,6 @@ fun planTime(e: CalEvent, clock: (Long) -> String): String = when {
     e.allDay -> "ALL DAY"; e.end <= e.begin -> clock(e.begin); else -> "${clock(e.begin)} – ${clock(e.end)}"
 }
 
-/** The seven days from [from] that have plans, each with its plans: all-day ones first, then by start. */
-fun weekAhead(days: Map<LocalDate, List<CalEvent>>, from: LocalDate): List<Pair<LocalDate, List<CalEvent>>> =
-    (0L until 7L).map(from::plusDays).mapNotNull { d -> days[d]?.takeIf { it.isNotEmpty() }?.let { d to it.sortedWith(compareBy({ !it.allDay }, { it.begin })) } }
-
 /** The calendars among [events] with their colors and how many plans each has in [month], busiest first. */
 fun calendarsIn(events: List<CalEvent>, month: java.time.YearMonth): List<Triple<String, Int, Int>> =
     events.filter { java.time.YearMonth.from(it.date) == month }.groupBy { it.cal }
