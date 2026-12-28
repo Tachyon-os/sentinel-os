@@ -33,6 +33,8 @@ import dev.tachyon.sentinel.ui.settings.FontPicker
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.Wallpaper
+import dev.tachyon.sentinel.data.ScreenFilter
+import dev.tachyon.sentinel.ui.screenFilter
 import dev.tachyon.sentinel.ui.Backdrop
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.settings.SystemConfig
@@ -357,6 +359,23 @@ class FaceShots {
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something
+    // FILM over a wallpaper and some text: the shader must compile on a real phone, and the picture shows the look
+    @Test fun filmFilterDraws() {
+        android.graphics.RuntimeShader(dev.tachyon.sentinel.ui.FILM)
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val s = base.copy(wallpaper = Wallpaper.BEACON, wpAccent = true)
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                Box(Modifier.size(196.dp, 424.dp).testTag("film").screenFilter(ScreenFilter.FILM, 1f)) {
+                    Backdrop(s.copy(wpDim = 0f), null, 0)
+                    ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 14, 42, 27), s), s, {})
+                }
+            }
+        }
+        rule.waitForIdle()
+        save(dir, "filter_FILM", "film")
+    }
+
     private val icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also {
         android.graphics.Canvas(it).drawCircle(48f, 48f, 36f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3DDC84.toInt() })
     }.asImageBitmap()

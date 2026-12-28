@@ -26,6 +26,13 @@ class ThemeCodeTest {
         assertEquals(IconSize.S to IconSize.XL, worn?.iconSize to worn?.indexIconSize)
     }
 
+    @Test fun aCodeCarriesTheScreenFilter() {
+        assertEquals(ScreenFilter.NONE, Settings().filter)
+        val worn = applyThemeCode(Settings(), themeCode(Settings(filter = ScreenFilter.FILM, filterStrength = .7f)))
+        assertEquals(ScreenFilter.FILM to .7f, worn?.filter to worn?.filterStrength)
+        assertEquals(listOf("NONE", "FILM"), ScreenFilter.entries.take(2).map { it.name })
+    }
+
     @Test fun aCodeCarriesTheAppLook() {
         assertEquals(AppLook.SOFT, Settings().look)
         assertEquals(AppLook.CLASSIC, applyThemeCode(Settings(), themeCode(Settings(look = AppLook.CLASSIC)))?.look)

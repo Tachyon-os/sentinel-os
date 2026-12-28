@@ -133,6 +133,7 @@ import dev.tachyon.sentinel.data.MAX_CITIES
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.ScreenFilter
 import dev.tachyon.sentinel.data.Theme
 import dev.tachyon.sentinel.data.UpdateChannel
 import dev.tachyon.sentinel.data.WordsStyle
@@ -292,6 +293,11 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "ANDROID", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2,
             hint = if (s.autoBy == AutoBy.SYSTEM) "FOLLOWS ANDROID'S DARK MODE" else "LIGHT FROM 07:00 TO 19:00, DARK THE REST")
         ToggleRow("OLED BLACK", s.oled, hint = "PURE BLACK BEHIND EVERYTHING ON THE DARK SIDE, WHATEVER THE PALETTE") { v -> onUpdate { it.copy(oled = v) } }
+        if (dev.tachyon.sentinel.ui.screenFiltersWork) {
+            OptionGroup("SCREEN FILTER", choices(s.filter, ScreenFilter.NONE to "NONE", ScreenFilter.FILM to "FILM") { v -> onUpdate { it.copy(filter = v) } }, 2,
+                hint = if (s.filter == ScreenFilter.FILM) "A FILM PHOTO LOOK OVER ALL OF SENTINEL: SOFT BLACKS, GRAIN, COLOR FRINGES" else null)
+            if (s.filter != ScreenFilter.NONE) OptionGroup("STRENGTH", choices(s.filterStrength, .4f to "40%", .7f to "70%", 1f to "100%") { v -> onUpdate { it.copy(filterStrength = v) } }, 3)
+        }
     }
     Group("NIGHT MODE") {
         SettingRow("EASY ON THE EYES IN THE DARK") {

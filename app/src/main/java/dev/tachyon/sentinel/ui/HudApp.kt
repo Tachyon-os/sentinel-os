@@ -295,7 +295,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             seen = now
         }
-        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        Box(Modifier.fillMaxSize().screenFilter(s.filter, s.filterStrength).pointerInput(Unit) {
             // OPEN FROM THE ICON: every finger that comes down is noted, so an app can grow out of where it was tapped
             awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && !it.previousPressed }?.let { LastTouch.x = it.position.x; LastTouch.y = it.position.y } }
         }) {

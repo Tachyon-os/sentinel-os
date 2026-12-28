@@ -40,6 +40,9 @@ enum class Theme { DARK, LIGHT, AUTO }
 enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
 /** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, or the lines and brackets from before. */
 enum class AppLook { SOFT, CLASSIC }
+
+/** SCREEN FILTER: a look laid over everything Sentinel draws. New ones go at the end: theme codes count on the order. */
+enum class ScreenFilter { NONE, FILM }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
 enum class StandbyLook { CLOCK, TILES, DIAL }
 /** The weather page swiped in from home: the temperature on a card, or a big centred sky first. */
@@ -125,6 +128,9 @@ data class Settings(
     val accent2: Long? = null,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
+    /** SCREEN FILTER and how much of it shows; Android 13 and up, where a layer can be filtered. */
+    val filter: ScreenFilter = ScreenFilter.NONE,
+    val filterStrength: Float = 1f,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
