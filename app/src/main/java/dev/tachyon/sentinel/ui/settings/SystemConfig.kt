@@ -3,6 +3,8 @@ package dev.tachyon.sentinel.ui.settings
 import kotlin.math.roundToInt
 
 import dev.tachyon.sentinel.data.ScreenFilter
+import dev.tachyon.sentinel.data.LockWay
+import dev.tachyon.sentinel.system.ScreenLock
 
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.Spacer
@@ -304,6 +306,18 @@ fun SystemConfig(
                             GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(twoDown = a) },
                             GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
+                    }
+                    // bank apps refuse to open while an accessibility service is on, so LOCK can go without one
+                    if (Action.LOCK in listOf(s.doubleTap, s.twoDown, s.pinch)) Group("LOCKING") {
+                        val ready = ScreenLock.ready(LocalContext.current, s.lockWith)
+                        OptionGroup("LOCK WITH", choices(s.lockWith, LockWay.ACCESSIBILITY to "ACCESSIBILITY", LockWay.SHIZUKU to "SHIZUKU", LockWay.ON_DEMAND to "ONLY WHILE LOCKING") { v ->
+                            if (v == LockWay.SHIZUKU) ScreenLock.askShizuku()
+                            onUpdate { it.copy(lockWith = v) }
+                        }, 3, hint = when (s.lockWith) {
+                            LockWay.ACCESSIBILITY -> "A SERVICE THAT READS NOTHING · SOME BANK APPS WON'T OPEN WHILE IT'S ON"
+                            LockWay.SHIZUKU -> if (ready) "READY · SHIZUKU PRESSES THE POWER KEY" else "NEEDS THE SHIZUKU APP · THE FIRST LOCK SHOWS HOW"
+                            LockWay.ON_DEMAND -> if (ready) "READY · THE SERVICE IS ON ONLY WHILE IT LOCKS" else "NEEDS ONE ADB COMMAND · THE FIRST LOCK SHOWS IT"
+                        })
                     }
                 }
             }

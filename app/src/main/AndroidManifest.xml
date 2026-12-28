@@ -40,6 +40,9 @@
         </intent>
     </queries>
 
+    <!-- granted only by adb or Shizuku, for the lock that turns its service on just while it locks -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -72,6 +75,14 @@
             </intent-filter>
         </service>
 
+        <!-- lets Shizuku hand Sentinel its binder; the permission keeps ordinary apps out -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <service
             android:name=".system.LockService"
             android:exported="true"

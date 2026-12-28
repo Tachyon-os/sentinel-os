@@ -43,6 +43,9 @@ enum class AppLook { SOFT, CLASSIC }
 
 /** SCREEN FILTER: a look laid over everything Sentinel draws. New ones go at the end: theme codes count on the order. */
 enum class ScreenFilter { NONE, FILM }
+
+/** How the LOCK gesture locks: the accessibility service, Shizuku pressing the power key, or the service turned on only while it locks. */
+enum class LockWay { ACCESSIBILITY, SHIZUKU, ON_DEMAND }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
 enum class StandbyLook { CLOCK, TILES, DIAL }
 /** The weather page swiped in from home: the temperature on a card, or a big centred sky first. */
@@ -133,6 +136,7 @@ data class Settings(
     val filterStrength: Float = 1f,
     /** The filter a gesture turns back on after turning it off. */
     val lastFilter: ScreenFilter = ScreenFilter.FILM,
+    val lockWith: LockWay = LockWay.ACCESSIBILITY,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,

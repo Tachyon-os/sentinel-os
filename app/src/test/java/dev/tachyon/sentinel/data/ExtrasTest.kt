@@ -108,4 +108,12 @@ class ExtrasTest {
         assertEquals(listOf("all day", "early", "late"), week.first().second.map { it.title })
         assertEquals(emptyList(), weekAhead(emptyMap(), d))
     }
+
+    @Test fun theLockServiceJoinsTheOnesAlreadyOn() {
+        val me = "dev.tachyon.sentinel/dev.tachyon.sentinel.system.LockService"
+        assertEquals(me, plusService(null, me))
+        assertEquals(me, plusService("", me))
+        assertEquals("a/b:$me", plusService("a/b", me))
+        assertEquals("a/b:$me", plusService("a/b:$me", me))
+    }
 }

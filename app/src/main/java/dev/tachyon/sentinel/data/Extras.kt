@@ -99,3 +99,6 @@ fun swipeFav(dx: Float, fav: Boolean): Boolean? = when {
     dx >= 64f && fav -> false
     else -> null
 }
+
+/** Android's list of accessibility services that are on, with Sentinel's lock service added once. */
+fun plusService(list: String?, me: String) = (list.orEmpty().split(':').filter { it.isNotBlank() && it != me } + me).joinToString(":")

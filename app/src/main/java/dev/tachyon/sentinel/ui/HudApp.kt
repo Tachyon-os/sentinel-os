@@ -93,6 +93,7 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.ScreenLock
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.system.SilentRun
 import dev.tachyon.sentinel.system.UpdateCheck
@@ -435,7 +436,16 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 }, { vm.openUrl(r.url) }, { UpdateCheck.dismiss(ctx, r.tag); available = null; updateOpen = false }) { updateOpen = false }
             }
             Appear(ui.nav.card, sheetIn) { card ->
-                AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
+                AccessSheet(card, {
+                    when (card) {
+                        AccessCard.SIGNALS -> openNotificationAccess(ctx)
+                        AccessCard.LOCK -> openAccessibility(ctx)
+                        AccessCard.SHIZUKU -> if (!ScreenLock.askShizuku()) vm.openUrl("https://shizuku.rikka.app/download/")
+                        AccessCard.ON_DEMAND -> if (ScreenLock.shizukuReady()) ScreenLock.grantWithShizuku(ctx) {}
+                            else { copyText(ctx, "Sentinel lock command", ScreenLock.GRANT); vm.toast("COPIED · RUN IT ON A COMPUTER WITH THE PHONE PLUGGED IN") }
+                    }
+                    vm.showCard(null)
+                }, { openOwnAppInfo(ctx) }, vm::close)
             }
             Appear(ui.nav.quick, sheetIn) { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             Appear(ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app ->

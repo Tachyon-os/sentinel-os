@@ -29,7 +29,8 @@ import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.relevant
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.system.AccessCard
-import dev.tachyon.sentinel.system.LockService
+import dev.tachyon.sentinel.system.ScreenLock
+import dev.tachyon.sentinel.system.card
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Track
 import androidx.compose.runtime.getValue
@@ -414,7 +415,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.FULL -> open(View.SETTINGS)
         // an unread update opens SIGNALS even before notification access, so it can be read
         Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
-        Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
+        Action.LOCK -> ui.value.settings.lockWith.let { if (ScreenLock.lock(getApplication(), it)) Unit else showCard(it.card) }
         Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.SEARCH -> open(View.SEARCH)
         Action.NOTE -> openNote()

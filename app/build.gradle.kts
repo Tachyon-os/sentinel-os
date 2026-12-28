@@ -64,6 +64,8 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.json)
     implementation(libs.zxing.core)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     // installs the baseline profile on APKs that don't come from Play (GitHub, Orion), so their first start is quick too
     implementation(libs.profileinstaller)
     // the profile comes from :baselineprofile walking through the app on an emulator (the "profile" workflow)

@@ -92,6 +92,8 @@ class SettingsTest {
     @Test fun aRemovedVisualizerStyleLoadsBars() = assertEquals(VizStyle.BARS, decodeSettings("""{"vizStyle":"GLOW"}""").vizStyle)
 
     // double-tap can lock again (#34): a saved double-tap lock stays a lock
+    @Test fun theLockWayIsKept() = assertEquals(LockWay.SHIZUKU, decodeSettings("""{"lockWith":"SHIZUKU"}""").lockWith)
+
     @Test fun aDoubleTapLockStaysALock() = assertEquals(Action.LOCK, decodeSettings("""{"doubleTap":"LOCK"}""").doubleTap)
 
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(toured = false), decodeSettings(null))
