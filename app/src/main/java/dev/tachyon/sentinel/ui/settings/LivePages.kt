@@ -293,11 +293,6 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "ANDROID", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2,
             hint = if (s.autoBy == AutoBy.SYSTEM) "FOLLOWS ANDROID'S DARK MODE" else "LIGHT FROM 07:00 TO 19:00, DARK THE REST")
         ToggleRow("OLED BLACK", s.oled, hint = "PURE BLACK BEHIND EVERYTHING ON THE DARK SIDE, WHATEVER THE PALETTE") { v -> onUpdate { it.copy(oled = v) } }
-        if (dev.tachyon.sentinel.ui.screenFiltersWork) {
-            OptionGroup("SCREEN FILTER", choices(s.filter, ScreenFilter.NONE to "NONE", ScreenFilter.FILM to "FILM") { v -> onUpdate { it.copy(filter = v) } }, 2,
-                hint = if (s.filter == ScreenFilter.FILM) "A FILM PHOTO LOOK OVER ALL OF SENTINEL: SOFT BLACKS, GRAIN, COLOR FRINGES" else null)
-            if (s.filter != ScreenFilter.NONE) OptionGroup("STRENGTH", choices(s.filterStrength, .4f to "40%", .7f to "70%", 1f to "100%") { v -> onUpdate { it.copy(filterStrength = v) } }, 3)
-        }
     }
     Group("NIGHT MODE") {
         SettingRow("EASY ON THE EYES IN THE DARK") {
@@ -896,7 +891,7 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
         }
     }
     Group("QUIET") {
-        DemoRow("SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (13)", s.silent, { v -> onUpdate { it.copy(silent = v) } }) {
+        DemoRow("SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (14)", s.silent, { v -> onUpdate { it.copy(silent = v) } }) {
             Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (s.silent) accent.copy(alpha = .2f) else t.line(.08f)), Alignment.Center) { LineIcon(Lucide.MOON, size = 16.dp, color = if (s.silent) accent else t.fg) }
         }
         ToggleRow("QUIET HOURS", s.quietHours, hint = "SILENT RUN ON ITS OWN AT NIGHT · NO DO NOT DISTURB") { v -> onUpdate { it.copy(quietHours = v) } }
@@ -1050,7 +1045,7 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
         val a = atmos
         when {
             s.weather == WxMode.OFF -> Caption("NO WEATHER ON HOME")
-            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (20) OR A CITY BELOW" else "LOOKING…")
+            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (21) OR A CITY BELOW" else "LOOKING…")
             s.weather == WxMode.LINE -> WeatherLine(a, {})
             else -> WeatherPanel(a, s.wxUnit, {})
         }
@@ -1192,7 +1187,7 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
             }
         }
-        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (20)"; else -> null }) {
+        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (21)"; else -> null }) {
             RowLabel("SORT")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 for ((sort, name) in listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM"))
@@ -1434,3 +1429,34 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
         }
     }
 }
+
+/** FILTERS: a look laid over everything Sentinel draws, each shown as a small picture, and how strong it is. */
+@Composable
+fun FiltersPage(s: Settings, onUpdate: Update) {
+    Group("SCREEN FILTER") {
+        if (!dev.tachyon.sentinel.ui.screenFiltersWork) return@Group Caption("NEEDS ANDROID 13 OR NEWER")
+        SettingRow(if (s.filter == ScreenFilter.FILM) "A FILM PHOTO LOOK: SOFT BLACKS, GRAIN, COLOR FRINGES" else null) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for (f in ScreenFilter.entries)
+                    LiftTile(f.name, s.filter == f, { onUpdate { it.copy(filter = f) } }, Modifier.weight(1f), tag = "filter_${f.name}") { FilterArt(f) }
+            }
+        }
+        if (s.filter != ScreenFilter.NONE) OptionGroup("STRENGTH", choices(s.filterStrength, .4f to "40%", .7f to "70%", 1f to "100%") { v -> onUpdate { it.copy(filterStrength = v) } }, 3)
+    }
+}
+
+/** A small picture of a filter: the same bands of color, bright and clean for NONE, faded, warm-cornered and grainy for FILM. */
+@Composable
+private fun FilterArt(f: ScreenFilter) = Canvas(Modifier.fillMaxSize()) {
+    val film = f == ScreenFilter.FILM
+    val bands = if (film) listOf(Color(0xFF6B4A40), Color(0xFF4A5068), Color(0xFF5F6A4A)) else listOf(Color(0xFFFF5A60), Color(0xFF3D6BFF), Color(0xFF3DD6C6))
+    drawRect(androidx.compose.ui.graphics.Brush.linearGradient(bands))
+    if (!film) return@Canvas
+    drawCircle(Color(0x30FFDCA0), size.minDimension * .45f, Offset.Zero)
+    val dot = 1.dp.toPx()
+    repeat(220) { i ->
+        val x = ((i * 7919) % 1000) / 1000f * size.width; val y = ((i * 104729) % 997) / 997f * size.height
+        drawRect(Color.White.copy(alpha = .08f + (i % 5) * .03f), Offset(x, y), androidx.compose.ui.geometry.Size(dot, dot))
+    }
+}
+

@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.settings
 
+import kotlin.math.roundToInt
+
+import dev.tachyon.sentinel.data.ScreenFilter
+
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.AnimatedVisibility
@@ -240,18 +244,21 @@ fun SystemConfig(
                 Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
             }
             item {
+                Section("07", "FILTERS", if (s.filter == ScreenFilter.NONE) "A LOOK OVER EVERYTHING SENTINEL DRAWS · OFF" else "IN USE · ${s.filter.name} · ${(s.filterStrength * 100).roundToInt()}%") { FiltersPage(s, onUpdate) }
+            }
+            item {
                 // the home and INDEX styles have a page of their own, like the typefaces
                 val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
-                Section("07", "APPEARANCE", if (pt) "EM USO · INÍCIO ${s.homeStyle.name} · ARSENAL ${s.indexNow.name}" else "IN USE · ${s.homeStyle.name} HOME · ${s.indexNow.name} INDEX", onOpen = { looks = true })
+                Section("08", "APPEARANCE", if (pt) "EM USO · INÍCIO ${s.homeStyle.name} · ARSENAL ${s.indexNow.name}" else "IN USE · ${s.homeStyle.name} HOME · ${s.indexNow.name} INDEX", onOpen = { looks = true })
             }
             item {
-                Section("08", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
+                Section("09", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
             }
             item {
-                Section("09", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
+                Section("10", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
             }
             item {
-                Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                Section("11", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     ReadoutPicker(s, access, grants, onUpdate)
                     Group("LOOK") {
                         OptionGroup("SHOW", choices(s.dayLine, false to "READOUTS", true to "DAY LINE") { v -> onUpdate { it.copy(dayLine = v) } }, 2, hint = if (s.dayLine) "TODAY'S EVENTS FROM 06:00 TO MIDNIGHT · TAP ONE" else null)
@@ -265,7 +272,7 @@ fun SystemConfig(
                     }
                     Group("LIMITS") {
                         if (Readout.DATA in s.slots) OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3,
-                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (20) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
+                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (21) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
                         OptionGroup("CHARGE ALERT", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
                             if (v > 0 && !access.alerts) grants.alerts()
                             onUpdate { it.copy(chargeAlert = v) }
@@ -274,16 +281,16 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("11", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
+                Section("12", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
                     Group("IN THE DOCK") { DockApps(s, apps, onUpdate) }
                     Group("LOOK") { DockLook(s, apps, onUpdate) }
                 }
             }
             item {
-                Section("12", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
+                Section("13", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
             }
             item {
-                Section("13", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Section("14", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     Group("ON HOME") {
                         GestureCards(listOf(
                             GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
@@ -299,16 +306,16 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("14", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
+                Section("15", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
             }
             item {
-                Section("15", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
+                Section("16", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
             }
             item {
-                Section("16", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (20)") { SignalsPage(s, apps, onUpdate) }
+                Section("17", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (21)") { SignalsPage(s, apps, onUpdate) }
             }
             item {
-                Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
+                Section("18", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
                     // CHECKUP: a health check for the phone, on a page of its own
                     HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckup"), label = "Open CHECKUP") {
                         Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -335,11 +342,11 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("18", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
+                Section("19", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
             }
-            item { Section("19", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
-            item { Section("20", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
-            item { Section("21", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
+            item { Section("20", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
+            item { Section("21", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
+            item { Section("22", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
             if (open == null) item { CreatorCard() }
         }
         }

@@ -192,7 +192,7 @@ class FaceShots {
             }
         }
         IconPack.keyline(InstrumentationRegistry.getInstrumentation().targetContext) // ICONS draws every style on its first frame
-        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "READOUTS", "SIGNALS", "IDENTITY")) {
+        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "FILTERS", "READOUTS", "SIGNALS", "IDENTITY")) {
             rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
             rule.onNodeWithTag("section_$title").performClick()
             rule.waitForIdle()

@@ -284,14 +284,14 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
 
 /** The groups the sections sit in, in order; each group is one card in the list. */
 val sectionGroups = linkedMapOf(
-    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "APPEARANCE"),
+    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "FILTERS", "APPEARANCE"),
     "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
     "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
     "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS", "LANGUAGE"),
 )
 
 internal val sectionIcons = mapOf(
-    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "APPEARANCE" to Lucide.GRID,
+    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "FILTERS" to Lucide.APERTURE, "APPEARANCE" to Lucide.GRID,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
     "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
     "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD, "LANGUAGE" to Lucide.LANGUAGES,
