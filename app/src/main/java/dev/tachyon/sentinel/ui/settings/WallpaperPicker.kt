@@ -74,8 +74,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.abs
 
-/** Wallpapers new in 1.2, tagged in the picker. */
-private val fresh = dev.tachyon.sentinel.ui.NewWallpapers
+/** The newest wallpapers, tagged NEW in the picker. */
+private val fresh = dev.tachyon.sentinel.ui.LatestWallpapers
 private val CardW = 160.dp
 private val CardH = 346.dp
 

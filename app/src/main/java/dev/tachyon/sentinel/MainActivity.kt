@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
         dev.tachyon.sentinel.system.CrashLog.install(this)
         super.onCreate(savedInstanceState)
         dev.tachyon.sentinel.system.Sounds.load(this)
+        dev.tachyon.sentinel.ui.WallFonts.load(this)
         dev.tachyon.sentinel.system.Battery.start(this)
         dev.tachyon.sentinel.system.Steps.start(this)
         enableEdgeToEdge()

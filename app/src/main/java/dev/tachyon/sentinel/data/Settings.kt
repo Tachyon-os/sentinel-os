@@ -48,7 +48,7 @@ enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
 enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES,
-    ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, CUSTOM }
+    ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, ECLIPSE, BEACON, FIELD, ASCII, RIDGE, CUSTOM }
 /** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
