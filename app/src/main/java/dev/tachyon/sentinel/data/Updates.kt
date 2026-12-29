@@ -76,3 +76,6 @@ const val UPDATE_EVERY = 15 * 60_000L
 
 /** Whether to ask GitHub again: the last answer is older than [UPDATE_EVERY], or was for another channel. */
 fun checkDue(lastAt: Long, now: Long, sameChannel: Boolean) = !sameChannel || now - lastAt !in 0 until UPDATE_EVERY
+
+/** A version as the update sheet shows it: a beta keeps its build number, so 1.4.0-beta.729 reads "1.4.0 · 729". */
+fun shownVersion(v: String) = v.removePrefix("v").replace("-beta.", " · ")
