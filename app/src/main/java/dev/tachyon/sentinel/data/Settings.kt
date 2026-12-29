@@ -238,6 +238,8 @@ data class Settings(
     val enterLaunch: Boolean = true,
     /** Typing a name that uniquely prefixes one installed app opens it after a short pause. Off by default. */
     val autoLaunch: Boolean = false,
+    /** AUTO LAUNCH waits a moment before opening, so you can keep typing; off, it opens the moment one app matches. */
+    val autoLaunchWait: Boolean = true,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */

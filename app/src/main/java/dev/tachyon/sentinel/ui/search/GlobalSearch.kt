@@ -157,7 +157,7 @@ fun GlobalSearch(
     LaunchedEffect(armed, s.autoLaunch, query, apps) {
         if (!armed || !s.autoLaunch) return@LaunchedEffect
         val target = autoLaunchTarget(apps, s, query) ?: return@LaunchedEffect
-        delay(AUTO_LAUNCH_DELAY_MS)
+        if (s.autoLaunchWait) delay(AUTO_LAUNCH_DELAY_MS)
         armed = false
         launch(target.key)
     }

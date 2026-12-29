@@ -242,6 +242,24 @@ class IndexLogicTest {
         assertEquals(null, autoLaunchTarget(listOf(personal, work), Settings(), "gmail"))
     }
 
+    @Test fun autoLaunchFindsTheQueryAnywhereInAName() {
+        val gpt = app("ChatGPT"); val yt = app("YouTube"); val insta = app("Instagram"); val tele = app("Telegram")
+        assertEquals(gpt, autoLaunchTarget(listOf(gpt, yt, insta), Settings(), "gpt"))
+        assertEquals(yt, autoLaunchTarget(listOf(gpt, yt, insta), Settings(), "TUBE"))
+        assertEquals(insta, autoLaunchTarget(listOf(gpt, yt, insta), Settings(), "gram"))
+        // two names with it in the middle: show the results instead
+        assertEquals(null, autoLaunchTarget(listOf(insta, tele), Settings(), "gram"))
+        // in the middle of a name needs three letters
+        assertEquals(null, autoLaunchTarget(listOf(gpt, yt), Settings(), "gp"))
+    }
+
+    @Test fun autoLaunchPrefersAStartOverAMiddle() {
+        val tele = app("Telegram"); val hotel = app("Hotels")
+        assertEquals(tele, autoLaunchTarget(listOf(hotel, tele), Settings(), "tel"))
+    }
+
+    @Test fun autoLaunchWaitsByDefault() = assertEquals(true, Settings().autoLaunchWait)
+
     @Test fun autoLaunchNeedsAtLeastTwoCharacters() {
         assertEquals(null, autoLaunchTarget(all, Settings(), "c"))
         assertEquals(null, autoLaunchTarget(all, Settings(), ""))

@@ -1336,10 +1336,11 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
             }
         }
         ToggleRow("AUTO LAUNCH", s.autoLaunch, hint = when {
-            s.autoLaunch -> "TYPING A UNIQUE APP NAME OPENS IT AFTER A SHORT PAUSE"
+            s.autoLaunch -> "TYPING A NAME ONLY ONE APP MATCHES OPENS IT · ANY PART OF THE NAME, LIKE GPT FOR CHATGPT"
             s.enterLaunch -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"
             else -> "OFF"
         }) { v -> onUpdate { it.copy(autoLaunch = v) } }
+        if (s.autoLaunch) ToggleRow("WAIT BEFORE OPENING", s.autoLaunchWait, hint = if (s.autoLaunchWait) "A SHORT PAUSE, SO YOU CAN KEEP TYPING" else "OPENS THE MOMENT ONE APP MATCHES") { v -> onUpdate { it.copy(autoLaunchWait = v) } }
     }
 }
 

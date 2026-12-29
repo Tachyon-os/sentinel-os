@@ -5,6 +5,8 @@ const val MAX_DOCK = 5
 const val AUTO_LAUNCH_MIN = 2
 /** How long the INDEX waits after the last keystroke before opening a unique match. */
 const val AUTO_LAUNCH_DELAY_MS = 400L
+/** How long a query must be before a match in the middle of a name counts. */
+const val AUTO_LAUNCH_ANYWHERE = 3
 
 fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
     val q = query.trim()
@@ -24,15 +26,21 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
 }
 
 /**
- * The app a typed query opens by itself: a prefix match on its label, never a private or hidden one, and only when the
- * match is unique. A unique exact label match beats longer prefix matches, so "chrome" picks Chrome over Chrome Beta.
+ * The app a typed query opens by itself, never a private or hidden one. The best kind of match decides: an exact label,
+ * then a label that starts with the query, then (from three letters) one that has it anywhere, so "gpt" opens ChatGPT.
+ * Two apps matching equally well open neither, so "chrome" picks Chrome over Chrome Beta but "gram" opens nothing
+ * when both Instagram and Telegram are there.
  */
 fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry? {
     val q = query.trim()
     if (q.length < AUTO_LAUNCH_MIN) return null
-    val matches = apps.filter { it.key !in s.hidden && it.key !in s.privateApps && it.label(s).startsWith(q, ignoreCase = true) }
-    val exact = matches.filter { it.label(s).equals(q, ignoreCase = true) }
-    return exact.singleOrNull() ?: matches.singleOrNull()
+    val open = apps.filter { it.key !in s.hidden && it.key !in s.privateApps }
+    val kinds = listOf<(String) -> Boolean>({ it.equals(q, true) }, { it.startsWith(q, true) }, { q.length >= AUTO_LAUNCH_ANYWHERE && it.contains(q, true) })
+    for (kind in kinds) {
+        val matches = open.filter { kind(it.label(s)) }
+        if (matches.isNotEmpty()) return matches.singleOrNull()
+    }
+    return null
 }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
