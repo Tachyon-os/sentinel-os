@@ -400,13 +400,17 @@ class FaceShots {
         Thread.sleep(1500); rule.waitForIdle(); save(dir, "film4_later", "film4")
     }
 
-    // BATTERY SAVER: the battery drawn, drained to what is left, with its title and line
-    @Test fun saverSceneDrains() {
+    // the battery's moments, each part way through and settled
+    @Test fun batteryMomentsDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         rule.mainClock.autoAdvance = false
-        rule.setContent { HudTheme(base, 12, null) { Box(Modifier.size(360.dp, 640.dp).testTag("saver")) { dev.tachyon.sentinel.ui.launch.SaverScene(18, back = false) {} } } }
-        rule.mainClock.advanceTimeBy(1500); save(dir, "saver_mid", "saver")
-        rule.mainClock.advanceTimeBy(1700); save(dir, "saver_end", "saver")
+        var m by mutableStateOf(dev.tachyon.sentinel.ui.launch.BatteryMoment.SAVER)
+        rule.setContent { HudTheme(base.copy(twoAccents = true), 12, null) { Box(Modifier.size(360.dp, 640.dp).testTag("battery")) {
+            androidx.compose.runtime.key(m) { dev.tachyon.sentinel.ui.launch.BatteryScene(m, if (m == dev.tachyon.sentinel.ui.launch.BatteryMoment.CHARGING) 50 else 18, 72) {} } } } }
+        for (moment in dev.tachyon.sentinel.ui.launch.BatteryMoment.entries) {
+            m = moment; rule.mainClock.advanceTimeBy(1200); save(dir, "battery_${moment.name}_mid", "battery")
+            rule.mainClock.advanceTimeBy(1900); save(dir, "battery_${moment.name}_end", "battery")
+        }
     }
 
     private fun filterDraws(f: ScreenFilter) {

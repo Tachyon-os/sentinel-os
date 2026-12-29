@@ -189,15 +189,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // tap the clock for this month, hold it to switch faces
     var peek by remember { mutableStateOf(false) }
     var faces by remember { mutableStateOf(false) }
-    // POWER LINK: only on the change from battery to charger, not when home opens already plugged in
-    var link by remember { mutableStateOf(false) }
-    var wasCharging by remember { mutableStateOf<Boolean?>(null) }
     val motion = dev.tachyon.sentinel.ui.theme.LocalMotion.current
-    LaunchedEffect(power?.charging) {
-        val now = power?.charging ?: return@LaunchedEffect
-        if (wasCharging == false && now && s.plugAnim && motion) link = true
-        wasCharging = now
-    }
     val heading = rememberHeading(Readout.HDG in (if (s.homeStyle == HomeStyle.SENTINEL) s.slots.takeIf { s.showSlots }.orEmpty() else shown))
     // the daily briefing: due once a day from 05:00, gone for the day once tapped
     val briefs = remember { ctx.getSharedPreferences("briefing", Context.MODE_PRIVATE) }
@@ -391,7 +383,6 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         if (due) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
         }
-        if (link) power?.let { PowerLink(it.level, it.minutes) { link = false } }
         if (!styled) homeSheet?.let { HomeSheetHost(homeKit(), it) { homeSheet = null } }
         if (peek) {
             var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }

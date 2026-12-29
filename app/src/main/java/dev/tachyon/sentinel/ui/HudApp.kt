@@ -112,7 +112,8 @@ import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import androidx.compose.runtime.SideEffect
 import dev.tachyon.sentinel.ui.launch.BootSequence
-import dev.tachyon.sentinel.ui.launch.SaverScene
+import dev.tachyon.sentinel.ui.launch.BatteryMoment
+import dev.tachyon.sentinel.ui.launch.BatteryScene
 import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.launch.WelcomeTour
 import dev.tachyon.sentinel.ui.launch.WhatsNewTour
@@ -156,10 +157,23 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
     val saving = saverActive(state.settings.saverLook, battery0?.first, battery0?.second == true, androidSaver)
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
-    // the stripped-down look plays a short scene when it starts and when charging ends it, so a black home is never a mystery
-    var saverScene by remember { mutableStateOf<Boolean?>(null) }
-    var wasSaving by remember { mutableStateOf(false) }
-    LaunchedEffect(saving) { if (saving != wasSaving) { saverScene = !saving; wasSaving = saving } }
+    // the battery's moments: the stripped-down look starting (so a black home is never a mystery) and ended by charging,
+    // plugging in, and reaching 100% on the charger
+    var batteryScene by remember { mutableStateOf<BatteryMoment?>(null) }
+    var lastPower by remember { mutableStateOf<Triple<Boolean, Boolean, Int>?>(null) }
+    LaunchedEffect(saving, battery0) {
+        val (level, charging) = battery0 ?: return@LaunchedEffect
+        val was = lastPower; lastPower = Triple(saving, charging, level)
+        val plug = state.settings.plugAnim
+        batteryScene = when {
+            was == null -> if (saving) BatteryMoment.SAVER else batteryScene
+            saving && !was.first -> BatteryMoment.SAVER
+            !saving && was.first && charging -> BatteryMoment.SAVER_OFF
+            plug && charging && !was.second -> BatteryMoment.CHARGING
+            plug && charging && level >= 100 && was.third < 100 -> BatteryMoment.FULL
+            else -> batteryScene
+        }
+    }
     // FOCUS MODE: the locked apps' signals wait until it ends
     val focusOn = shown.focusUntil > System.currentTimeMillis()
     LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
@@ -491,7 +505,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // SEE WHAT'S NEW, or its replay in IDENTITY: each 1.3 feature played on its own, over everything; watched to the end, the notice is read
             var news by NewsTour.open
             if (news && !booting) WhatsNewTour(s, vm::openChangelog) { watched -> news = false; if (watched && unread) vm.markUpdateRead() }
-            saverScene?.let { back -> SaverScene(battery0?.first ?: 0, back, animate = state.settings.motion) { saverScene = null } }
+            batteryScene?.let { m ->
+                androidx.compose.runtime.key(m) { BatteryScene(m, battery0?.first ?: 0, dev.tachyon.sentinel.system.Battery.state.value?.minutes, animate = state.settings.motion) { batteryScene = null } }
+            }
             if (booting) {
                 BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }

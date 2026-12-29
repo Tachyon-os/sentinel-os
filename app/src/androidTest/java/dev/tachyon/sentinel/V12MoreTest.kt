@@ -7,7 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
-import dev.tachyon.sentinel.ui.home.PowerLink
+import dev.tachyon.sentinel.ui.launch.BatteryMoment
+import dev.tachyon.sentinel.ui.launch.BatteryScene
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertEquals
@@ -34,14 +35,14 @@ class V12MoreTest {
         rule.runOnIdle { assertEquals(listOf("a1", "a2"), gone) }
     }
 
-    @Test fun powerLinkTracesTheEdgeAndLeaves() {
+    @Test fun theChargingSceneFillsToTheLevelAndLeaves() {
         rule.mainClock.autoAdvance = false
         var done = false
-        rule.setContent { HudTheme(Settings(), 12, null) { PowerLink(43, 80) { done = true } } }
-        rule.mainClock.advanceTimeBy(1600)
+        rule.setContent { HudTheme(Settings(), 12, null) { BatteryScene(BatteryMoment.CHARGING, 43, 80) { done = true } } }
+        rule.mainClock.advanceTimeBy(3000)
         rule.onNodeWithText("43%").assertExists()
-        rule.onNodeWithText("· FULL IN 1H 20M").assertExists()
-        rule.mainClock.advanceTimeBy(1600)
+        rule.onNodeWithText("FULL IN 1H 20M").assertExists()
+        rule.mainClock.advanceTimeBy(1000)
         assertEquals(true, done)
     }
 }

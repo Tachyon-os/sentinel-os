@@ -648,11 +648,16 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
                 drawPath(path, t.fg, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(len * drawn, len))))
             } }
         }
-        DemoRow("POWER LINK", "A LINE ROUND THE EDGE WHEN YOU PLUG IN", s.plugAnim, { v -> onUpdate { it.copy(plugAnim = v) } }) {
-            val p = loop(s.plugAnim, 2400)
+        DemoRow("POWER LINK", "A SHORT SCENE WHEN YOU PLUG IN AND WHEN IT IS FULL", s.plugAnim, { v -> onUpdate { it.copy(plugAnim = v) } }) {
+            val p = loop(s.plugAnim, 2400); val accent = LocalAccent.current
             MiniPhone { Canvas(Modifier.fillMaxSize()) {
-                if (s.plugAnim) drawRoundRect(Color(0xFF58D68D), Offset(2.dp.toPx(), 2.dp.toPx()), Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()), CornerRadius(8.dp.toPx()),
-                    style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(40.dp.toPx(), 160.dp.toPx()), -p * 200.dp.toPx())))
+                // a tiny battery on black, filling up like the charging scene
+                if (s.plugAnim) {
+                    val w = 22.dp.toPx(); val h = 11.dp.toPx(); val o = Offset((size.width - w) / 2, (size.height - h) / 2)
+                    drawRect(Color.Black)
+                    drawRoundRect(t.fg, o, Size(w, h), CornerRadius(3.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+                    drawRoundRect(accent, o + Offset(2.5.dp.toPx(), 2.5.dp.toPx()), Size((w - 5.dp.toPx()) * (p * 1.4f).coerceAtMost(1f), h - 5.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+                }
             } }
         }
         DemoRow("ROTATE", "CLOCK AND DOCK SIDE BY SIDE WHEN TURNED", s.rotate, { v -> onUpdate { it.copy(rotate = v) } }) {
