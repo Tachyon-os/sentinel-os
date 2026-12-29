@@ -276,11 +276,13 @@ class IndexLogicTest {
         assertEquals(null, autoLaunchTarget(all, secret, "gm"))
     }
 
-    @Test fun autoLaunchMatchesCustomLabelNotSubstringAndIgnoresCase() {
+    @Test fun autoLaunchMatchesTheCustomLabelAnywhereAndIgnoresCase() {
         val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
         assertEquals(gmail, autoLaunchTarget(all, s, "wor"))
         assertEquals(gmail, autoLaunchTarget(all, s, "WoRk"))
-        assertEquals(null, autoLaunchTarget(all, s, "mail"))
+        assertEquals(gmail, autoLaunchTarget(all, s, "mail"))
+        // the app's own name no longer counts once it has a label of its own
+        assertEquals(null, autoLaunchTarget(all, s, "gmail"))
     }
 
     @Test fun autoLaunchOnEmptyListIsNull() {
