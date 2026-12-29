@@ -1248,7 +1248,7 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val style = s.indexNow
     val knob = { f: (IndexKnobs) -> IndexKnobs -> onUpdate { it.copy(idx = f(it.idx)) } }
     IndexSample(s, apps)
-    Caption("YOUR INDEX · ${style.name} · IT FOLLOWS EVERYTHING BELOW", Modifier.align(Alignment.CenterHorizontally))
+    Caption("YOUR INDEX · ${style.name}", Modifier.align(Alignment.CenterHorizontally))
     Group("ALL STYLES") {
         ToggleRow("ICONS ONLY", s.iconsOnly, Modifier.testTag("iconsOnly"), hint = when {
             !s.iconsOnly -> "NO NAMES UNDER THE APPS, JUST THEIR ICONS"
@@ -1392,7 +1392,7 @@ fun ColumnScope.SearchPage(s: Settings, onUpdate: Update) {
         SettingRow(if (s.keepFilters) "THE LAST FILTERS STAY WHEN YOU COME BACK" else null) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 SwitchTile("OPEN KEYBOARD", s.autoFocus, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(autoFocus = !it.autoFocus) } }
-                SwitchTile("ENTER LAUNCHES 1ST", s.enterLaunch, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(enterLaunch = !it.enterLaunch) } }
+                SwitchTile("ENTER OPENS 1ST", s.enterLaunch, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(enterLaunch = !it.enterLaunch) } }
                 SwitchTile("REMEMBER FILTERS", s.keepFilters, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(keepFilters = !it.keepFilters) } }
             }
         }
