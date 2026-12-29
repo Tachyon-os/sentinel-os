@@ -400,6 +400,15 @@ class FaceShots {
         Thread.sleep(1500); rule.waitForIdle(); save(dir, "film4_later", "film4")
     }
 
+    // BATTERY SAVER: the battery drawn, drained to what is left, with its title and line
+    @Test fun saverSceneDrains() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        rule.mainClock.autoAdvance = false
+        rule.setContent { HudTheme(base, 12, null) { Box(Modifier.size(360.dp, 640.dp).testTag("saver")) { dev.tachyon.sentinel.ui.launch.SaverScene(18, back = false) {} } } }
+        rule.mainClock.advanceTimeBy(1500); save(dir, "saver_mid", "saver")
+        rule.mainClock.advanceTimeBy(1700); save(dir, "saver_end", "saver")
+    }
+
     private fun filterDraws(f: ScreenFilter) {
         android.graphics.RuntimeShader(dev.tachyon.sentinel.ui.RECIPE)
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }

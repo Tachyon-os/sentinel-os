@@ -20,6 +20,9 @@ fun saverActive(mode: SaverLook, level: Int?, charging: Boolean, androidSaver: B
     return when (mode) { SaverLook.OFF -> false; SaverLook.AT_20 -> low; SaverLook.WITH_ANDROID -> low || androidSaver }
 }
 
+/** The battery in the BATTERY SAVER scene, [p] of the way through: it drains from full to [level], or fills back up when [filling]. */
+fun saverLevelAt(level: Int, p: Float, filling: Boolean) = kotlin.math.round(if (filling) level + (100 - level) * p else 100 - (100 - level) * p).toInt()
+
 /** The settings as shown right now: a scheduled look, BEDTIME and the battery saver look laid over what's saved. */
 fun Settings.shownAt(hour: Int, saver: Boolean): Settings {
     var s = this

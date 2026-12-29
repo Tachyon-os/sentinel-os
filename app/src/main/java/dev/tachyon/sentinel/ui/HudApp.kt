@@ -112,6 +112,7 @@ import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import androidx.compose.runtime.SideEffect
 import dev.tachyon.sentinel.ui.launch.BootSequence
+import dev.tachyon.sentinel.ui.launch.SaverScene
 import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.launch.WelcomeTour
 import dev.tachyon.sentinel.ui.launch.WhatsNewTour
@@ -155,8 +156,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
     val saving = saverActive(state.settings.saverLook, battery0?.first, battery0?.second == true, androidSaver)
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
-    // the stripped-down look says so when it starts, so a black home with no wallpaper isn't a mystery
-    LaunchedEffect(saving) { if (saving) vm.toast("BATTERY SAVER LOOK ON · NO WALLPAPER OR ANIMATION UNTIL YOU CHARGE") }
+    // the stripped-down look plays a short scene when it starts and when charging ends it, so a black home is never a mystery
+    var saverScene by remember { mutableStateOf<Boolean?>(null) }
+    var wasSaving by remember { mutableStateOf(false) }
+    LaunchedEffect(saving) { if (saving != wasSaving) { saverScene = !saving; wasSaving = saving } }
     // FOCUS MODE: the locked apps' signals wait until it ends
     val focusOn = shown.focusUntil > System.currentTimeMillis()
     LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
@@ -488,6 +491,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // SEE WHAT'S NEW, or its replay in IDENTITY: each 1.3 feature played on its own, over everything; watched to the end, the notice is read
             var news by NewsTour.open
             if (news && !booting) WhatsNewTour(s, vm::openChangelog) { watched -> news = false; if (watched && unread) vm.markUpdateRead() }
+            saverScene?.let { back -> SaverScene(battery0?.first ?: 0, back, animate = state.settings.motion) { saverScene = null } }
             if (booting) {
                 BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
