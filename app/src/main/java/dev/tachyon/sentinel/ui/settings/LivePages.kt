@@ -146,6 +146,10 @@ import dev.tachyon.sentinel.data.themeCode
 import dev.tachyon.sentinel.data.toggleCity
 import dev.tachyon.sentinel.system.UpdateCheck
 import dev.tachyon.sentinel.ui.launch.Boot
+import dev.tachyon.sentinel.ui.launch.StartArt
+import dev.tachyon.sentinel.data.StartStyle
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Hatch
@@ -259,6 +263,23 @@ private fun DemoRow(label: String, hint: String, on: Boolean, onChange: (Boolean
                 }
                 HudSwitch(on)
             }
+        }
+    }
+}
+
+/** START-UP STYLE: the fifteen start-ups in their three families, each a tile with a still from it, and RANDOM. The picked one plays on a loop. */
+@Composable
+private fun StartPicker(s: Settings, onUpdate: Update) {
+    SettingRow(s.startStyle.about) {
+        RowLabel("START-UP STYLE")
+        for ((family, styles) in StartStyle.families) {
+            Caption(family)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+                for (st in styles) LiftTile(st.name, s.startStyle == st, { onUpdate { it.copy(startStyle = st) } }, Modifier.width(84.dp), height = 120.dp, tag = "start_${st.name}") { StartArt(st, s.startStyle == st) }
+            }
+        }
+        LiftTile("RANDOM", s.startStyle == StartStyle.RANDOM, { onUpdate { it.copy(startStyle = StartStyle.RANDOM) } }, Modifier.fillMaxWidth(), height = 64.dp, tag = "start_RANDOM") {
+            StartArt(StartStyle.RANDOM, s.startStyle == StartStyle.RANDOM)
         }
     }
 }
@@ -648,6 +669,7 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
                 drawPath(path, t.fg, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(len * drawn, len))))
             } }
         }
+        StartPicker(s, onUpdate)
         DemoRow("POWER LINK", "A SHORT SCENE WHEN YOU PLUG IN AND WHEN IT IS FULL", s.plugAnim, { v -> onUpdate { it.copy(plugAnim = v) } }) {
             val p = loop(s.plugAnim, 2400); val accent = LocalAccent.current
             MiniPhone { Canvas(Modifier.fillMaxSize()) {

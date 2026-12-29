@@ -515,7 +515,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 androidx.compose.runtime.key(m) { BatteryScene(m, battery0?.first ?: 0, dev.tachyon.sentinel.system.Battery.state.value?.minutes, animate = state.settings.motion) { batteryScene = null } }
             }
             if (booting) {
-                BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
+                BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent, style = s.startStyle) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
         }
     }

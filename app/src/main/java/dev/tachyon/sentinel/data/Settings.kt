@@ -360,6 +360,8 @@ data class Settings(
     val sound: Boolean = true,
     /** A short start-up sequence when Sentinel starts fresh. */
     val boot: Boolean = true,
+    /** Which start-up plays; RANDOM picks one each time. */
+    val startStyle: StartStyle = StartStyle.GATHER,
     /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
     val updates: UpdateChannel = UpdateChannel.STABLE,
     val hideStatusBar: Boolean = false,

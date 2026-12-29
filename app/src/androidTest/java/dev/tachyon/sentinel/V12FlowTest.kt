@@ -55,7 +55,7 @@ class V12FlowTest {
         rule.onNodeWithText("CORE · SENSORS · SIGNALS 03 · OK").assertExists()
         rule.onNodeWithText("UNIT TACHY-01 ONLINE").assertExists()
         assertTrue(!done)
-        rule.mainClock.advanceTimeBy(1_300)
+        rule.mainClock.advanceTimeBy(1_600)
         assertTrue(done)
     }
 

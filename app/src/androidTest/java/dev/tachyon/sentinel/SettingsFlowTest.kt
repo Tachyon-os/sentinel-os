@@ -388,6 +388,15 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(DateFmt.ISO, current.date) }
     }
 
+    @Test fun aStartUpStyleIsPickedFromItsTile() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SYSTEM")
+        rule.onNodeWithTag("start_LASER").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.StartStyle.LASER, current.startStyle) }
+        rule.onNodeWithTag("start_RANDOM").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.StartStyle.RANDOM, current.startStyle) }
+    }
+
     @Test fun theStartUpCanBeReplayed() {
         var closed = false
         val before = dev.tachyon.sentinel.ui.launch.Boot.replays.intValue
