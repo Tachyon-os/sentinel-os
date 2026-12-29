@@ -289,6 +289,14 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_HUGE"))
         rule.onNodeWithTag("icons_HUGE").performClick()
         rule.runOnIdle { assertEquals(UiIcons.HUGE, current.uiIcons) }
+        // Solar and Tabler open to their styles like Keyline
+        for ((set, style) in listOf("SOLAR" to UiIcons.SOLAR_BROKEN, "TABLER" to UiIcons.TABLER_FILLED)) {
+            rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconSet_$set"))
+            rule.onNodeWithTag("iconSet_$set").performClick()
+            rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_${style.name}"))
+            rule.onNodeWithTag("icons_${style.name}").performClick()
+            rule.runOnIdle { assertEquals(style, current.uiIcons) }
+        }
     }
 
     @Test fun cornersAndLineSitAtTheFootOfTheLittleHome() {

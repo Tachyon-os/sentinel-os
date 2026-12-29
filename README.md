@@ -87,6 +87,8 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 - LOADOUT's QR codes are drawn with [ZXing](https://github.com/zxing/zxing), under the Apache License 2.0
 - The ICONS styles from [Keyline Icons](https://keylineicons.com) (stroke, two-tone, duotone and fill, rounded and sharp), under the MIT license
 - The HUGEICONS style from [Hugeicons](https://hugeicons.com) (the free stroke rounded set), under the MIT license
+- The SOLAR styles (linear, line duotone, broken, outline, bold and bold duotone) from [Solar](https://www.figma.com/community/file/1166831539721848736) by 480 Design, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- The TABLER styles (outline and filled) from [Tabler Icons](https://github.com/tabler/tabler-icons) by Paweł Kuna, under the MIT license; icons with no filled version keep their outline
 - The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 
 Made by [Tachyon](https://github.com/Tachyon-os). If Sentinel is on your phone and you'd like to help keep it going:

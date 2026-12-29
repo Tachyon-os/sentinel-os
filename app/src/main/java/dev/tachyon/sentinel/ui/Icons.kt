@@ -59,7 +59,7 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
             for ((part, p) in parts) {
                 if (part.f > 0f) drawPath(p, color.copy(alpha = color.alpha * part.f))
                 // a set with its own line width (Core) keeps it, still scaled by THIN / REGULAR / BOLD
-                if (part.s) drawPath(p, color, style = if (part.w > 0f) line(part.w * look.weight / 2f) else line)
+                if (part.s) drawPath(p, if (part.a < 1f) color.copy(alpha = color.alpha * part.a) else color, style = if (part.w > 0f) line(part.w * look.weight / 2f) else line)
             }
         }
     }

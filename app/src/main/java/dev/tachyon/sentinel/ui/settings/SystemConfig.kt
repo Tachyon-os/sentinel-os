@@ -431,7 +431,7 @@ private fun IconsSection(s: Settings, apps: List<AppEntry>, onUpdate: Update) = 
         }
     }
     Group("HUD ICONS") {
-        SettingRow("KEYLINE AND HUGEICONS · MIT · STREAMLINE CORE · CC BY 4.0 · SENTINEL IS ITS OWN SET") { IconSets(s, onUpdate) }
+        SettingRow("KEYLINE, HUGEICONS AND TABLER · MIT · STREAMLINE CORE AND SOLAR · CC BY 4.0 · SENTINEL IS ITS OWN SET") { IconSets(s, onUpdate) }
     }
     Group("YOUR OWN") { SettingRow("YOUR OWN ICON SETS ARE ON THE WAY · THEY WILL SIT HERE, NEXT TO KEYLINE") { RowLabel("CUSTOM SETS") } }
 }
@@ -507,7 +507,9 @@ private enum class IconSet(val title: String, val note: String, val styles: List
     SENTINEL("SENTINEL", "ITS OWN SET", listOf(UiIcons.SENTINEL)),
     KEYLINE("KEYLINE", "MIT", listOf(UiIcons.STROKE, UiIcons.TWO_TONE, UiIcons.DUOTONE, UiIcons.FILL)),
     CORE("STREAMLINE CORE", "CC BY 4.0", listOf(UiIcons.CORE_LINE, UiIcons.CORE_REMIX, UiIcons.CORE_SOLID)),
-    HUGE("HUGEICONS", "MIT", listOf(UiIcons.HUGE), new = true),
+    HUGE("HUGEICONS", "MIT", listOf(UiIcons.HUGE)),
+    SOLAR("SOLAR", "CC BY 4.0", UiIcons.entries.filter { it.folder.startsWith("solar") }, new = true),
+    TABLER("TABLER", "MIT", listOf(UiIcons.TABLER_OUTLINE, UiIcons.TABLER_FILLED), new = true),
 }
 
 @Composable
@@ -524,7 +526,7 @@ private fun IconSets(s: Settings, onUpdate: Update) {
         HudButton({ onUpdate { it.copy(uiIcons = style) } }, modifier.clip(shape).background(if (on) picked() else t.line(.06f)).testTag("icons_${style.name}"), label = "${style.label} icons") {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Glyphs(style, sampleIcons.take(4), 20.dp, ink)
-                HudText(style.label.removePrefix("CORE "), size = 9.sp, color = ink, spacing = 0.16.em, maxLines = 1)
+                HudText(style.label.substringAfter(' '), size = 9.sp, color = ink, spacing = 0.16.em, maxLines = 1)
             }
         }
     }

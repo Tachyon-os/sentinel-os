@@ -268,7 +268,27 @@ class FaceShots {
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.waitForIdle(); save(dir, "readouts_${theme.name}", "readouts") }
     }
 
-    @Test fun indexHeaderDraws() {
+    // every mapped icon in each of Solar's and Tabler's styles, one sheet per style
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    @Test fun solarAndTablerIconsDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val pack = IconPack.keyline(InstrumentationRegistry.getInstrumentation().targetContext)
+        val styles = dev.tachyon.sentinel.data.UiIcons.entries.filter { it.folder.startsWith("solar") || it.folder.startsWith("tabler") }
+        var style by mutableStateOf(styles.first())
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                androidx.compose.runtime.CompositionLocalProvider(dev.tachyon.sentinel.ui.LocalIconLook provides dev.tachyon.sentinel.ui.IconLook(style, pack = pack)) {
+                    androidx.compose.foundation.layout.FlowRow(Modifier.testTag("iconSheet").width(360.dp).background(LocalTokens.current.bg).padding(16.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
+                        dev.tachyon.sentinel.ui.keylineNames.keys.forEach { dev.tachyon.sentinel.ui.LineIcon(it, size = 26.dp, stroke = 2f) }
+                    }
+                }
+            }
+        }
+        for (st in styles) { style = st; rule.waitForIdle(); save(dir, "icons_${st.name}", "iconSheet") }
+    }
+
+        @Test fun indexHeaderDraws() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         var s by mutableStateOf(base)
         val apps = listOf("Calculator", "Calendar", "Camera", "Discord", "Gmail", "Maps", "Spotify", "WhatsApp").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }

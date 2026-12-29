@@ -174,12 +174,12 @@ internal fun ColumnScope.OrreryPlayer(track: Track, onMedia: (MediaAction) -> Un
         label(m, clockText(if (drag != null) (p * track.duration).toLong() else at), o + Offset(14 * dp, -20 * dp), t.fg, 9f, font)
     }
     Title(track)
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         Control(MediaAction.PREV, track.playing, 52.dp, onMedia, round = true)
         Control(MediaAction.TOGGLE, track.playing, 52.dp, onMedia, filled = true, round = true)
         Control(MediaAction.NEXT, track.playing, 52.dp, onMedia, round = true)
-        Caption("TAP THE SUN TO PAUSE · DRAG THE PLANET TO SEEK", Modifier.weight(1f))
     }
+    Caption("TAP THE SUN TO PAUSE · DRAG THE PLANET TO SEEK")
     OpenApp(track, onOpen)
 }
 
@@ -220,8 +220,8 @@ internal fun ColumnScope.TicketPlayer(track: Track, onMedia: (MediaAction) -> Un
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            for ((k, v) in listOf("FLIGHT" to track.title, "CARRIER" to track.artist, "FLOWN" to clockText(at))) Column(Modifier.weight(1f)) {
-                HudText(k, size = 8.sp, color = Ink.copy(alpha = .5f), spacing = .2.em); HudText(v.uppercase().ifBlank { "--" }, size = 11.sp, display = true, color = Ink, spacing = 0.em, raw = true)
+            for ((k, v) in listOf("FLIGHT" to track.title, "CARRIER" to track.artist, "FLOWN" to clockText(at))) Column(Modifier.weight(if (k == "FLOWN") .7f else 1.2f).padding(end = 8.dp)) {
+                HudText(k, size = 8.sp, color = Ink.copy(alpha = .5f), spacing = .2.em); HudText(v.uppercase().ifBlank { "--" }, size = 11.sp, display = true, color = Ink, spacing = 0.em, raw = true, maxLines = 1)
             }
         }
     }
@@ -310,7 +310,8 @@ internal fun ColumnScope.TypePlayer(track: Track, onMedia: (MediaAction) -> Unit
         val longest = words.maxOf { it.length }.coerceAtLeast(3)
         val dp = density
         // sized so the longest word fills the width; each word grows up to 12% with its band
-        val base = min(96f, size.width / longest / density * 1.45f)
+        // and the words stop above the time at the foot
+        val base = minOf(96f, size.width / longest / dp * 1.45f, (size.height - 120 * dp) / words.size / dp)
         var y = 0f
         words.forEachIndexed { i, wd ->
             val e = when (i % 3) { 0 -> l.avg(0, 4); 1 -> l.avg(10, 18); else -> l.avg(20, 32) }
@@ -387,11 +388,11 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
         drawLine(a, Offset(vx - 8 * dp, lvl), Offset(vx - 2 * dp, lvl), dp)
         if (!track.playing) label(m, "PAUSED", Offset(size.width / 2 - 22 * dp, vt - 62 * dp), t.dim, 8f, font)
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         Control(MediaAction.PREV, track.playing, 52.dp, onMedia, round = true)
         Control(MediaAction.TOGGLE, track.playing, 52.dp, onMedia, filled = true, round = true)
         Control(MediaAction.NEXT, track.playing, 52.dp, onMedia, round = true)
-        Caption("TAP THE CORK TO PAUSE · DRAG TO SEEK", Modifier.weight(1f))
     }
+    Caption("TAP THE CORK TO PAUSE · DRAG TO SEEK")
     OpenApp(track, onOpen)
 }
