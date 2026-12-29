@@ -460,7 +460,7 @@ class SettingsFlowTest {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, access = Access(location = true), grants = Grants(location = { asked = true })) }
         open("ACCESS")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
-        rule.onNodeWithText("TAP FOR PRECISE", substring = true).assertExists()
+        rule.onNodeWithText("GRANT FOR PRECISE", substring = true).assertExists()
         rule.onNodeWithTag("grant_LOCATION").performClick()
         rule.runOnIdle { assertTrue(asked) }
     }
