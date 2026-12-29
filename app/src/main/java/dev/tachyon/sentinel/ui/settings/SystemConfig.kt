@@ -331,7 +331,7 @@ fun SystemConfig(
                 Section("17", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (21)") { SignalsPage(s, apps, onUpdate) }
             }
             item {
-                Section("18", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
+                Section("18", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · RESTART · FOCUS MODE") {
                     // CHECKUP: a health check for the phone, on a page of its own
                     HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckup"), label = "Open CHECKUP") {
                         Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -341,6 +341,17 @@ fun SystemConfig(
                                 HudText("BATTERY, STORAGE, TEMPERATURE AND UPDATES", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
                             }
                             LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
+                        }
+                    }
+                    // TROUBLESHOOT: something drawn wrong or stuck goes away with a fresh start, and nothing saved is lost
+                    val app = LocalContext.current
+                    HudButton({ dev.tachyon.sentinel.system.restartLauncher(app) }, Modifier.fillMaxWidth().testTag("restart"), label = "Restart Sentinel") {
+                        Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                            LitIcon(Lucide.REFRESH, 30.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                HudText("RESTART SENTINEL", size = 11.sp, spacing = 0.16.em)
+                                HudText("CLOSES AND REOPENS THE LAUNCHER · KEEPS ALL YOUR SETTINGS", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
+                            }
                         }
                     }
                     // FOCUS MODE: the apps you pick stay open, the rest lock until the timer ends
