@@ -22,7 +22,7 @@ class UpdateSheetTest {
         val r = Release("v1.3.0-beta.400", "page", "https://x/s.apk", 5_400_000, beta = true, notes = notes, date = "2026-12-19")
         val did = mutableListOf<String>()
         rule.setContent { HudTheme(Settings(), 12, null) { UpdateSheet(r, "1.2.1", UpdateState.Idle, { did += "install" }, { did += "page" }, { did += "later" }) { did += "close" } } }
-        rule.onNodeWithText("1.3.0").assertExists(); rule.onNodeWithText("BETA").assertExists(); rule.onNodeWithText("5.1 MB").assertExists()
+        rule.onNodeWithText("1.3.0 · 400").assertExists(); rule.onNodeWithText("BETA").assertExists(); rule.onNodeWithText("5.1 MB").assertExists()
         rule.onNodeWithText("Four new looks").assertExists()
         rule.onNodeWithText("Double-tap opens SIGNALS").assertDoesNotExist()
         rule.onNodeWithText("OTHER").performClick()
