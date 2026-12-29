@@ -201,9 +201,10 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             drawRect(t.panel, size = androidx.compose.ui.geometry.Size(size.width, size.height + 120.dp.toPx()))
             drawLine(t.line(.12f), Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
         }.then(swap).padding(horizontal = 6.dp)) {
+            val bar = fill2()
             apps.forEachIndexed { i, a ->
                 Cell(a, i, Modifier.weight(1f).height(tall).drawBehind {
-                    if (last == a.key) drawRoundRect(fill2(), Offset(size.width * .3f, 0f), androidx.compose.ui.geometry.Size(size.width * .4f, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
+                    if (last == a.key) drawRoundRect(bar, Offset(size.width * .3f, 0f), androidx.compose.ui.geometry.Size(size.width * .4f, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
                 })
             }
         }
