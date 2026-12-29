@@ -9,7 +9,10 @@ enum class MediaMode { OFF, BAR, TAB }
 enum class BarStyle { CLASSIC, COVER, SLIM }
 
 /** How the full player looks: the original HUD sheet, art that fills the top and fades, or the tidy console. Video always uses CLASSIC. */
-enum class PlayerLook { CLASSIC, IMMERSE, CONSOLE, VINYL, TAPE, ORBIT, TILES }
+enum class PlayerLook { CLASSIC, IMMERSE, CONSOLE, VINYL, TAPE, ORBIT, TILES, ORRERY, TICKET, WATERFALL, TYPE, VIAL }
+
+/** How the player looks for video apps, picked apart from the music one; each frames the thumbnail the app shares. */
+enum class VideoLook(val title: String) { CLASSIC("CLASSIC"), TILES("TILES"), DRIVE_IN("DRIVE-IN"), CONTROL_ROOM("CONTROL ROOM"), HOLOGRAM("HOLOGRAM"), CRT("CRT TV"), VIEWFINDER("VIEWFINDER") }
 
 enum class MediaAction { PREV, TOGGLE, NEXT, STOP }
 

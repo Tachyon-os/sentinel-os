@@ -239,14 +239,19 @@ class FaceShots {
         val art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawColor(0xFF6A3A2E.toInt()) }
         val track = Track("The Long Way Back Through the Static", "Mira K.", art, playing = true, app = "Mochy", duration = 344_000, position = 102_000, updatedAt = android.os.SystemClock.elapsedRealtime())
         var s by mutableStateOf(base.copy(viz = true, vizStyle = VizStyle.LEVEL))
-        var picker by mutableStateOf(false)
+        var picker by mutableStateOf(false); var video by mutableStateOf(false)
+        val clip = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).apply { android.graphics.Canvas(this).drawColor(0xFF8A5A6A.toInt()) }
+        val film = track.copy(title = "Sunset Drive Through the Hills", artist = "Channel Name", art = clip, app = "YouTube", duration = 634_000, position = 192_000)
         rule.mainClock.autoAdvance = false // the track plays forever, so the test moves the clock itself
         rule.setContent { HudTheme(s, 12, null) {
             if (picker) Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("looks")) { VisualizerPicker(s, {}, true, {}, {}) }
-            else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(track, false, {}, {}, {}, s) }
+            else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(if (video) film else track, video, {}, {}, {}, s) }
         } }
         for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "player_${look.name}", "player") }
+        video = true
+        for (look in dev.tachyon.sentinel.data.VideoLook.entries) { s = s.copy(videoLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "video_${look.name}", "player") }
         picker = true; rule.mainClock.advanceTimeBy(800); save(dir, "settings_PLAYER", "looks")
+        rule.onNodeWithTag("looks_VIDEO").performClick(); rule.mainClock.advanceTimeBy(800); save(dir, "settings_VIDEO_PLAYER", "looks")
     }
 
     @Test fun readoutIconsDraw() {

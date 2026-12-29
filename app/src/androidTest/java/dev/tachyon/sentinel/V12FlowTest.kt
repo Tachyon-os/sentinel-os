@@ -122,6 +122,38 @@ class V12FlowTest {
         rule.onNodeWithText("OPEN MUSIC →").assertExists()
     }
 
+    // the 1.4 music looks show the song and pause it
+    @Test fun theNewPlayerLooksPlay() {
+        val track = Track("Low Orbit", "Halcyon 9", null, playing = true, app = "Music", duration = 254_000, position = 83_000, updatedAt = android.os.SystemClock.elapsedRealtime())
+        var look by mutableStateOf(PlayerLook.ORRERY)
+        val pressed = mutableListOf<MediaAction>()
+        rule.mainClock.autoAdvance = false
+        rule.setContent { HudTheme(Settings(), 12, null) { Column { PlayerBody(track, false, { pressed += it }, {}, {}, Settings(playerLook = look)) } } }
+        val looks = listOf(PlayerLook.ORRERY, PlayerLook.TICKET, PlayerLook.WATERFALL, PlayerLook.TYPE, PlayerLook.VIAL)
+        for (l in looks) {
+            look = l; rule.mainClock.advanceTimeBy(500)
+            rule.onNodeWithText("OPEN MUSIC →").assertExists()
+            rule.onNodeWithContentDescription("Pause").performClick()
+        }
+        assertEquals(List(looks.size) { MediaAction.TOGGLE }, pressed)
+    }
+
+    // every video look pauses, and video follows its own setting, not the music one
+    @Test fun everyVideoLookPlays() {
+        val clip = android.graphics.Bitmap.createBitmap(64, 36, android.graphics.Bitmap.Config.ARGB_8888)
+        val track = Track("Sunset Drive", "Channel Name", clip, playing = true, app = "YouTube", duration = 634_000, position = 192_000, updatedAt = android.os.SystemClock.elapsedRealtime())
+        var look by mutableStateOf(dev.tachyon.sentinel.data.VideoLook.CLASSIC)
+        val pressed = mutableListOf<MediaAction>()
+        rule.mainClock.autoAdvance = false
+        rule.setContent { HudTheme(Settings(), 12, null) { Column { PlayerBody(track, true, { pressed += it }, {}, {}, Settings(playerLook = PlayerLook.VIAL, videoLook = look)) } } }
+        for (l in dev.tachyon.sentinel.data.VideoLook.entries) {
+            look = l; rule.mainClock.advanceTimeBy(500)
+            rule.onNodeWithContentDescription("Pause").performClick()
+        }
+        assertEquals(List(dev.tachyon.sentinel.data.VideoLook.entries.size) { MediaAction.TOGGLE }, pressed)
+        rule.onNodeWithText("TAP THE CORK TO PAUSE · DRAG TO SEEK").assertDoesNotExist()
+    }
+
     // while charging PWR says so and runs the sweep, which never idles, so the test moves the clock
     @Test fun chargingSweepsPower() {
         rule.mainClock.autoAdvance = false

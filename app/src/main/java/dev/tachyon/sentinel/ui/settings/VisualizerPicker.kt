@@ -59,6 +59,8 @@ import androidx.core.graphics.ColorUtils
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.NewVizStyles
 import dev.tachyon.sentinel.data.PlayerLook
+import dev.tachyon.sentinel.data.VideoLook
+import androidx.compose.runtime.LaunchedEffect
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.VizColor
@@ -84,7 +86,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** Player looks new in 1.3, tagged in the picker. */
-private val fresh = setOf(PlayerLook.VINYL, PlayerLook.TAPE, PlayerLook.ORBIT, PlayerLook.TILES)
+private val fresh = setOf(PlayerLook.ORRERY, PlayerLook.TICKET, PlayerLook.WATERFALL, PlayerLook.TYPE, PlayerLook.VIAL).map { it.name } + VideoLook.entries.filter { it != VideoLook.CLASSIC }.map { it.name }
 private val CardW = 160.dp
 private val CardH = 346.dp
 
@@ -100,9 +102,16 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
     val art = remember(accent) { demoArt(accent.toArgb()) }
     var playing by remember { mutableStateOf(true) }
     val demo = remember(art) { Track("Low Orbit", "Halcyon 9", art, playing = true, app = "Music", duration = 254_000, position = 83_000, updatedAt = SystemClock.elapsedRealtime()) }
-    val looks = PlayerLook.entries
-    var pick by remember { mutableStateOf(s.playerLook) }
-    val rail = rememberLazyListState(looks.indexOf(s.playerLook))
+    val clip = remember { demoThumb() }
+    val demoVideo = remember(clip) { Track("Sunset Drive Through the Hills", "Channel Name", clip, playing = true, app = "YouTube", duration = 634_000, position = 192_000, updatedAt = SystemClock.elapsedRealtime()) }
+    // music and video each have their own player, picked on their own tab
+    var forVideo by remember { mutableStateOf(false) }
+    val looks = if (forVideo) VideoLook.entries.map { it.name } else PlayerLook.entries.map { it.name }
+    fun title(name: String) = if (forVideo) VideoLook.valueOf(name).title else name
+    val inUse = if (forVideo) s.videoLook.name else s.playerLook.name
+    var pick by remember(forVideo) { mutableStateOf(inUse) }
+    val rail = rememberLazyListState(looks.indexOf(inUse))
+    LaunchedEffect(forVideo) { rail.scrollToItem(looks.indexOf(inUse).coerceAtLeast(0)) }
     val middle by remember { derivedStateOf {
         val info = rail.layoutInfo; val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
         info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index ?: 0
@@ -113,7 +122,15 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("VISUALIZER", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("${looks.size} PLAYERS · ${VizStyle.entries.size} STYLES · ${s.playerLook.name} IN USE")
+                Caption("${looks.size} PLAYERS · ${VizStyle.entries.size} STYLES · ${title(inUse)} IN USE")
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page), Arrangement.spacedBy(Gap.S)) {
+            for ((v, name) in listOf(false to "MUSIC", true to "VIDEO")) {
+                val on = forVideo == v
+                HudButton({ forVideo = v }, Modifier.weight(1f).height(40.dp).then(if (on) Modifier.background(t.fg) else Modifier.border(1.dp, t.line(.2f))).testTag("looks_$name")) {
+                    HudText(name, size = 10.sp, color = if (on) t.bg else t.fg, spacing = 0.25.em)
+                }
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -130,7 +147,7 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                                 // NEW over the 1.3 looks in the accent, like REACTIVE over the wallpapers; CLASSIC is also what video gets
                                 Box(Modifier.height(22.dp), Alignment.Center) {
-                                    if (look in fresh) Tag("NEW", accent) else if (look == PlayerLook.CLASSIC) Tag("VIDEO APPS TOO", t.dim)
+                                    if (look in fresh) Tag("NEW", accent)
                                 }
                                 val shape = RoundedCornerShape(16.dp); val on = look == pick
                                 Box(Modifier.size(CardW, CardH).clip(shape).background(t.panel).border(if (on) 2.dp else 1.dp, if (on) t.fg else t.line(.18f), shape)) {
@@ -138,14 +155,15 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
                                     // the real player at phone size, scaled down to the card
                                     Box(Modifier.requiredSize(360.dp, 780.dp).graphicsLayer { scaleX = k; scaleY = k }.clearAndSetSemantics { }) {
                                         Column(Modifier.fillMaxSize().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl), Arrangement.spacedBy(Gap.L, Alignment.Bottom)) {
-                                            PlayerBody(demo, false, {}, {}, {}, s.copy(playerLook = look), preview = true)
+                                            if (forVideo) PlayerBody(demoVideo, true, {}, {}, {}, s.copy(videoLook = VideoLook.valueOf(look)), preview = true)
+                                            else PlayerBody(demo, false, {}, {}, {}, s.copy(playerLook = PlayerLook.valueOf(look)), preview = true)
                                         }
                                     }
-                                    HudButton({ pick = look; scope.launch { rail.animateScrollToItem(i) } }, Modifier.fillMaxSize().testTag("player_${look.name}"), label = "${look.name} player") { }
+                                    HudButton({ pick = look; scope.launch { rail.animateScrollToItem(i) } }, Modifier.fillMaxSize().testTag("player_$look"), label = "${title(look)} player") { }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-                                    HudText(look.name, size = 11.sp, spacing = 0.25.em)
-                                    if (look == s.playerLook) HudText("IN USE", size = 11.sp, color = t.dim, spacing = 0.2.em)
+                                    HudText(title(look), size = 11.sp, spacing = 0.25.em)
+                                    if (look == inUse) HudText("IN USE", size = 11.sp, color = t.dim, spacing = 0.2.em)
                                 }
                             }
                         }
@@ -181,11 +199,11 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
                 ColorTiles(s, onUpdate)
             }
         }
-        val inUse = pick == s.playerLook
+        val applied = pick == inUse
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.M), Arrangement.spacedBy(Gap.S)) {
-            HudButton({ onUpdate { it.copy(playerLook = pick) } }, Modifier.weight(1f).height(48.dp)
-                .then(if (inUse) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("vizApply")) {
-                HudText(if (inUse) "IN USE · ${pick.name}" else "APPLY ${pick.name}", color = if (inUse) t.soft else t.bg, spacing = 0.2.em)
+            HudButton({ onUpdate { if (forVideo) it.copy(videoLook = VideoLook.valueOf(pick)) else it.copy(playerLook = PlayerLook.valueOf(pick)) } }, Modifier.weight(1f).height(48.dp)
+                .then(if (applied) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("vizApply")) {
+                HudText(if (applied) "IN USE · ${title(pick)}" else "APPLY ${title(pick)}", color = if (applied) t.soft else t.bg, spacing = 0.2.em)
             }
             HudButton({ playing = !playing }, Modifier.size(48.dp).border(1.dp, t.line(.35f)).testTag("vizPlay"), label = if (playing) "Pause the demo" else "Play the demo") {
                 LineIcon(if (playing) Icons.PAUSE else Icons.PLAY, size = 18.dp, fill = true)
@@ -238,6 +256,21 @@ private fun ColorTiles(s: Settings, onUpdate: Update) {
             }
         }
     }
+}
+
+/** A stand-in video thumbnail for the video previews: hills under a sunset, labelled SAMPLE VIDEO. */
+private fun demoThumb(): Bitmap {
+    val bmp = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(bmp); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.shader = LinearGradient(0f, 0f, 0f, 360f, intArrayOf(0xFF2B1D4A.toInt(), 0xFFE3736B.toInt(), 0xFFF6C38B.toInt()), floatArrayOf(0f, .55f, .75f), Shader.TileMode.CLAMP)
+    c.drawRect(0f, 0f, 640f, 360f, p); p.shader = null
+    p.color = 0xFFFFE3B0.toInt(); c.drawCircle(420f, 220f, 46f, p)
+    for ((i, color) in listOf(0xFF5A3550, 0xFF3A2440, 0xFF1D1428).withIndex()) {
+        val path = android.graphics.Path(); path.moveTo(0f, 360f); var x = 0f
+        while (x <= 640f) { path.lineTo(x, 230f + i * 35 - kotlin.math.abs(kotlin.math.sin(x * .012f + i * 2)) * 70); x += 20f }
+        path.lineTo(640f, 360f); path.close(); p.color = color.toInt(); c.drawPath(path, p)
+    }
+    p.color = 0x8C000000.toInt(); c.drawRect(14f, 320f, 146f, 346f, p); p.color = android.graphics.Color.WHITE; p.textSize = 14f; c.drawText("SAMPLE VIDEO", 24f, 338f, p)
+    return bmp
 }
 
 /** Stand-in album art for the previews: soft rings around a glow, in the accent. */

@@ -294,6 +294,8 @@ data class Settings(
     val mediaExpand: Boolean = true,
     val barStyle: BarStyle = BarStyle.CLASSIC,
     val playerLook: PlayerLook = PlayerLook.CLASSIC,
+    /** The player for video apps, apart from the music one. */
+    val videoLook: VideoLook = VideoLook.CLASSIC,
     // visualizer in the music player
     val viz: Boolean = true,
     val vizStyle: VizStyle = VizStyle.BARS,
