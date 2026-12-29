@@ -18,6 +18,8 @@ enum class UiIcons(val folder: String) {
     /** Streamline Core's styles. */
     val core get() = name.startsWith("CORE_")
     /** Sets with no sharp corners of their own: Streamline Core, Hugeicons, Solar and Tabler. */
+    /** The same set's solid style, for a mark that fills in when on: a starred app's star. */
+    val solid get() = when { core -> CORE_SOLID; folder.startsWith("solar") -> SOLAR_BOLD; folder.startsWith("tabler") -> TABLER_FILLED; else -> FILL }
     val ownCorners get() = core || this == HUGE || folder.startsWith("solar") || folder.startsWith("tabler")
     /** The set's name, then the style's: "CORE LINE", "SOLAR LINE-DUOTONE"; Keyline's styles go by the style alone. */
     val label get() = if (this == HUGE) "HUGEICONS" else if (ownCorners) name.replaceFirst('_', ' ').replace('_', '-') else name.replace('_', '-')

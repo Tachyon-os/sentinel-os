@@ -71,4 +71,14 @@ class IconLookTest {
         assertTrue(IconLook(UiIcons.SOLAR_BOLD, pack = solar).art(Lucide.BELL)!!.all { it.f == 1f && !it.s })
         assertTrue(IconLook(UiIcons.TABLER_OUTLINE, pack = tabler).art(Lucide.BELL)!!.all { it.s && it.w == 2f })
     }
+
+    @Test fun aStarredMarkFillsInItsOwnSet() {
+        assertEquals(UiIcons.SOLAR_BOLD, UiIcons.SOLAR_LINE_DUOTONE.solid)
+        assertEquals(UiIcons.SOLAR_BOLD, UiIcons.SOLAR_BOLD_DUOTONE.solid)
+        assertEquals(UiIcons.TABLER_FILLED, UiIcons.TABLER_OUTLINE.solid)
+        assertEquals(UiIcons.CORE_SOLID, UiIcons.CORE_LINE.solid)
+        assertEquals(UiIcons.FILL, UiIcons.TWO_TONE.solid)
+        assertTrue(IconLook(UiIcons.SOLAR_BOLD, pack = solar).art(Lucide.STAR)!!.all { it.f == 1f })
+        assertTrue(IconLook(UiIcons.TABLER_FILLED, pack = tabler).art(Lucide.STAR)!!.any { it.f == 1f })
+    }
 }

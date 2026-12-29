@@ -1,5 +1,13 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.data.isAutoBackup
 import dev.tachyon.sentinel.data.AutoBackup
 import dev.tachyon.sentinel.data.MotionFeel
@@ -896,37 +904,28 @@ private fun LookCode(s: Settings, onUpdate: Update) {
 
 @Composable
 fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
     val hour = remember { java.time.LocalTime.now().hour }
     SignalsSample(s, s.silentAt(hour))
-    Caption("MADE-UP SIGNALS · THEY FOLLOW EVERY SWITCH BELOW", Modifier.align(Alignment.CenterHorizontally))
+    Caption("SAMPLE · ${s.panelStyle.name} · IT FOLLOWS EVERYTHING BELOW", Modifier.align(Alignment.CenterHorizontally))
     Group("PANEL STYLE") {
-        SettingRow("HOW THE PANEL THAT DROPS OVER HOME LAYS THEM OUT") {
-            // two rows of five: the first four, then TRIAGE and the styles built on it
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                PanelStyle.entries.chunked(5).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                        for (style in row)
-                            LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
-                    }
+        SettingRow(s.panelStyle.about) {
+            // sorted by time, then the styles sorted by what each signal asks of you
+            for ((family, styles) in PanelStyle.entries.partition { !it.triaged }.let { (time, todo) -> listOf("BY TIME" to time, "BY WHAT TO DO" to todo) }) {
+                Caption(family)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+                    for (style in styles) LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.width(84.dp), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
                 }
             }
         }
     }
     Group("SHOWING THEM") {
-        SettingRow {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                SwitchTile("BADGES", s.badges, Modifier.weight(1f), Lucide.BELL_DOT) { onUpdate { it.copy(badges = !it.badges) } }
-                SwitchTile("PREVIEWS", s.previews, Modifier.weight(1f), Lucide.EYE_OFF.takeIf { !s.previews } ?: Lucide.LIST) { onUpdate { it.copy(previews = !it.previews) } }
-                SwitchTile("GROUP", s.groupSignals, Modifier.weight(1f), Lucide.GRID) { onUpdate { it.copy(groupSignals = !it.groupSignals) } }
-            }
-        }
+        IconSwitch(Lucide.BELL_DOT, "BADGES", "A DOT ON APPS THAT HAVE SIGNALS", s.badges) { v -> onUpdate { it.copy(badges = v) } }
+        IconSwitch(if (s.previews) Lucide.LIST else Lucide.EYE_OFF, "PREVIEWS", "THE MESSAGE ITSELF, NOT ONLY WHO SENT IT", s.previews) { v -> onUpdate { it.copy(previews = v) } }
+        IconSwitch(Lucide.GRID, "GROUP", "ONE ROW FOR EACH APP OR PERSON, WITH A COUNT", s.groupSignals) { v -> onUpdate { it.copy(groupSignals = v) } }
     }
     Group("QUIET") {
-        DemoRow("SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (14)", s.silent, { v -> onUpdate { it.copy(silent = v) } }) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (s.silent) accent.copy(alpha = .2f) else t.line(.08f)), Alignment.Center) { LineIcon(Lucide.MOON, size = 16.dp, color = if (s.silent) accent else t.fg) }
-        }
-        ToggleRow("QUIET HOURS", s.quietHours, hint = "SILENT RUN ON ITS OWN AT NIGHT · NO DO NOT DISTURB") { v -> onUpdate { it.copy(quietHours = v) } }
+        IconSwitch(Lucide.MOON, "SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (14)", s.silent) { v -> onUpdate { it.copy(silent = v) } }
+        IconSwitch(Lucide.CLOCK, "QUIET HOURS", "SILENT RUN ON ITS OWN AT NIGHT · NO DO NOT DISTURB", s.quietHours) { v -> onUpdate { it.copy(quietHours = v) } }
         if (s.quietHours) SettingRow {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                 HourChip("FROM", s.quietFrom, Modifier.weight(1f)) { onUpdate { it.copy(quietFrom = (it.quietFrom + 1) % 24) } }
@@ -939,28 +938,60 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
     LaterSignals(s, onUpdate)
 }
 
-/** A few made-up signals with a dock under them, following the switches; silent run or quiet hours dims them. */
+/** A switch row led by its icon in a small tile, which takes the accent when on. */
+@Composable
+private fun IconSwitch(icon: String, label: String, hint: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    DemoRow(label, hint, on, onChange) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (on) accent.copy(alpha = .2f) else t.line(.08f)), Alignment.Center) { LineIcon(icon, size = 16.dp, color = if (on) accent else t.fg) }
+    }
+}
+
+/** Made-up signals for the sample: something for every band, so each style has something to show. */
+private fun sampleSignals(now: Long) = listOf(
+    Signal("s1", "sample.chat", 0, "SAM", "Are we still on for tonight?", now - 2 * 60_000, false, false, app = "CHAT", replies = emptyList()),
+    Signal("s2", "sample.chat", 0, "MOM", "Call me when you can", now - 9 * 60_000, false, false, app = "CHAT", count = 2, replies = emptyList()),
+    Signal("s3", "sample.phone", 0, "DAD", "Missed call", now - 25 * 60_000, false, false, app = "PHONE", missed = true),
+    Signal("s4", "sample.bank", 0, "BANK", "Your code is 482 913", now - 40 * 60_000, false, false, app = "BANK", code = "482913"),
+    Signal("s5", "sample.shop", 0, "SHOP", "Your order is out for delivery", now - 2 * 3_600_000, false, false, app = "SHOP", parcel = 3),
+    Signal("s6", "sample.mail", 0, "GITHUB", "CI passed on v1.4", now - 3 * 3_600_000, false, false, app = "MAIL"),
+    Signal("s7", "sample.news", 0, "NEWS", "Your morning briefing is ready", now - 5 * 3_600_000, false, false, app = "NEWS"),
+)
+
+/** A made-up app icon: the app's first letter on a gray tile. */
+private fun letterIcon(letter: String): ImageBitmap {
+    val px = 96; val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(bmp)
+    c.drawRoundRect(0f, 0f, px.toFloat(), px.toFloat(), 26f, 26f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8A8A8A.toInt() })
+    val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 50f; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true }
+    c.drawText(letter, px / 2f, px / 2f - (ink.ascent() + ink.descent()) / 2, ink)
+    return bmp.asImageBitmap()
+}
+
+/** Lays its content out 1/[k] as big as the space it gets, then shrinks it to fit: a small copy of a full-size screen. */
+private fun Modifier.shrunk(k: Float) = clipToBounds().layout { m, c ->
+    val p = m.measure(Constraints.fixed((c.maxWidth / k).roundToInt(), (c.maxHeight / k).roundToInt()))
+    layout(c.maxWidth, c.maxHeight) { p.placeWithLayer(0, 0) { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) } }
+}
+
+/**
+ * The SIGNALS panel itself, small, in the style picked and following every switch, with made-up signals and a dock under it.
+ * Its buttons work: cleared signals come back a moment after the last one goes. Silent run or quiet hours dims it.
+ */
 @Composable
 private fun SignalsSample(s: Settings, quiet: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val all = listOf(Triple("CHAT", "ANA", "are we still on for tonight?"), Triple("CHAT", "LEO", "sent a photo"), Triple("MAIL", "GITHUB", "CI passed on v1.3"))
-    val sorted = all.sortedBy { it.second !in s.vips }
-    val shown = if (!s.groupSignals) sorted else sorted.groupBy { it.first }.map { (app, g) ->
-        Triple(app, if (g.size > 1) "$app · ${g.size}" else g[0].second, g.joinToString(" · ") { "${it.second}: ${it.third}" })
-    }
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(16.dp).testTag("signalsSample")) {
-        Column(Modifier.graphicsLayer { alpha = if (quiet) .15f else 1f }, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            shown.forEach { (app, who, what) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(t.line(.12f)), Alignment.Center) { HudText(app.take(1), size = 12.sp, display = true) }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HudText(who, size = 10.sp, spacing = 0.16.em); if (who in s.vips) FavMark(true, size = 11.dp) }
-                        HudText(if (s.previews) what else "NEW · OPEN TO READ", size = 9.sp, color = t.dim, spacing = 0.06.em)
-                    }
-                    HudText("2M", size = 9.sp, color = t.mute)
-                }
+    val t = LocalTokens.current
+    val now = remember { System.currentTimeMillis() }
+    val all = remember(now) { sampleSignals(now) }
+    val icons = remember { all.associate { it.pkg to letterIcon(it.app.take(1)) } }
+    var cleared by remember(s.panelStyle) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(cleared) { if (cleared.size == all.size) { delay(1200); cleared = emptySet() } }
+    Box(Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("signalsSample")) {
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = if (quiet) .15f else 1f }) {
+            Box(Modifier.fillMaxWidth().weight(1f).shrunk(.74f)) {
+                SignalsPanel(all.filter { it.key !in cleared }, emptyList(), s, { _, pkg -> icons[pkg] }, onOpen = {}, onClear = { cleared = all.map { it.key }.toSet() }, onClose = {},
+                    onDismiss = { sig -> cleared = cleared + sig.key }, now = now, sample = true)
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.line(.07f)).padding(10.dp), Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp)).background(t.line(.07f)).padding(10.dp), Arrangement.SpaceBetween) {
                 listOf("C", "M", "P", "S", "B").forEachIndexed { i, l ->
                     Box(Modifier.size(32.dp)) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(t.line(.14f)), Alignment.Center) { HudText(l, size = 11.sp, display = true) }

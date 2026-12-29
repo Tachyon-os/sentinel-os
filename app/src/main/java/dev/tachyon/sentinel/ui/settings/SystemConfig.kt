@@ -828,7 +828,7 @@ private fun MyRow(p: MyPalette, s: Settings, onUpdate: Update, onEdit: (MyPalett
 private fun FavStar(key: String, name: String, s: Settings, onUpdate: Update) {
     val on = key in s.favPalettes
     HudButton({ onUpdate { it.copy(favPalettes = starred(it.favPalettes, key)) } }, Modifier.size(44.dp).testTag("star_$key"), label = if (on) "Unstar $name" else "Star $name") {
-        LineIcon(Lucide.STAR, size = 17.dp, color = if (on) LocalAccent.current else LocalTokens.current.dim, fill = on)
+        FavMark(on, size = 17.dp, color = if (on) LocalAccent.current else LocalTokens.current.dim)
     }
 }
 

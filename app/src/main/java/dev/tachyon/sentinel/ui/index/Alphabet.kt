@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.foundation.systemGestureExclusion
 import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -179,8 +180,10 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     val left = remember { arrayOfNulls<LayoutCoordinates>(1) }; val right = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag(left)))
     Column(
+        // Android's back swipe starts on this edge too; the strip keeps it, since Sentinel as home isn't held to the 200dp cap on that.
+        // The left edge stays Back's, so INDEX still closes with a swipe
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
-            .graphicsLayer { alpha = shown }.then(drag(right)),
+            .systemGestureExclusion().graphicsLayer { alpha = shown }.then(drag(right)),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
         alphabet.forEachIndexed { i, c ->

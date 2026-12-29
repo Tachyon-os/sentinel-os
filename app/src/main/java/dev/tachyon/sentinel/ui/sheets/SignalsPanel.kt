@@ -156,10 +156,12 @@ fun SignalsPanel(
     onCopyCode: (Signal) -> Unit = {}, onCallBack: (Signal) -> Unit = {}, onReply: (Signal, String) -> Boolean = { _, _ -> false },
     onMarkRead: (Signal) -> Unit = {},
     notes: List<String> = emptyList(), onNote: () -> Unit = {}, onClearNote: (Int) -> Unit = {},
+    /** A small copy on the SIGNALS settings page: no drop-in, no scrim, no pull to close. */
+    sample: Boolean = false,
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val scope = rememberCoroutineScope()
-    val drop = remember { Animatable(if (motion) 1f else 0f) }
+    val drop = remember { Animatable(if (motion && !sample) 1f else 0f) }
     LaunchedEffect(Unit) { drop.animateTo(0f, tween(Feel.ms(400), easing = CubicBezierEasing(.32f, .72f, 0f, 1f))) }
     // pulled up past a quarter of its height, or flung, it closes; otherwise it settles back
     var pulled by remember { mutableFloatStateOf(0f) }
@@ -248,7 +250,7 @@ fun SignalsPanel(
     }
     val corner = if (s.soft) 28.dp else 22.dp
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (pulled / height).coerceIn(0f, 1f) }.background(Color.Black.copy(alpha = .6f))
+        if (!sample) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (pulled / height).coerceIn(0f, 1f) }.background(Color.Black.copy(alpha = .6f))
             .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close signals", onClick = onClose))
         Column(
             Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
@@ -263,8 +265,9 @@ fun SignalsPanel(
                             Brush.verticalGradient(0f to Color.Transparent, .55f to t.edge), style = Stroke(w))
                     }
                 }
-                .draggable(rememberDraggableState { d -> pulled = (pulled - d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
-                .testTag("signals").statusBarsPadding().padding(top = Gap.L),
+                .then(if (sample) Modifier.testTag("samplePanel") else Modifier.draggable(rememberDraggableState { d -> pulled = (pulled - d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
+                    .testTag("signals").statusBarsPadding())
+                .padding(top = Gap.L),
         ) {
             if (fresh) BigCount(signals, s.pins.size)
             else if (s.soft) SoftTitle("SIGNALS", Modifier.padding(horizontal = Gap.Page)) {
@@ -323,7 +326,7 @@ fun SignalsPanel(
                 if (items.isEmpty() && notes.isEmpty()) item("empty") { Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L, horizontal = 4.dp)) }
             }
             // the bottom edge is the handle: pull it up to close; CLEAR sits at its right, where the thumb already is, and leaves pins alone
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            if (!sample) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                 HudButton(onClose, Modifier.weight(1f).height(48.dp).testTag("closeSignals"), label = "Close signals") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(36.dp, 4.dp).background(t.line(.25f), RoundedCornerShape(2.dp)))
