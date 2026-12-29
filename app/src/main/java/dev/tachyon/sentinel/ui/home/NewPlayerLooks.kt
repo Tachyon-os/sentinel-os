@@ -308,18 +308,19 @@ internal fun ColumnScope.TypePlayer(track: Track, onMedia: (MediaAction) -> Unit
     LookHeader(track, onClose)
     Viz(s ?: Settings(), track.playing, Modifier.fillMaxWidth().height(440.dp).testTag("type"), preview, bands = 32) { l, _, _ ->
         val longest = words.maxOf { it.length }.coerceAtLeast(3)
+        val dp = density
         // sized so the longest word fills the width; each word grows up to 12% with its band
         val base = min(96f, size.width / longest / density * 1.45f)
         var y = 0f
         words.forEachIndexed { i, wd ->
             val e = when (i % 3) { 0 -> l.avg(0, 4); 1 -> l.avg(10, 18); else -> l.avg(20, 32) }
             val r = m.measure(wd, TextStyle(fontFamily = display, fontSize = base.sp, letterSpacing = 0.em))
-            withTransform({ translate(0f, y + (l[(i * 5) % 32] - .3f) * 6 * density); scale(1 + e * .12f, 1 + e * .12f, Offset(0f, r.size.height.toFloat())) }) {
+            withTransform({ translate(0f, y + (l[(i * 5) % 32] - .3f) * 6 * dp); scale(1 + e * .12f, 1 + e * .12f, Offset(0f, r.size.height.toFloat())) }) {
                 drawText(r, if (i % 2 == 1) b else t.fg)
             }
             y += r.size.height * .86f
         }
-        withTransform({ translate(size.width - 8 * density, size.height * .72f); rotate(-90f, Offset.Zero) }) { label(m, track.artist.uppercase(), Offset.Zero, t.dim, 11f, font) }
+        withTransform({ translate(size.width - 8 * dp, size.height * .72f); rotate(-90f, Offset.Zero) }) { label(m, track.artist.uppercase(), Offset.Zero, t.dim, 11f, font) }
         val time = m.measure(clockText(at), TextStyle(fontFamily = display, fontSize = 80.sp, letterSpacing = 0.em))
         drawText(time, a, Offset(0f, size.height - time.size.height - 10 * density), drawStyle = Stroke(1.4f * density))
         drawRect(t.fg.copy(alpha = .15f), Offset(0f, size.height - 4 * density), Size(size.width, 2 * density))
