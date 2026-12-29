@@ -155,6 +155,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
     val saving = saverActive(state.settings.saverLook, battery0?.first, battery0?.second == true, androidSaver)
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
+    // the stripped-down look says so when it starts, so a black home with no wallpaper isn't a mystery
+    LaunchedEffect(saving) { if (saving) vm.toast("BATTERY SAVER LOOK ON · NO WALLPAPER OR ANIMATION UNTIL YOU CHARGE") }
     // FOCUS MODE: the locked apps' signals wait until it ends
     val focusOn = shown.focusUntil > System.currentTimeMillis()
     LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
