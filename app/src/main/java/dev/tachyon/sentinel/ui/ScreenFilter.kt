@@ -37,7 +37,7 @@ private fun Modifier.lookLayer(look: FilterLook, strength: Float): Modifier {
             setFloatUniform("dp", dp)
             for ((name, v) in listOf("fringe" to look.fringe, "soft" to look.soft, "sat" to look.sat, "contrast" to look.contrast, "gamma" to look.gamma,
                 "vignette" to look.vignette, "grain" to look.grain, "scan" to look.scan, "aperture" to look.aperture)) setFloatUniform(name, v)
-            for ((name, v) in listOf("glow" to look.glow, "lo" to look.lo, "hi" to look.hi, "cast" to look.cast, "leak" to look.leak)) setFloatUniform(name, v[0], v[1], v[2])
+            for ((name, v) in listOf("glow" to look.glow, "lo" to look.lo, "hi" to look.hi, "tint" to look.cast, "leak" to look.leak)) setFloatUniform(name, v[0], v[1], v[2])
         }
         renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
@@ -45,7 +45,7 @@ private fun Modifier.lookLayer(look: FilterLook, strength: Float): Modifier {
 
 /**
  * The one recipe behind every filter, in order: red and blue drift apart toward the edges, a slight blur and a glow mix in,
- * color and contrast change, black and white move to [lo] and [hi] with a gamma and a cast, a light leaks in at the top left,
+ * color and contrast change, black and white move to [lo] and [hi] with a gamma and a color cast, a light leaks in at the top left,
  * the sides darken, then scanlines, tube stripes and grain. The numbers come from a [FilterLook].
  */
 internal const val RECIPE = """
@@ -65,7 +65,7 @@ uniform float aperture;
 uniform float3 glow;
 uniform float3 lo;
 uniform float3 hi;
-uniform float3 cast;
+uniform float3 tint;
 uniform float3 leak;
 
 float hash(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
@@ -85,7 +85,7 @@ half4 main(float2 xy) {
     float l = dot(col, float3(0.2126, 0.7152, 0.0722));
     col = clamp(mix(float3(l), col, sat), 0.0, 1.0);
     col = contrast >= 0.0 ? col + (col * col * (3.0 - 2.0 * col) - col) * contrast : col + (0.5 - col) * -contrast;
-    col = (lo + (hi - lo) * pow(col, float3(gamma))) * cast;
+    col = (lo + (hi - lo) * pow(col, float3(gamma))) * tint;
     float2 uv = xy / size;
     float corner = max(0.0, 1.0 - length(float2(uv.x, uv.y * 1.3)) / 0.55);
     col += leak * corner * corner;
