@@ -424,8 +424,10 @@ class SettingsFlowTest {
         open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NEBULA"))
         rule.onNode(hasTestTag("palette_NEBULA") and hasText("NEW")).assertDoesNotExist()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_CORAL"))
+        rule.onNode(hasTestTag("palette_CORAL") and hasText("NEW")).assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_POIMANDRES"))
-        rule.onNode(hasTestTag("palette_POIMANDRES") and hasText("NEW")).assertExists()
+        rule.onNode(hasTestTag("palette_POIMANDRES") and hasText("NEW")).assertDoesNotExist()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
         rule.onNode(hasTestTag("palette_NORD") and hasText("NEW")).assertDoesNotExist()
     }
