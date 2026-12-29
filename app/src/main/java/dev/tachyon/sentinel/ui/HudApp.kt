@@ -196,6 +196,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val view = LocalView.current
     // a sheet opening over the INDEX search closes the keyboard; the window-level call works even after focus moved
     val sheetOpen = ui.nav.iconFor != null || ui.nav.menuKey != null || ui.nav.quick != null || ui.nav.card != null || ui.nav.player
+    // an app uninstalled from its own menu takes the menu with it, so nothing stays blurred behind a sheet that is gone
+    LaunchedEffect(ui.apps, ui.nav.menuKey, ui.nav.iconFor) {
+        val gone = listOfNotNull(ui.nav.menuKey, ui.nav.iconFor).any { key -> ui.apps.none { it.key == key } }
+        if (gone && ui.apps.isNotEmpty()) vm.close()
+    }
     LaunchedEffect(sheetOpen) {
         val window = (view.context as? Activity)?.window
         if (sheetOpen && window != null) WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.ime())
