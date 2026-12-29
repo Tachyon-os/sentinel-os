@@ -32,7 +32,7 @@ jobs:
         run: |
           cp docs/downloads.svg "$RUNNER_TEMP/downloads.svg"
           git fetch -q origin stats && git show origin/stats:docs/downloads.svg | cmp -s - "$RUNNER_TEMP/downloads.svg" && exit 0
-          git switch -q --orphan stats && git rm -rfq --cached . && git clean -fdxq
+          git switch -q --orphan stats && git clean -fdxq
           mkdir docs && cp "$RUNNER_TEMP/downloads.svg" docs/
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
