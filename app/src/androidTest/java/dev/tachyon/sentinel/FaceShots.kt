@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.SheetColor
+import dev.tachyon.sentinel.data.NameSize
+import dev.tachyon.sentinel.data.DeckLine
+import dev.tachyon.sentinel.data.Unused
+import dev.tachyon.sentinel.data.RowSize
+import dev.tachyon.sentinel.data.IndexKnobs
 import dev.tachyon.sentinel.ui.launch.BootSequence
 import dev.tachyon.sentinel.ui.launch.WelcomeTour
 import dev.tachyon.sentinel.ui.settings.Grants
@@ -113,6 +120,15 @@ class FaceShots {
         s = base.copy(indexIcons = true)
         rule.waitForIdle()
         save(dir, "screen_INDEX_ICONS", "index")
+        // every style as it ships, then with ICONS ONLY and its own options turned
+        val turned = IndexKnobs(rowSize = RowSize.COMPACT, letterHeads = true, classicCols = 5, byKind = true, rankNumbers = true, unused = Unused.FOLD,
+            pins = 6, deckLine = DeckLine.NONE, twoColumns = false, columnsSize = NameSize.L, caps = false, greeting = true, mostUsed = 8, round = false,
+            bandsSize = NameSize.S, sheet = SheetColor.ACCENT, alignRight = true, bandsIcons = true)
+        for (style in IndexStyle.entries) for ((tag, look) in listOf("" to base, "_ICONS_ONLY" to base.copy(iconsOnly = true), "_TURNED" to base.copy(idx = turned))) {
+            s = look.copy(matchIndex = false, indexStyle = style)
+            rule.waitForIdle()
+            save(dir, "index_${style.name}$tag", "index")
+        }
         s = base
         showIndex = null
         for ((name, settings) in shots) {
@@ -199,7 +215,7 @@ class FaceShots {
             }
         }
         IconPack.keyline(InstrumentationRegistry.getInstrumentation().targetContext) // ICONS draws every style on its first frame
-        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "FILTERS", "READOUTS", "SIGNALS", "IDENTITY")) {
+        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "FILTERS", "READOUTS", "INDEX", "SEARCH", "SIGNALS", "IDENTITY")) {
             rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
             rule.onNodeWithTag("section_$title").performClick()
             rule.waitForIdle()
