@@ -1,0 +1,30 @@
+name: downloads
+
+# Redraws docs/downloads.svg, the README's total-downloads banner, every day and whenever a release comes out.
+# It commits only when the number changed; docs/** never starts a build.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  release:
+    types: [published, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  banner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - run: pip install fonttools
+      - name: Draw the banner
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api --paginate --slurp "repos/${{ github.repository }}/releases?per_page=100" | jq 'add' | python3 .github/downloads-banner.py
+      - name: Commit it if it changed
+        run: |
+          git diff --quiet docs/downloads.svg && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "docs: download count" docs/downloads.svg && git push
