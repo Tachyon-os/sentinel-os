@@ -391,9 +391,12 @@ class SettingsFlowTest {
     @Test fun aStartUpStyleIsPickedFromItsTile() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         open("SYSTEM")
+        // the tiles sit in sideways rows inside the page: bring the row on screen first, then the tile within it
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasTestTag("start_LASER"))
         rule.onNodeWithTag("start_LASER").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.StartStyle.LASER, current.startStyle) }
-        rule.onNodeWithTag("start_RANDOM").performScrollTo().performClick()
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasTestTag("start_RANDOM"))
+        rule.onNodeWithTag("start_RANDOM").performClick()
         rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.StartStyle.RANDOM, current.startStyle) }
     }
 

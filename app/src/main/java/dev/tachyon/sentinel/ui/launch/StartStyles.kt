@@ -187,7 +187,8 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
         if (alpha <= 0f) return
         val c = if (dark > 0f) lerp(color, bg, dark) else color
         grid {
-            if (halo > .5f) for (i in 1..5) for (p in kit.parts) drawPath(p, haloColor, al(.14f * alpha), Stroke(2 * halo / s * i / 5, join = StrokeJoin.Round))
+            // three soft strokes round the outline, kept thin: wide strokes of the mark's long outline are slow to draw
+            if (halo > .5f) for (i in 1..3) for (p in kit.parts) drawPath(p, haloColor, al(.18f * alpha), Stroke(2 * min(halo, 10f) / s * i / 3, join = StrokeJoin.Round))
             for (p in kit.parts) drawPath(p, c, al(alpha))
         }
     }
@@ -468,7 +469,12 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
 
     // ---------- ECLIPSE
 
-    private fun DrawScope.silhouette(lit: Float, rim: Float) = mark(1f, fg, halo = rim * (1 - lit), haloColor = a, dark = 1 - lit)
+    /** The dark planet with light rimming its edge from behind: a ring of glow just outside the planet, cheap to draw every frame. */
+    private fun DrawScope.silhouette(lit: Float, rim: Float) {
+        val k = 1 - lit; val r = r0 + 2 * rim
+        if (k > 0f && rim > 0f) drawCircle(Brush.radialGradient(0f to a.copy(alpha = 0f), (r0 * .82f / r) to a.copy(alpha = 0f), (r0 / r) to a.copy(alpha = al(.6f * k)), 1f to a.copy(alpha = 0f), center = center, radius = r), r, center)
+        mark(1f, fg, dark = k)
+    }
     private fun DrawScope.eclipse(t: Float) {
         val sky = part(t, 0f, 700f) * (1 - part(t, 1900f, 500f))
         if (sky > 0f) for (i in 0 until 70) dot(fg, Offset(hash(i + 200) * w, hash(i + 300) * h), (.5f + hash(i + 400)) * .7f, .25f * sky)
