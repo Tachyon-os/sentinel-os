@@ -1,8 +1,5 @@
 package dev.tachyon.sentinel.ui.sheets
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -85,13 +82,12 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
 /** How the dock looks: its style as little docks, then labels. Icon size lives in ICONS (05). */
 @Composable
 fun DockLook(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
-    val few = dockApps(apps, s).take(3)
+    val few = dockApps(apps, s).take(4)
     SettingRow {
         RowLabel("DOCK STYLE")
-        DockStyle.entries.chunked(3).forEach { row ->
+        listOf(DockStyle.BRACKETS to DockStyle.RAIL, DockStyle.MINIMAL to DockStyle.TRAY).forEach { (a, b) ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for (style in row) StyleTile(style, s.dockStyle == style, few, s, Modifier.weight(1f)) { onUpdate { it.copy(dockStyle = style) } }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                for (style in listOf(a, b)) StyleTile(style, s.dockStyle == style, few, s, Modifier.weight(1f)) { onUpdate { it.copy(dockStyle = style) } }
             }
         }
     }
@@ -105,40 +101,18 @@ private fun StyleTile(style: DockStyle, on: Boolean, apps: List<AppEntry>, s: Se
     val shape = RoundedCornerShape(14.dp)
     HudButton(pick, modifier.clip(shape).background(t.line(.06f)).border(if (on) 2.dp else 1.dp, if (on) t.fg else t.line(.12f), shape).padding(Gap.M), label = style.name) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            val icon = @Composable { a: AppEntry, round: Boolean -> AppIcon(a.key, s, { load(it, s) }, 18.dp, if (round) Modifier.clip(CircleShape) else Modifier) }
-            when (style) {
-                DockStyle.SPLIT -> Row(Modifier.height(30.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    apps.take(2).forEachIndexed { i, a ->
-                        if (i == 1) Box(Modifier.size(14.dp).clip(CircleShape).background(t.fg))
-                        Box(Modifier.clip(RoundedCornerShape(9.dp)).background(t.line(.1f)).padding(5.dp)) { icon(a, false) }
-                    }
-                }
-                DockStyle.CHIPS -> Row(Modifier.height(30.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    apps.take(2).forEach { a -> Row(Modifier.clip(RoundedCornerShape(8.dp)).background(t.line(.1f)).padding(3.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { icon(a, false); Box(Modifier.size(10.dp, 3.dp).background(t.line(.4f))) } }
-                }
-                DockStyle.TABBAR -> Column(Modifier.fillMaxWidth().background(t.line(.1f))) {
-                    Box(Modifier.padding(start = 6.dp).size(14.dp, 2.dp).background(LocalAccent.current))
-                    Row(Modifier.fillMaxWidth().padding(5.dp), Arrangement.SpaceEvenly) { apps.forEach { icon(it, false) } }
-                }
-                else -> {
-                    val row = when (style) {
-                        DockStyle.RAIL -> Modifier.border(1.dp, t.line(.3f))
-                        DockStyle.TRAY -> Modifier.clip(RoundedCornerShape(10.dp)).background(t.line(.1f))
-                        DockStyle.ISLAND -> Modifier.clip(CircleShape).background(t.line(.1f))
-                        else -> Modifier
-                    }
-                    Row(row.padding(5.dp), Arrangement.spacedBy(5.dp)) {
-                        apps.forEach { a ->
-                            val cell = if (style == DockStyle.BRACKETS) Modifier.brackets(t.fg, 4.dp).padding(3.dp) else Modifier
-                            Column(cell, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                icon(a, style == DockStyle.ISLAND)
-                                if (style == DockStyle.FLOAT) Box(Modifier.size(3.dp).clip(CircleShape).background(if (a == apps.first()) LocalAccent.current else Color.Transparent))
-                            }
-                        }
-                    }
+            val row = when (style) {
+                DockStyle.RAIL -> Modifier.border(1.dp, t.line(.3f))
+                DockStyle.TRAY -> Modifier.clip(RoundedCornerShape(10.dp)).background(t.line(.1f))
+                else -> Modifier
+            }
+            Row(row.padding(5.dp), Arrangement.spacedBy(5.dp)) {
+                apps.forEach { a ->
+                    val cell = if (style == DockStyle.BRACKETS) Modifier.brackets(t.fg, 4.dp).padding(3.dp) else Modifier
+                    Box(cell) { AppIcon(a.key, s, { load(it, s) }, 18.dp) }
                 }
             }
-            HudText(style.label, size = 9.sp, color = if (on) t.fg else t.dim, spacing = 0.2.em)
+            HudText(style.name, size = 9.sp, color = if (on) t.fg else t.dim, spacing = 0.2.em)
         }
     }
 }

@@ -366,17 +366,6 @@ class FaceShots {
         rule.mainClock.advanceTimeBy(500); save(dir, "dock_tray", "page")
     }
 
-    @Test fun newDocksDraw() {
-        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
-        val apps = listOf("Mochy", "Duck", "Chat", "Camera", "Photos").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
-        var style by androidx.compose.runtime.mutableStateOf(dev.tachyon.sentinel.data.DockStyle.ISLAND)
-        rule.setContent { val s = base.copy(dockStyle = style); HudTheme(s, 12, null) { androidx.compose.foundation.layout.Box(Modifier.testTag("page").width(360.dp)) {
-            dev.tachyon.sentinel.ui.home.DockPreview(apps, s) } } }
-        for (st in listOf(dev.tachyon.sentinel.data.DockStyle.ISLAND, dev.tachyon.sentinel.data.DockStyle.CHIPS, dev.tachyon.sentinel.data.DockStyle.SPLIT, dev.tachyon.sentinel.data.DockStyle.FLOAT, dev.tachyon.sentinel.data.DockStyle.TABBAR)) {
-            style = st; rule.mainClock.advanceTimeBy(500); save(dir, "dock_${st.name}", "page")
-        }
-    }
-
     @Test fun readoutDetailsDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         val temps = listOf(21, 20, 20, 19, 19, 19, 20, 22, 24, 25, 27, 28, 29, 29, 28, 27, 26, 25, 24, 23, 22, 22, 21, 21)
