@@ -37,7 +37,10 @@ enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
 
 /** How the SIGNALS panel lays its signals out. */
-enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS, TRIAGE }
+enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS, TRIAGE, TABS, SPLIT, SHELF, FOLDERS, LADDER;
+    /** TRIAGE and the styles built on it: sorted by what each signal asks of you. */
+    val triaged get() = ordinal >= TRIAGE.ordinal
+}
 /** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, or the lines and brackets from before. */
 enum class AppLook { SOFT, CLASSIC }
 

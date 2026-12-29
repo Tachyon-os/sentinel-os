@@ -902,9 +902,14 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
     Caption("MADE-UP SIGNALS · THEY FOLLOW EVERY SWITCH BELOW", Modifier.align(Alignment.CenterHorizontally))
     Group("PANEL STYLE") {
         SettingRow("HOW THE PANEL THAT DROPS OVER HOME LAYS THEM OUT") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for (style in PanelStyle.entries)
-                    LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
+            // two rows of five: the first four, then TRIAGE and the styles built on it
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                PanelStyle.entries.chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        for (style in row)
+                            LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
+                    }
+                }
             }
         }
     }
@@ -990,6 +995,24 @@ private fun PanelArt(style: PanelStyle) {
                 drawRoundRect(dim, Offset.Zero, Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawRoundRect(c, Offset(w - 16.dp.toPx(), 4.dp.toPx()), Size(12.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
                 repeat(2) { i -> drawRoundRect(dim, Offset(0f, 22.dp.toPx() + i * 7.dp.toPx()), Size(w * (.85f - i * .2f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
                 drawRoundRect(dim, Offset(0f, 38.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            }
+            PanelStyle.TABS -> {
+                repeat(3) { i -> drawRoundRect(if (i == 0) c else dim, Offset(i * (w + 4.dp.toPx()) / 3, 0f), Size(w / 3 - 3.dp.toPx(), 14.dp.toPx()), CornerRadius(4.dp.toPx())) }
+                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 20.dp.toPx() + i * 16.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx())) }
+            }
+            PanelStyle.SPLIT -> repeat(3) { i -> for (k in 0..1) drawRoundRect(dim.copy(alpha = dim.alpha * (if (k == 0) 1f else .6f)), Offset(k * (w / 2 + 2.dp.toPx()), i * 18.dp.toPx()), Size(w / 2 - 2.dp.toPx(), 14.dp.toPx()), CornerRadius(5.dp.toPx())) }
+            PanelStyle.SHELF -> {
+                drawRoundRect(dim, Offset.Zero, Size(w * .62f, 26.dp.toPx()), CornerRadius(7.dp.toPx())); drawRoundRect(dim.copy(alpha = dim.alpha * .6f), Offset(w * .66f, 0f), Size(w * .34f, 26.dp.toPx()), CornerRadius(7.dp.toPx()))
+                drawRoundRect(c, Offset(4.dp.toPx(), 18.dp.toPx()), Size(12.dp.toPx(), 5.dp.toPx()), CornerRadius(2.dp.toPx()))
+                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 34.dp.toPx() + i * 8.dp.toPx()), Size(w * (.9f - i * .25f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
+            }
+            PanelStyle.FOLDERS -> {
+                drawRoundRect(dim, Offset.Zero, Size(w, 14.dp.toPx()), CornerRadius(5.dp.toPx())); drawRoundRect(c, Offset(w - 14.dp.toPx(), 3.dp.toPx()), Size(10.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
+                repeat(2) { r -> repeat(2) { k -> drawRoundRect(dim, Offset(k * (w / 2 + 2.dp.toPx()), 20.dp.toPx() + r * 16.dp.toPx()), Size(w / 2 - 2.dp.toPx(), 12.dp.toPx()), CornerRadius(4.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) } }
+            }
+            PanelStyle.LADDER -> {
+                drawRect(dim, Offset(5.dp.toPx(), 4.dp.toPx()), Size(1.5.dp.toPx(), size.height - 8.dp.toPx()))
+                repeat(3) { i -> val y = i * 18.dp.toPx(); drawRoundRect(if (i == 0) c else dim, Offset(0f, y), Size(11.dp.toPx(), 11.dp.toPx()), CornerRadius(3.dp.toPx())); drawRoundRect(dim, Offset(16.dp.toPx(), y + 1.dp.toPx()), Size(w - 16.dp.toPx(), 9.dp.toPx()), CornerRadius(4.dp.toPx())) }
             }
             PanelStyle.TIMELINE -> {
                 drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))

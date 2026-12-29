@@ -10,6 +10,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -83,6 +85,35 @@ class SignalsFlowTest {
         rule.onNodeWithTag("signal_m1").assertExists()
         rule.onNodeWithTag("clearQuiet").performClick()
         rule.runOnIdle { assertEquals(listOf("m1", "n1"), gone) }
+    }
+
+    private val sorted = listOf(sig("c1", "com.chat", "Chat").copy(replies = emptyList()), sig("b1", "com.bank", "Bank").copy(code = "482913"),
+        sig("p1", "com.shop", "Shop", 4).copy(parcel = 2, title = "Headphones", text = "on the way"),
+        sig("m1", "com.mail", "Mail", 30).copy(title = "Report"), sig("m2", "com.mail", "Mail", 35).copy(title = "Invoice"), sig("n1", "com.news", "News", 40).copy(title = "Briefing"))
+
+    // TABS shows one band at a time; FOLDERS clears one app's quiet signals and leaves the rest; LADDER numbers its rungs
+    @Test fun theTriageStylesSortTheSameWay() {
+        val gone = mutableListOf<String>()
+        var s by mutableStateOf(Settings(panelStyle = PanelStyle.TABS))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(sorted, emptyList(), s, { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }
+        rule.onNodeWithTag("signal_b1").assertExists()
+        rule.onNodeWithTag("know_p1").assertDoesNotExist()
+        rule.onNodeWithTag("band_KNOW").performClick()
+        rule.onNodeWithTag("know_p1").assertExists()
+        rule.onNodeWithTag("signal_b1").assertDoesNotExist()
+        s = Settings(panelStyle = PanelStyle.FOLDERS)
+        rule.onAllNodesWithTag("quietRow").assertCountEquals(2)
+        rule.onAllNodesWithTag("clearQuiet")[0].performClick()
+        rule.runOnIdle { assertEquals(listOf("m1", "m2"), gone) }
+        s = Settings(panelStyle = PanelStyle.LADDER)
+        rule.onNodeWithText("NEEDS YOU · 2").assertExists()
+        rule.onNodeWithText("CAN WAIT · 3").assertExists()
+        s = Settings(panelStyle = PanelStyle.SHELF)
+        rule.onNodeWithTag("shelf").assertExists()
+        rule.onNodeWithTag("ask_b1").assertExists()
+        s = Settings(panelStyle = PanelStyle.SPLIT)
+        rule.onNodeWithText("FOR YOU · 2").assertExists()
+        rule.onNodeWithTag("mini_m1").assertExists()
     }
 
     @Test fun swipingLeftDismissesOneSignal() {

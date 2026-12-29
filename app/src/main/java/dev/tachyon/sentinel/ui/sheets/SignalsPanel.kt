@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -120,15 +122,27 @@ import androidx.compose.ui.draw.drawWithContent
 
 /** A row of the list: a section label, the update card, or a signal. */
 private sealed interface Item { val key: String }
-private data class Heading(val text: String, val dim: Boolean = false) : Item { override val key get() = "label:${text.substringBefore(" ·")}" }
+private data class Heading(val text: String, val dim: Boolean = false, val rung: Int = 0) : Item { override val key get() = "label:${text.substringBefore(" ·")}" }
 private data object News : Item { override val key = "update" }
 private data class Entry(val row: SignalRow, val pinned: Boolean) : Item { override val key get() = row.key }
 /** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR. Keyed by its newest signal: an app can stack in two sections. */
 private data class StackTop(val id: String, val count: Int, val sig: Signal) : Item { override val key get() = "stack:${sig.key}" }
 /** TRIAGE: a signal to know about, on one line with where it stands. */
 private data class Known(val sig: Signal) : Item { override val key get() = "know:${sig.key}" }
-/** TRIAGE: everything that can wait, as one line that opens and clears them all. */
-private data class QuietLine(val list: List<Signal>) : Item { override val key = "quiet" }
+/** TRIAGE: everything that can wait (FOLDERS: one app's), as one line that opens and clears them all. */
+private data class QuietLine(val list: List<Signal>, val id: String = "all") : Item { override val key get() = "quiet:$id" }
+/** SHELF: what needs you, as big cards on a row you swipe across. */
+private data class Shelf(val list: List<Signal>) : Item { override val key = "shelf" }
+/** SPLIT: the two columns' heads, then one row per pair, FOR YOU on the left and FROM APPS on the right. */
+private data class SplitHead(val you: Int, val apps: Int) : Item { override val key = "splitHead" }
+private data class SplitPair(val left: Signal?, val right: Signal?) : Item { override val key get() = "pair:${left?.key}:${right?.key}" }
+
+/** TRIAGE's three bands: what needs you (people, codes, missed calls), what is good to know (parcels, media, ongoing), and what can wait. */
+private fun triageOf(list: List<Signal>): Triple<List<Signal>, List<Signal>, List<Signal>> {
+    val (act, other) = list.partition { it.missed || it.code.isNotEmpty() || it.replies != null }
+    val (know, quiet) = other.partition { it.parcel in 0..3 || it.ongoing || it.media }
+    return Triple(act, know, quiet)
+}
 
 /**
  * SIGNALS: the notification panel that drops from the top. Pinned signals sit on top and outlive their notification;
@@ -163,8 +177,10 @@ fun SignalsPanel(
     var only by remember { mutableStateOf<String?>(null) }
     val fresh = s.panelStyle == PanelStyle.CARDS || s.panelStyle == PanelStyle.TIMELINE
     val stacks = s.panelStyle == PanelStyle.STACKS
-    val triage = s.panelStyle == PanelStyle.TRIAGE
-    var quietOpen by remember { mutableStateOf(false) }
+    val triage = s.panelStyle.triaged
+    var quietOpen by remember { mutableStateOf(emptySet<String>()) }
+    // TABS: which band shows; an empty band hands over to the first one with something in it
+    var band by remember { mutableIntStateOf(0) }
     // ORIGINAL in the 1.3 look gets count tiles under its title; tap one to show only that kind
     val tiles = s.soft && !fresh && !stacks && !triage
     var picked by remember { mutableStateOf(SignalKind.ALL) }
@@ -173,7 +189,9 @@ fun SignalsPanel(
     val chips = remember(pinned, rest) { (pinned + rest).groupBy { "${it.pkg}/${it.userId}" }.map { (id, g) -> Triple(id, g.first(), g.size) } }
     // an app whose signals all went no longer filters
     val filter = only?.takeIf { id -> chips.any { it.first == id } }
-    val items = remember(pinned, rest, open, filter, kind, s.groupSignals, update != null, now, fresh, stacks, triage, quietOpen) {
+    val bands = remember(rest, filter) { triageOf(rest.filter { filter == null || "${it.pkg}/${it.userId}" == filter }) }
+    val shownBand = listOf(bands.first, bands.second, bands.third).let { b -> if (b[band].isNotEmpty()) band else b.indexOfFirst { it.isNotEmpty() }.coerceAtLeast(0) }
+    val items = remember(pinned, rest, open, filter, kind, s.groupSignals, update != null, now, fresh, stacks, s.panelStyle, quietOpen, shownBand) {
         fun shown(l: List<Signal>) = l.filter { (filter == null || "${it.pkg}/${it.userId}" == filter) && it.isOf(kind) }
         val all = filter == null && kind == SignalKind.ALL
         // missed calls (and, in the new styles, login codes) wait on top, under the pins
@@ -194,11 +212,32 @@ fun SignalsPanel(
             top.forEach { add(Entry(SignalRow(it), true)) }
             // TRIAGE sorts by what you have to do: ACT has its one button, KNOW is one line each, the rest is one QUIET line
             if (triage) {
-                val (act, other) = shown(rest).partition { it.missed || it.code.isNotEmpty() || it.replies != null }
-                val (know, quiet) = other.partition { it.parcel in 0..3 || it.ongoing || it.media }
-                if (act.isNotEmpty()) { add(Heading("ACT · ${act.size}")); act.forEach { add(Entry(SignalRow(it), false)) } }
-                if (know.isNotEmpty()) { add(Heading("KNOW · ${know.size}", dim = true)); know.forEach { add(Known(it)) } }
-                if (quiet.isNotEmpty()) { add(Heading("QUIET · ${quiet.size}", dim = true)); add(QuietLine(quiet)); if (quietOpen) addAll(signalRows(quiet, open, s.groupSignals).map { Entry(it, false) }) }
+                val (act, know, quiet) = triageOf(shown(rest))
+                fun quietLine(l: List<Signal>, id: String = "all") { add(QuietLine(l, id)); if (id in quietOpen) addAll(signalRows(l, open, s.groupSignals).map { Entry(it, false) }) }
+                fun acts() = act.forEach { add(Entry(SignalRow(it), false)) }
+                fun knows() = know.forEach { add(Known(it)) }
+                when (s.panelStyle) {
+                    PanelStyle.TABS -> when (shownBand) { 0 -> acts(); 1 -> knows(); else -> if (quiet.isNotEmpty()) quietLine(quiet) }
+                    PanelStyle.SPLIT -> {
+                        val apps = know + quiet
+                        if (act.isNotEmpty() || apps.isNotEmpty()) add(SplitHead(act.size, apps.size))
+                        repeat(maxOf(act.size, apps.size)) { add(SplitPair(act.getOrNull(it), apps.getOrNull(it))) }
+                    }
+                    PanelStyle.LADDER -> {
+                        if (act.isNotEmpty()) { add(Heading("NEEDS YOU · ${act.size}", rung = 1)); acts() }
+                        if (know.isNotEmpty()) { add(Heading("GOOD TO KNOW · ${know.size}", dim = true, rung = 2)); knows() }
+                        if (quiet.isNotEmpty()) { add(Heading("CAN WAIT · ${quiet.size}", dim = true, rung = 3)); quietLine(quiet) }
+                    }
+                    else -> {
+                        if (act.isNotEmpty()) { add(Heading("ACT · ${act.size}")); if (s.panelStyle == PanelStyle.SHELF) add(Shelf(act)) else acts() }
+                        if (know.isNotEmpty()) { add(Heading("KNOW · ${know.size}", dim = true)); knows() }
+                        if (quiet.isNotEmpty()) {
+                            add(Heading("QUIET · ${quiet.size}", dim = true))
+                            // FOLDERS: a folded line per app, so one app's can go and another's stay
+                            if (s.panelStyle == PanelStyle.FOLDERS) quiet.groupBy { "${it.pkg}/${it.userId}" }.forEach { (id, l) -> quietLine(l, id) } else quietLine(quiet)
+                        }
+                    }
+                }
                 return@buildList
             }
             if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
@@ -241,6 +280,7 @@ fun SignalsPanel(
             // QUICK NOTE's pencil sits by the count; the 1.3 title carries it, the other headers get it on a line of their own
             if (fresh || !s.soft) Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page, vertical = 4.dp), Arrangement.End) { NotePencil(onNote) }
             if (tiles) CountTiles(pinned + rest, picked) { k -> picked = if (k == picked) SignalKind.ALL else k }
+            if (s.panelStyle == PanelStyle.TABS) BandTabs(listOf(bands.first.size, bands.second.size, bands.third.size), shownBand) { band = it }
             if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) }
             else Box(Modifier.height(Gap.M))
             LazyColumn(Modifier.heightIn(max = 470.dp).padding(horizontal = 14.dp)) {
@@ -248,10 +288,18 @@ fun SignalsPanel(
                 notes.forEachIndexed { i, note -> item("note_$i") { NoteCard(note, Modifier.animateItem()) { onClearNote(i) } } }
                 items(items, key = { it.key }) { item ->
                     when (item) {
-                        is Heading -> SectionLabel(item.text, item.dim)
+                        is Heading -> SectionLabel(item.text, item.dim, item.rung)
+                        is Shelf -> ShelfRow(item.list, ::nameOf, iconOf, appFor, s, now, { onCopyCode(it) }, { onCallBack(it) }, { if (!it.gone) onOpen(it) }, onDismiss)
+                        is SplitHead -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Box(Modifier.weight(1f)) { SectionLabel("FOR YOU · ${item.you}") }; Box(Modifier.weight(1f)) { SectionLabel("FROM APPS · ${item.apps}", true) } }
+                        is SplitPair -> Row(Modifier.fillMaxWidth().animateItem().padding(bottom = 6.dp), Arrangement.spacedBy(8.dp)) {
+                            for (sig in listOf(item.left, item.right)) Box(Modifier.weight(1f)) {
+                                if (sig != null) MiniCard(sig, nameOf(sig), agoText(now, sig.time), iconOf, appFor[sig.pkg to sig.userId], s, { onCopyCode(sig) }, { onCallBack(sig) }, { if (!sig.gone) onOpen(sig) }) { onDismiss(sig) }
+                            }
+                        }
                         is Known -> KnownRow(item.sig, nameOf(item.sig), agoText(now, item.sig.time), iconOf, appFor[item.sig.pkg to item.sig.userId], s,
                             Modifier.animateItem(), { if (!item.sig.gone) onOpen(item.sig) }) { onDismiss(item.sig) }
-                        is QuietLine -> QuietRow(item.list.map(::nameOf).distinct(), item.list.size, quietOpen, Modifier.animateItem(), { quietOpen = !quietOpen }) { item.list.forEach(onDismiss) }
+                        is QuietLine -> QuietRow(item.list.map(::nameOf).distinct(), item.list.size, item.id in quietOpen, Modifier.animateItem().padding(bottom = 6.dp),
+                            { quietOpen = if (item.id in quietOpen) quietOpen - item.id else quietOpen + item.id }) { item.list.forEach(onDismiss) }
                         is News -> update?.let { PinnedUpdate(it) }
                         is StackTop -> StackTopRow(nameOf(item.sig), item.count, { open = open - item.id }) { rest.filter { "${it.pkg}/${it.userId}" == item.id }.forEach(onDismiss) }
                         is Entry -> {
@@ -318,6 +366,77 @@ private fun KnownRow(sig: Signal, name: String, ago: String, icon: (AppEntry?, S
     }
 }
 
+/** The one thing a signal asks for, if any: COPY a code, CALL BACK a missed call, REPLY (in its app) to a person. */
+@Composable
+private fun AskButton(sig: Signal, onCopy: () -> Unit, onCall: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val accent = LocalAccent.current
+    val (text, run) = when { sig.code.isNotEmpty() -> "COPY" to onCopy; sig.missed -> "CALL BACK" to onCall; sig.replies != null -> "REPLY" to onOpen; else -> return }
+    HudButton(run, modifier.height(32.dp).clip(RoundedCornerShape(11.dp)).background(accent).testTag("ask_${sig.key}"), label = "$text ${sig.title}") {
+        HudText(text, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = onColor(accent), spacing = 0.18.em)
+    }
+}
+
+/** TABS: TRIAGE's bands as three counters; the one showing is filled. */
+@Composable
+private fun BandTabs(counts: List<Int>, on: Int, onPick: (Int) -> Unit) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = Gap.M).testTag("bandTabs"), Arrangement.spacedBy(6.dp)) {
+        listOf("ACT", "KNOW", "QUIET").forEachIndexed { k, name ->
+            val picked = k == on
+            HudButton({ onPick(k) }, Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (picked) t.fg else softFill()).semantics { selected = picked }.testTag("band_$name"), label = "Show $name") {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText(counts[k].toString().padStart(2, '0'), size = 20.sp, display = true, color = if (picked) t.bg else t.fg, spacing = 0.em)
+                    HudText(name, size = 7.sp, color = if (picked) t.bg.copy(alpha = .7f) else t.dim, spacing = 0.22.em)
+                }
+            }
+        }
+    }
+}
+
+/** SHELF: big cards for what needs you, swiped across, each with its one button and ×. */
+@Composable
+private fun ShelfRow(list: List<Signal>, nameOf: (Signal) -> String, icon: (AppEntry?, String) -> ImageBitmap?, appFor: Map<Pair<String, Int>, AppEntry>, s: Settings, now: Long,
+                     onCopy: (Signal) -> Unit, onCall: (Signal) -> Unit, onOpen: (Signal) -> Unit, onDismiss: (Signal) -> Unit) {
+    val t = LocalTokens.current
+    LazyRow(Modifier.fillMaxWidth().testTag("shelf"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(list, key = { it.key }) { sig ->
+            Column(Modifier.animateItem().size(220.dp, 168.dp).clip(RoundedCornerShape(22.dp)).background(softFill()).clickable { onOpen(sig) }.padding(14.dp).testTag("shelf_${sig.key}")) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 28.dp)
+                    HudText(nameOf(sig), Modifier.weight(1f), size = 9.sp, spacing = 0.14.em)
+                    HudText(agoText(now, sig.time), size = 7.sp, color = t.dim, spacing = 0.14.em)
+                }
+                HudText(listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — "), Modifier.padding(top = 10.dp).weight(1f), size = 12.sp, color = t.soft, spacing = 0.em, maxLines = 3, raw = true)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AskButton(sig, { onCopy(sig) }, { onCall(sig) }, { onOpen(sig) }, Modifier.weight(1f, fill = false))
+                    Box(Modifier.weight(1f))
+                    HudButton({ onDismiss(sig) }, Modifier.size(32.dp), label = "Clear ${nameOf(sig)}") { Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 12.dp, color = t.dim, stroke = 2f) } }
+                }
+            }
+        }
+    }
+}
+
+/** SPLIT: a small card for one column: the app, two lines of the signal, its button or where it stands, and ×. */
+@Composable
+private fun MiniCard(sig: Signal, name: String, ago: String, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?, s: Settings,
+                     onCopy: () -> Unit, onCall: () -> Unit, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(softFill()).clickable(onClick = onOpen).padding(10.dp).testTag("mini_${sig.key}")) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            AppTile(sig, app, icon, s, 22.dp)
+            HudText(name, Modifier.weight(1f), size = 8.sp, spacing = 0.14.em)
+        }
+        HudText(listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — "), Modifier.padding(vertical = 6.dp), size = 10.sp, color = t.soft, spacing = 0.em, maxLines = 2, raw = true)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val ask = sig.code.isNotEmpty() || sig.missed || sig.replies != null
+            if (ask) AskButton(sig, onCopy, onCall, onOpen) else HudText(when { sig.parcel >= 0 -> "${sig.parcel + 1} / 5"; sig.media -> "PLAYING"; else -> ago }, size = 7.sp, color = accent, spacing = 0.16.em)
+            Box(Modifier.weight(1f))
+            HudButton(onDismiss, Modifier.size(28.dp), label = "Clear $name") { Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 11.dp, color = t.dim, stroke = 2f) } }
+        }
+    }
+}
+
 /** TRIAGE's QUIET: how many can wait and from which apps; a tap shows them, CLEAR clears them all. */
 @Composable
 private fun QuietRow(names: List<String>, count: Int, open: Boolean, modifier: Modifier, onToggle: () -> Unit, onClear: () -> Unit) {
@@ -363,10 +482,14 @@ private fun Chips(
 }
 
 @Composable
-private fun SectionLabel(text: String, dim: Boolean = false) {
-    val t = LocalTokens.current
+private fun SectionLabel(text: String, dim: Boolean = false, rung: Int = 0) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = Gap.M, bottom = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-        Box(Modifier.size(3.dp, 11.dp).background(if (dim) t.dim else LocalAccent.current))
+        // LADDER numbers its rungs; the first, what needs you, is filled
+        if (rung > 0) Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).then(if (dim) Modifier.border(1.5.dp, t.line(.25f), RoundedCornerShape(7.dp)) else Modifier.background(accent)), Alignment.Center) {
+            HudText("$rung", size = 10.sp, display = true, color = if (dim) t.fg else onColor(accent), spacing = 0.em)
+        }
+        else Box(Modifier.size(3.dp, 11.dp).background(if (dim) t.dim else accent))
         HudText(text, size = 9.sp, color = t.dim, spacing = 0.28.em)
         Box(Modifier.weight(1f).height(1.dp).background(t.line(.1f)))
     }

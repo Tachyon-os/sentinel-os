@@ -156,7 +156,7 @@ class FaceShots {
             val ss = base.copy(panelStyle = style, theme = if (light) Theme.LIGHT else base.theme)
             HudTheme(ss, 12, null) {
                 Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) {
-                    if (screen == "signals") SignalsPanel(if (style == PanelStyle.TRIAGE) withCode else list, emptyList(), pinned.copy(panelStyle = style, theme = ss.theme), { _, _ -> icon }, {}, {}, {}, now = now)
+                    if (screen == "signals") SignalsPanel(if (style.triaged) withCode else list, emptyList(), pinned.copy(panelStyle = style, theme = ss.theme), { _, _ -> icon }, {}, {}, {}, now = now)
                     else WelcomeTour(base.copy(toured = false), Access(), Grants(), {}) {}
                 }
             }
@@ -164,8 +164,8 @@ class FaceShots {
         rule.waitForIdle()
         save(dir, "screen_SIGNALS_PINS", "screen")
         // TRIAGE, on the same signals, then light
-        style = PanelStyle.TRIAGE; rule.waitForIdle(); save(dir, "screen_SIGNALS_TRIAGE", "screen")
-        light = true; rule.waitForIdle(); save(dir, "screen_SIGNALS_TRIAGE_LIGHT", "screen")
+        for (st in PanelStyle.entries.filter { it.triaged }) { style = st; rule.waitForIdle(); save(dir, "screen_SIGNALS_${st.name}", "screen") }
+        style = PanelStyle.TRIAGE; light = true; rule.waitForIdle(); save(dir, "screen_SIGNALS_TRIAGE_LIGHT", "screen")
         style = PanelStyle.ORIGINAL; light = false
         screen = "tour"
         rule.waitForIdle()
