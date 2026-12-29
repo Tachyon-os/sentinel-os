@@ -154,7 +154,14 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // only the level and charging: temperature and voltage change every few seconds and would redraw the whole app
     val battery0 by remember { dev.tachyon.sentinel.system.Battery.state.map { b -> b?.let { it.level to it.charging } }.distinctUntilChanged() }.collectAsState(null)
     val ctx0 = LocalContext.current
-    val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
+    // Android's own battery saver, the moment it switches, not up to a minute later
+    val androidSaver by produceState(false) {
+        val pm = ctx0.getSystemService(android.os.PowerManager::class.java)
+        value = pm?.isPowerSaveMode == true
+        val r = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context?, i: android.content.Intent?) { value = pm?.isPowerSaveMode == true } }
+        ctx0.registerReceiver(r, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+        awaitDispose { ctx0.unregisterReceiver(r) }
+    }
     val saving = saverActive(state.settings.saverLook, battery0?.first, battery0?.second == true, androidSaver)
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
     // the battery's moments: the stripped-down look starting (so a black home is never a mystery) and ended by charging,

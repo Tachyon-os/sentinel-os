@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.folded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -190,7 +191,7 @@ private fun AppSearch(apps: List<AppEntry>, s: Settings, onPick: (AppEntry) -> U
         },
     )
     if (query.isBlank()) return
-    val matches = apps.filter { it.label(s).contains(query.trim(), ignoreCase = true) }.sortedBy { it.label(s) }.take(6)
+    val matches = apps.filter { it.label(s).folded().contains(query.trim().folded()) }.sortedBy { it.label(s) }.take(6)
     if (matches.isEmpty()) Caption("NO MATCH")
     for (a in matches) {
         val name = a.label(s)

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.folded
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clipToBounds
@@ -1076,7 +1077,7 @@ private fun QuietApps(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     if (!adding) return
     TextBox(query, "SEARCH APPS", "quietSearch") { query = it }
     if (query.isBlank()) return
-    apps.filter { it.pkg !in s.quietApps && it.label(s).contains(query.trim(), ignoreCase = true) }.distinctBy { it.pkg }.sortedBy { it.label(s) }.take(6).forEach { a ->
+    apps.filter { it.pkg !in s.quietApps && it.label(s).folded().contains(query.trim().folded()) }.distinctBy { it.pkg }.sortedBy { it.label(s) }.take(6).forEach { a ->
         HudButton({ onUpdate { it.copy(quietApps = it.quietApps + a.pkg) }; query = ""; adding = false }, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)), label = "Quiet ${a.label(s)}") {
             Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { HudText(a.label(s), size = 10.sp, spacing = 0.12.em, raw = true); LineIcon(Lucide.PLUS, size = 14.dp) }
         }

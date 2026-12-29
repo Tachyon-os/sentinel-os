@@ -258,6 +258,25 @@ class IndexLogicTest {
         assertEquals(tele, autoLaunchTarget(listOf(hotel, tele), Settings(), "tel"))
     }
 
+    @Test fun searchIgnoresAccents() {
+        val cam = app("Câmera"); val mus = app("Música")
+        assertEquals(listOf("Câmera"), names(visibleApps(listOf(cam, mus), Settings(), "camera", true, emptyMap())))
+        assertEquals(mus, autoLaunchTarget(listOf(cam, mus), Settings(), "MUSI"))
+    }
+
+    @Test fun searchPutsTheBestMatchesFirst() {
+        val list = listOf(app("Local"), app("Google Calendar"), app("Calculator"))
+        assertEquals(listOf("Calculator", "Google Calendar", "Local"), names(visibleApps(list, Settings(), "cal", true, emptyMap())))
+        // no query keeps the sort as it is
+        assertEquals(listOf("Calculator", "Google Calendar", "Local"), names(visibleApps(list, Settings(), "", true, emptyMap())))
+        assertEquals(listOf("Local", "Google Calendar", "Calculator"), names(visibleApps(list, Settings(sort = Sort.ZA), "", true, emptyMap())))
+    }
+
+    @Test fun autoLaunchPrefersAWordStartOverTheMiddle() {
+        val maps = app("Google Maps"); val roadmaps = app("Roadmapsy")
+        assertEquals(maps, autoLaunchTarget(listOf(roadmaps, maps), Settings(), "maps"))
+    }
+
     @Test fun autoLaunchWaitsByDefault() = assertEquals(true, Settings().autoLaunchWait)
 
     @Test fun autoLaunchNeedsAtLeastTwoCharacters() {
