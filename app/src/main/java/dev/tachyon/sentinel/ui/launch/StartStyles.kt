@@ -49,9 +49,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-internal val InOut = CubicBezierEasing(.65f, 0f, .35f, 1f)
-internal val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
-internal val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
+private val InOut = CubicBezierEasing(.65f, 0f, .35f, 1f)
+private val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
+private val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
 private val Rush = CubicBezierEasing(.55f, 0f, 1f, .45f)
 private val Snap = CubicBezierEasing(.2f, 1f, .3f, 1f)
 private val Burn = CubicBezierEasing(.45f, 0f, .55f, 1f)

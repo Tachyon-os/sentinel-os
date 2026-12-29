@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.launch
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -86,7 +87,7 @@ fun BootSequence(unit: String, signals: Int, sound: Boolean = false, style: Star
             if (sound) { withTimeoutOrNull(400) { while (!Sounds.bootReady) delay(20) }; stream = Sounds.startUp() }
             time.animateTo(end, tween(end.toInt(), easing = LinearEasing))
         }
-        fade.animateTo(0f, tween(340, easing = Out))
+        fade.animateTo(0f, tween(340, easing = CubicBezierEasing(.23f, 1f, .32f, 1f)))
         onDone()
     }
     // read only while drawing, so the 3 s never recompose
