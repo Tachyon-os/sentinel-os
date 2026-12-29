@@ -536,7 +536,7 @@ private fun ColumnsIndex(kit: IndexKit) {
             trail = { HudText("${kit.list.size}", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true) })
     }) {
         Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().padding(end = if (kit.s.alphabet != AlphaMode.OFF) StripWidth else 0.dp), listState) {
+        LazyColumn(Modifier.fillMaxSize().padding(end = if (kit.s.alphabet != AlphaMode.OFF) stripRoom() else 0.dp), listState) {
             groups.forEach { (letter, apps) ->
                 item(key = "letter_$letter") {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -660,7 +660,7 @@ private fun BandsIndex(kit: IndexKit) {
                 val letters = remember(shown, kit.s.labels) { letterIndex(shown.map { it.label(kit.s) }) }
                 val strip = kit.s.alphabet != AlphaMode.OFF && shown.size > 12
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).swipePages(listOf<AppCategory?>(null) + kinds, kind) { kind = it }.fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) StripWidth else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+                    LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).swipePages(listOf<AppCategory?>(null) + kinds, kind) { kind = it }.fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) stripRoom() else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
                         items(shown, key = { it.key }) { NameRow(kit, it) }
                         if (shown.isEmpty()) item { NoMatch(kit) }
                     }
