@@ -1435,7 +1435,12 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
 fun FiltersPage(s: Settings, onUpdate: Update) {
     Group("SCREEN FILTER") {
         if (!dev.tachyon.sentinel.ui.screenFiltersWork) return@Group Caption("NEEDS ANDROID 13 OR NEWER")
-        SettingRow(if (s.filter == ScreenFilter.FILM) "A FILM PHOTO LOOK: SOFT BLACKS, GRAIN, COLOR FRINGES" else null) {
+        SettingRow(when (s.filter) {
+            ScreenFilter.NONE -> null
+            ScreenFilter.FILM -> "A FILM PHOTO LOOK: SOFT BLACKS, GRAIN, COLOR FRINGES"
+            ScreenFilter.CINE -> "NIGHT FILM: COOL BLUES AND A RED GLOW AROUND BRIGHT THINGS"
+            ScreenFilter.CRT -> "A GENTLE TUBE SCREEN: FAINT SCANLINES AND DARKER EDGES"
+        }) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                 for (f in ScreenFilter.entries)
                     LiftTile(f.name, s.filter == f, { onUpdate { it.copy(filter = f) } }, Modifier.weight(1f), tag = "filter_${f.name}") { FilterArt(f) }
@@ -1445,18 +1450,36 @@ fun FiltersPage(s: Settings, onUpdate: Update) {
     }
 }
 
-/** A small picture of a filter: the same bands of color, bright and clean for NONE, faded, warm-cornered and grainy for FILM. */
+/** A small picture of a filter: bright clean bands for NONE; faded, warm-cornered and grainy for FILM; night blues with a red halo
+ *  for CINE; scanlines and dark edges for CRT. */
 @Composable
 private fun FilterArt(f: ScreenFilter) = Canvas(Modifier.fillMaxSize()) {
-    val film = f == ScreenFilter.FILM
-    val bands = if (film) listOf(Color(0xFF6B4A40), Color(0xFF4A5068), Color(0xFF5F6A4A)) else listOf(Color(0xFFFF5A60), Color(0xFF3D6BFF), Color(0xFF3DD6C6))
+    val bands = when (f) {
+        ScreenFilter.FILM -> listOf(Color(0xFF6B4A40), Color(0xFF4A5068), Color(0xFF5F6A4A))
+        ScreenFilter.CINE -> listOf(Color(0xFF141C36), Color(0xFF22345E), Color(0xFF102A40))
+        else -> listOf(Color(0xFFFF5A60), Color(0xFF3D6BFF), Color(0xFF3DD6C6))
+    }
     drawRect(androidx.compose.ui.graphics.Brush.linearGradient(bands))
-    if (!film) return@Canvas
-    drawCircle(Color(0x30FFDCA0), size.minDimension * .45f, Offset.Zero)
     val dot = 1.dp.toPx()
-    repeat(220) { i ->
-        val x = ((i * 7919) % 1000) / 1000f * size.width; val y = ((i * 104729) % 997) / 997f * size.height
-        drawRect(Color.White.copy(alpha = .08f + (i % 5) * .03f), Offset(x, y), androidx.compose.ui.geometry.Size(dot, dot))
+    when (f) {
+        ScreenFilter.FILM -> {
+            drawCircle(Color(0x30FFDCA0), size.minDimension * .45f, Offset.Zero)
+            repeat(220) { i ->
+                val x = ((i * 7919) % 1000) / 1000f * size.width; val y = ((i * 104729) % 997) / 997f * size.height
+                drawRect(Color.White.copy(alpha = .08f + (i % 5) * .03f), Offset(x, y), androidx.compose.ui.geometry.Size(dot, dot))
+            }
+        }
+        ScreenFilter.CINE -> {
+            val r = size.minDimension * .42f
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x99FF4A36), Color.Transparent), center, r), r, center)
+            drawCircle(Color(0xFFF2F4FA), size.minDimension * .08f, center)
+        }
+        ScreenFilter.CRT -> {
+            var y = 0f
+            while (y < size.height) { drawRect(Color(0x38000000), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, dot)); y += 2 * dot }
+            drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.Transparent, Color(0x66000000)), center, size.maxDimension * .7f))
+        }
+        ScreenFilter.NONE -> Unit
     }
 }
 

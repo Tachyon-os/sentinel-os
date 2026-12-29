@@ -42,7 +42,7 @@ enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
 enum class AppLook { SOFT, CLASSIC }
 
 /** SCREEN FILTER: a look laid over everything Sentinel draws. New ones go at the end: theme codes count on the order. */
-enum class ScreenFilter { NONE, FILM }
+enum class ScreenFilter { NONE, FILM, CINE, CRT }
 
 /** How the LOCK gesture locks: the accessibility service, Shizuku pressing the power key, or the service turned on only while it locks. */
 enum class LockWay { ACCESSIBILITY, SHIZUKU, ON_DEMAND }
