@@ -175,11 +175,12 @@ fun UnitsHandle(kit: HomeKit, modifier: Modifier = Modifier) {
 /** The bottom of a style: the UNITS handle, then the dock when the home has one. */
 @Composable
 fun ColumnScope.HomeFoot(kit: HomeKit) {
-    UnitsHandle(kit, Modifier.align(Alignment.CenterHorizontally))
+    // SPLIT carries the INDEX button in the dock itself, so the handle steps aside
+    if (!(kit.s.dockOn && kit.s.dockStyle == dev.tachyon.sentinel.data.DockStyle.SPLIT)) UnitsHandle(kit, Modifier.align(Alignment.CenterHorizontally))
     if (kit.s.dockOn) {
         Spacer(Modifier.height(4.dp))
         // the styles sit 14 dp from the edges; the dock keeps SENTINEL's 24, so it is the same size on every home
-        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold) }
+        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold, onIndex = { kit.index(false) }) }
     } else Spacer(Modifier.height(8.dp))
 }
 

@@ -1,5 +1,17 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import dev.tachyon.sentinel.ui.theme.fill2
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.data.IconShape
 import androidx.compose.foundation.shape.CircleShape
 import kotlin.math.abs
@@ -9,7 +21,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -82,14 +93,14 @@ val LocalMonoIcon = androidx.compose.runtime.staticCompositionLocalOf<(String) -
 fun DockPreview(apps: List<AppEntry>, s: Settings, modifier: Modifier = Modifier) {
     val load = LocalAppIcon.current; val t = LocalTokens.current
     if (apps.isEmpty()) return
-    Box(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(t.bg, t.line(.06f))), RoundedCornerShape(18.dp)).padding(14.dp).testTag("dockPreview")) {
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(t.bg, t.line(.06f)))).padding(14.dp).testTag("dockPreview")) {
         Dock(apps, s, emptyMap(), { load(it, s) }, {}, {})
     }
 }
 
 @Composable
 fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit,
-         onSwap: ((String, String) -> Unit)? = null) {
+         onSwap: ((String, String) -> Unit)? = null, onIndex: (() -> Unit)? = null) {
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     // DRAG TO SWAP: a hold lifts the app; dragged onto another and let go, the two trade places; let go where it was, the hold menu opens
@@ -98,14 +109,11 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     val line = t.line(.3f)
     // the 1.3 look: the same soft fill and hairline as the readouts; the strip's dividers in that hairline
     val soft = s.soft; val edge = softEdge()
-    // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
-    val row = when (s.dockStyle) {
-        DockStyle.RAIL -> if (soft) Modifier.softPanel(22.dp).padding(horizontal = 4.dp) else Modifier.border(1.dp, line)
-        DockStyle.TRAY -> if (soft) Modifier.softPanel(26.dp).padding(12.dp)
-            else RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
-        else -> Modifier
-    }
-    Row(Modifier.fillMaxWidth().then(row).then(if (onSwap == null) Modifier else Modifier.pointerInput(apps) {
+    val style = s.dockStyle
+    // TAB BAR marks the app opened last from the dock
+    var last by remember { mutableStateOf<String?>(null) }
+    val open: (String) -> Unit = { last = it; onOpen(it) }
+    val swap = if (onSwap == null) Modifier else Modifier.pointerInput(apps) {
         // watches the finger before the apps do, so a lifted app follows it and the tap under it never fires
         awaitEachGesture {
             var from: Float? = null
@@ -126,41 +134,111 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
                 }
             }
         }
-    }), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {
-        apps.forEachIndexed { i, app ->
-        // the cell grows with the icon so bigger icons never touch the frame
-        val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
-        val label = if (s.dockLabel == DockLabel.ICON) 0 else 26
-        val tall = (iconDp + label + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
-        val cell = when (s.dockStyle) {
-            DockStyle.BRACKETS -> if (soft) Modifier.height(tall).softPanel(18.dp) else Modifier.height(tall).brackets(t.fg)
-            DockStyle.RAIL -> Modifier.height(tall).drawBehind {
-                val gap = if (soft) 12.dp.toPx() else 0f
-                if (i > 0) drawLine(if (soft) edge else line, Offset(0f, gap), Offset(0f, size.height - gap), 1.dp.toPx())
-            }
-            DockStyle.MINIMAL -> Modifier.height(tall)
-            // like iOS: only the tray behind the apps, nothing round each one; it wraps its icons
-            DockStyle.TRAY -> Modifier
-        }
+    }
+    val iconSize = (if (style == DockStyle.CHIPS) 30 else s.iconSize.dp).dp
+    val names = s.dockLabel != DockLabel.ICON && style != DockStyle.ISLAND
+    val icons = s.dockLabel != DockLabel.NAME || style == DockStyle.ISLAND || style == DockStyle.CHIPS
+
+    /** One app: its icon with its badge (or FLOAT's dot), its name under it or, in CHIPS, beside it. */
+    @Composable fun Cell(app: AppEntry, i: Int, modifier: Modifier) {
         val lifted = drag.key == app.key
-        HudButton({ onOpen(app.key) }, Modifier.weight(1f).zIndex(if (lifted) 1f else 0f).onGloballyPositioned { c -> centers[app.key] = c.positionInParent().x + c.size.width / 2f }
+        HudButton({ open(app.key) }, modifier.zIndex(if (lifted) 1f else 0f).onGloballyPositioned { c -> centers[app.key] = c.positionInRoot().x + c.size.width / 2f }
             .graphicsLayer { translationX = if (lifted) drag.dx else 0f; scaleX = if (lifted) 1.12f else 1f; scaleY = scaleX }
-            .then(if (drag.over == app.key) Modifier.border(2.dp, t.fg, RoundedCornerShape(16.dp)) else Modifier).then(cell).testTag("dock_${app.key}"),
+            .then(if (drag.over == app.key) Modifier.border(2.dp, t.fg, RoundedCornerShape(16.dp)) else Modifier).testTag("dock_${app.key}"),
             label = app.label(s), onLongClick = { if (onSwap == null) onHold(app.key) else drag.key = app.key }) {
             // with no icon, the badge sits in the corner of the cell
-            if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                // the badge sits on the icon's top corner, in front of it
-                // the same icon size in every style; the tray only sits behind them
-                if (s.dockLabel != DockLabel.NAME) Box {
-                    AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
-                    alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
+            if (!icons) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
+            val parts = @Composable {
+                // the badge sits on the icon's top corner, in front of it; the same icon size in every style but CHIPS
+                if (icons) Box {
+                    val round = style == DockStyle.ISLAND
+                    AppIcon(app.key, s, icon, iconSize, if (round) Modifier.clip(CircleShape) else if (style == DockStyle.FLOAT) Modifier.shadow(10.dp, RoundedCornerShape(iconSize * .3f), clip = false) else Modifier, pin = true)
+                    if (style != DockStyle.FLOAT) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
                 }
-                if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em, raw = true)
+                if (names || style == DockStyle.CHIPS) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (!icons) 12.sp else 10.sp, spacing = 0.06.em, raw = true,
+                    color = if (style == DockStyle.TABBAR && last != app.key) t.dim else t.fg)
+            }
+            if (style == DockStyle.CHIPS) Row(Modifier.padding(start = 6.dp, end = 12.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) { parts() }
+            else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                parts()
+                // FLOAT: a soft floor under the icon, and a dot for news in place of the count
+                if (style == DockStyle.FLOAT) Box(Modifier.size(5.dp).clip(CircleShape).background(if (app.key in alerts) fill2() else Color.Transparent))
             }
         }
+    }
+
+    // the cell grows with the icon so bigger icons never touch the frame
+    val tall = ((if (icons) s.iconSize.dp else 0) + (if (names) 26 else 0) + if (style == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
+    when (style) {
+        // ISLAND: a capsule that hugs round icons, in the middle; the names sit under it
+        DockStyle.ISLAND -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            Row((if (soft) Modifier.softPanel(99.dp) else RoundedCornerShape(99.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.12f)), it) })
+                .then(swap).padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
+                apps.forEachIndexed { i, a -> Cell(a, i, Modifier) }
+            }
+            if (s.dockLabel != DockLabel.ICON) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                apps.forEach { a -> Box(Modifier.width(iconSize), Alignment.Center) { HudText(a.label(s), size = 9.sp, spacing = 0.04.em, raw = true) } }
+            }
+        }
+        // CHIPS: icon and name side by side as pills, in a row that scrolls
+        DockStyle.CHIPS -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).then(swap), Arrangement.spacedBy(Gap.S)) {
+            apps.forEachIndexed { i, a -> Cell(a, i, Modifier.height(44.dp).then(if (soft) Modifier.softPanel(16.dp) else Modifier.clip(RoundedCornerShape(16.dp)).background(t.line(.08f)))) }
+        }
+        // SPLIT: two islands with a round INDEX button between them, so the dock and the handle are one row
+        DockStyle.SPLIT -> Row(Modifier.fillMaxWidth().height(tall).then(swap), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            val half = (apps.size + 1) / 2
+            @Composable fun Half(list: List<IndexedValue<AppEntry>>) = Row(Modifier.weight(1f).fillMaxHeight().then(if (soft) Modifier.softPanel(24.dp) else Modifier.border(1.dp, line, RoundedCornerShape(24.dp))), verticalAlignment = Alignment.CenterVertically) {
+                list.forEach { (i, a) -> Cell(a, i, Modifier.weight(1f)) }
+            }
+            Half(apps.withIndex().take(half))
+            HudButton({ onIndex?.invoke() }, Modifier.size(iconSize + 12.dp).clip(CircleShape).background(t.fg).testTag("dockIndex"), label = "Open the INDEX") {
+                LineIcon(Lucide.GRID, size = 18.dp, color = t.bg)
+            }
+            Half(apps.withIndex().drop(half))
+        }
+        // TAB BAR: edge to edge at the foot of the screen, its panel running down under the nav bar; the app opened last gets the bar on top
+        DockStyle.TABBAR -> Row(Modifier.wider(Gap.Page).drawBehind {
+            drawRect(t.panel, size = androidx.compose.ui.geometry.Size(size.width, size.height + 120.dp.toPx()))
+            drawLine(t.line(.12f), Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+        }.then(swap).padding(horizontal = 6.dp)) {
+            apps.forEachIndexed { i, a ->
+                Cell(a, i, Modifier.weight(1f).height(tall).drawBehind {
+                    if (last == a.key) drawRoundRect(fill2(), Offset(size.width * .3f, 0f), androidx.compose.ui.geometry.Size(size.width * .4f, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
+                })
+            }
+        }
+        // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL and FLOAT: no frames · TRAY: one rounded tray behind the apps
+        else -> {
+            val row = when (style) {
+                DockStyle.RAIL -> if (soft) Modifier.softPanel(22.dp).padding(horizontal = 4.dp) else Modifier.border(1.dp, line)
+                DockStyle.TRAY -> if (soft) Modifier.softPanel(26.dp).padding(12.dp)
+                    else RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
+                else -> Modifier
+            }
+            Row(Modifier.fillMaxWidth().then(row).then(swap), Arrangement.spacedBy(when (style) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {
+                apps.forEachIndexed { i, a ->
+                    val cell = when (style) {
+                        DockStyle.BRACKETS -> if (soft) Modifier.height(tall).softPanel(18.dp) else Modifier.height(tall).brackets(t.fg)
+                        DockStyle.RAIL -> Modifier.height(tall).drawBehind {
+                            val gap = if (soft) 12.dp.toPx() else 0f
+                            if (i > 0) drawLine(if (soft) edge else line, Offset(0f, gap), Offset(0f, size.height - gap), 1.dp.toPx())
+                        }
+                        // like iOS: only the tray behind the apps, nothing round each one; it wraps its icons
+                        DockStyle.TRAY -> Modifier
+                        else -> Modifier.height(tall + if (style == DockStyle.FLOAT) 8.dp else 0.dp)
+                    }
+                    Cell(a, i, Modifier.weight(1f).then(cell))
+                }
+            }
         }
     }
+}
+
+/** Lays the content out [by] wider on each side than the space it gets, so a bar can run past the page's padding to the screen's edges. */
+private fun Modifier.wider(by: Dp) = layout { m, c ->
+    val extra = by.roundToPx() * 2
+    val p = m.measure(c.copy(minWidth = c.maxWidth + extra, maxWidth = c.maxWidth + extra))
+    layout(c.maxWidth, p.height) { p.place(-extra / 2, 0) }
 }
 
 /** Icons already loaded, by app and look: a row scrolled back into view shows its icon at once, with no trip off the main thread. */

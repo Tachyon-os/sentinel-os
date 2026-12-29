@@ -75,7 +75,7 @@ enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
 enum class HomeSearch { OFF, BESIDE, JOINED }
 /** The tile behind THEMED icons. */
 enum class IconShape { ROUND, SQUIRCLE, SQUARE }
-enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
+enum class DockStyle(val label: String) { BRACKETS("BRACKETS"), RAIL("RAIL"), MINIMAL("MINIMAL"), TRAY("TRAY"), ISLAND("ISLAND"), CHIPS("CHIPS"), SPLIT("SPLIT"), FLOAT("FLOAT"), TABBAR("TAB BAR") }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
 

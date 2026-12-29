@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.DockStyle
+import androidx.compose.ui.test.performClick
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.dockApps
@@ -36,10 +38,12 @@ class HomeTargetsTest {
     private val keys = apps.map { it.key }
     private var s by mutableStateOf(Settings(dock = keys))
     private val held = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
+    private var indexed = 0
 
     private fun dock() = rule.setContent {
         HudTheme(s, 12, null) {
-            Box(Modifier.width(330.dp)) { Dock(dockApps(apps, s), s, emptyMap(), { null }, {}, { held += it }, onSwap = if (s.layoutLock) null else { a, b -> s = s.swapDock(a, b) }) }
+            Box(Modifier.width(330.dp)) { Dock(dockApps(apps, s), s, emptyMap(), { null }, { opened += it }, { held += it }, onSwap = if (s.layoutLock) null else { a, b -> s = s.swapDock(a, b) }, onIndex = { indexed++ }) }
         }
     }
 
@@ -60,6 +64,24 @@ class HomeTargetsTest {
         holdAndDrag(8)
         assertEquals(listOf(keys[2], keys[1], keys[0]), s.dock)
         assertEquals(emptyList<String>(), held)
+    }
+
+    @Test fun everyDockStyleOpensItsApps() {
+        dock()
+        for (style in DockStyle.entries) {
+            s = s.copy(dockStyle = style); rule.waitForIdle()
+            rule.onNodeWithTag("dock_${keys[1]}").performClick()
+        }
+        assertEquals(List(DockStyle.entries.size) { keys[1] }, opened)
+    }
+
+    @Test fun splitCarriesTheIndexButtonAndStillSwapsAcrossIt() {
+        s = s.copy(dockStyle = DockStyle.SPLIT)
+        dock()
+        rule.onNodeWithTag("dockIndex").performClick()
+        assertEquals(1, indexed)
+        holdAndDrag(8)
+        assertEquals(listOf(keys[2], keys[1], keys[0]), s.dock)
     }
 
     @Test fun holdAndLetGoOpensTheMenuInstead() {

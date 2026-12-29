@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -912,8 +914,9 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
             // sorted by time, then the styles sorted by what each signal asks of you
             for ((family, styles) in PanelStyle.entries.partition { !it.triaged }.let { (time, todo) -> listOf("BY TIME" to time, "BY WHAT TO DO" to todo) }) {
                 Caption(family)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
-                    for (style in styles) LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.width(84.dp), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
+                // four by time in a row, the six by what to do in two rows of three: no row scrolls, so every name shows whole
+                for (row in styles.chunked(if (styles.size > 4) 3 else 4)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    for (style in row) LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
                 }
             }
         }
@@ -985,7 +988,9 @@ private fun SignalsSample(s: Settings, quiet: Boolean) {
     val icons = remember { all.associate { it.pkg to letterIcon(it.app.take(1)) } }
     var cleared by remember(s.panelStyle) { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(cleared) { if (cleared.size == all.size) { delay(1200); cleared = emptySet() } }
-    Box(Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("signalsSample")) {
+    // one description for screen readers; the panel's own lists inside stay out of the page's semantics, so the page has one scroll
+    Box(Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("signalsSample")
+        .clearAndSetSemantics { contentDescription = "A sample of the SIGNALS panel" }) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = if (quiet) .15f else 1f }) {
             Box(Modifier.fillMaxWidth().weight(1f).shrunk(.74f)) {
                 SignalsPanel(all.filter { it.key !in cleared }, emptyList(), s, { _, pkg -> icons[pkg] }, onOpen = {}, onClear = { cleared = all.map { it.key }.toSet() }, onClose = {},

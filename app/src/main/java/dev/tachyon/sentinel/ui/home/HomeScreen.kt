@@ -331,7 +331,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 LineIcon(Lucide.SEARCH, size = 13.dp, color = readableAccent(t.bg))
             }
             val back = Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(pill)
-            when (s.homeSearch) {
+            // SPLIT carries the INDEX button in the dock itself, so the handle steps aside
+            val split = s.showDock && s.dockStyle == dev.tachyon.sentinel.data.DockStyle.SPLIT
+            if (!split) when (s.homeSearch) {
                 HomeSearch.OFF -> Units(Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).then(back))
                 // a button of its own, with an empty twin on the left so the handle stays centred
                 HomeSearch.BESIDE -> Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
@@ -346,7 +348,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (s.showDock) {
                 Spacer(Modifier.height(Gap.S))
                 Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu,
-                    onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } })
+                    onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } }, onIndex = { vm.open(View.INDEX) })
             }
         }
         // SENTINEL's readouts open the same sheet as the other homes' when held

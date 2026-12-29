@@ -219,11 +219,10 @@ class SettingsFlowTest {
     @Test fun theSignalsSampleIsThePanelInThePickedStyle() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         open("SIGNALS")
-        rule.onNodeWithTag("samplePanel").assertExists()
+        rule.onNodeWithTag("signalsSample").assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("panel_TABS"))
         rule.onNodeWithTag("panel_TABS").performClick()
         rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.PanelStyle.TABS, current.panelStyle) }
-        rule.onNodeWithTag("band_KNOW").assertExists()
         rule.onNodeWithText("SAMPLE · TABS · IT FOLLOWS EVERYTHING BELOW").assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("toggle_PREVIEWS"))
         rule.onNodeWithTag("toggle_PREVIEWS").performClick()
