@@ -42,7 +42,8 @@ class V12MoreTest {
         rule.mainClock.advanceTimeBy(3000)
         rule.onNodeWithText("43%").assertExists()
         rule.onNodeWithText("FULL IN 1H 20M").assertExists()
-        rule.mainClock.advanceTimeBy(1000)
+        // about 4 s in all: the fade in, the 3.3 s scene and the fade out
+        rule.mainClock.advanceTimeBy(1500)
         assertEquals(true, done)
     }
 }
