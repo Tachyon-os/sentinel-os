@@ -66,6 +66,25 @@ class SignalsFlowTest {
         rule.runOnIdle { assertEquals(listOf("m1", "m2", "m3"), gone) }
     }
 
+    // TRIAGE: people, codes and calls under ACT; parcels and music on one line under KNOW; the rest folds into one QUIET line
+    @Test fun triageSortsByWhatToDo() {
+        val gone = mutableListOf<String>()
+        val s = Settings(panelStyle = PanelStyle.TRIAGE)
+        val list = listOf(sig("c1", "com.chat", "Chat").copy(replies = emptyList()), sig("b1", "com.bank", "Bank").copy(code = "482913"),
+            sig("p1", "com.shop", "Shop", 4).copy(parcel = 2, title = "Headphones", text = "on the way"),
+            sig("m1", "com.mail", "Mail", 30).copy(title = "Report"), sig("n1", "com.news", "News", 40).copy(title = "Briefing"))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(list, emptyList(), s, { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }
+        rule.onNodeWithText("ACT · 2").assertExists()
+        rule.onNodeWithText("KNOW · 1").assertExists()
+        rule.onNodeWithText("3 / 5").assertExists()
+        rule.onNodeWithText("QUIET · 2").assertExists()
+        rule.onNodeWithTag("signal_m1").assertDoesNotExist()
+        rule.onNodeWithTag("quietRow").performClick()
+        rule.onNodeWithTag("signal_m1").assertExists()
+        rule.onNodeWithTag("clearQuiet").performClick()
+        rule.runOnIdle { assertEquals(listOf("m1", "n1"), gone) }
+    }
+
     @Test fun swipingLeftDismissesOneSignal() {
         val gone = mutableListOf<String>()
         rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig("k1", "com.whatsapp", "WhatsApp")), emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }

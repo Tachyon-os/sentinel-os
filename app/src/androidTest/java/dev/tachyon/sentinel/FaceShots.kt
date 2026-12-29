@@ -12,6 +12,7 @@ import dev.tachyon.sentinel.data.Pic
 import dev.tachyon.sentinel.data.Detail
 import androidx.compose.foundation.layout.height
 import dev.tachyon.sentinel.data.Theme
+import dev.tachyon.sentinel.data.PanelStyle
 import dev.tachyon.sentinel.data.Readout
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
@@ -149,17 +150,23 @@ class FaceShots {
             sig("c3", "pkg.chat", "Chat", "Leo", "sent a photo", 12), sig("p1", "pkg.parcel", "Parcel", "Out for delivery", "Arriving today, 14:00 to 18:00", 25),
             sig("m1", "pkg.mail", "Mail", "Ko-fi", "Someone bought you a coffee", 80))
         val pinned = base.copy(pins = listOf(list[5].pin(), Pin("w1", "pkg.weather", 0, "Rain from 16:00", "80% · take the long coat", now - 7_200_000, "Weather")))
-        var screen by mutableStateOf("signals")
+        var screen by mutableStateOf("signals"); var style by mutableStateOf(PanelStyle.ORIGINAL); var light by mutableStateOf(false)
+        val withCode = list + sig("b1", "pkg.bank", "Bank", "Bank", "Your login code is 482913", 1).copy(code = "482913")
         rule.setContent {
-            HudTheme(base, 12, null) {
+            val ss = base.copy(panelStyle = style, theme = if (light) Theme.LIGHT else base.theme)
+            HudTheme(ss, 12, null) {
                 Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) {
-                    if (screen == "signals") SignalsPanel(list, emptyList(), pinned, { _, _ -> icon }, {}, {}, {}, now = now)
+                    if (screen == "signals") SignalsPanel(if (style == PanelStyle.TRIAGE) withCode else list, emptyList(), pinned.copy(panelStyle = style, theme = ss.theme), { _, _ -> icon }, {}, {}, {}, now = now)
                     else WelcomeTour(base.copy(toured = false), Access(), Grants(), {}) {}
                 }
             }
         }
         rule.waitForIdle()
         save(dir, "screen_SIGNALS_PINS", "screen")
+        // TRIAGE, on the same signals, then light
+        style = PanelStyle.TRIAGE; rule.waitForIdle(); save(dir, "screen_SIGNALS_TRIAGE", "screen")
+        light = true; rule.waitForIdle(); save(dir, "screen_SIGNALS_TRIAGE_LIGHT", "screen")
+        style = PanelStyle.ORIGINAL; light = false
         screen = "tour"
         rule.waitForIdle()
         save(dir, "screen_TOUR", "screen")

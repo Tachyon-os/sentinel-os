@@ -985,6 +985,12 @@ private fun PanelArt(style: PanelStyle) {
                 for (k in n downTo 1) drawRoundRect(dim.copy(alpha = dim.alpha * (1f - k * .3f)), Offset(k * 5.dp.toPx(), top + 8.dp.toPx() + k * 4.dp.toPx()), Size(w - k * 10.dp.toPx(), 10.dp.toPx()), CornerRadius(5.dp.toPx()))
                 drawRoundRect(dim, Offset(0f, top), Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), top + 8.dp.toPx()))
             }
+            // a filled row with its button, two thin lines, then one outlined line for the rest
+            PanelStyle.TRIAGE -> {
+                drawRoundRect(dim, Offset.Zero, Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawRoundRect(c, Offset(w - 16.dp.toPx(), 4.dp.toPx()), Size(12.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
+                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 22.dp.toPx() + i * 7.dp.toPx()), Size(w * (.85f - i * .2f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
+                drawRoundRect(dim, Offset(0f, 38.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            }
             PanelStyle.TIMELINE -> {
                 drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
                 repeat(3) { i -> val y = i * 18.dp.toPx() + 7.dp.toPx(); drawCircle(c, 4.dp.toPx(), Offset(10.75.dp.toPx(), y)); drawRoundRect(dim, Offset(20.dp.toPx(), y - 2.dp.toPx()), Size(w - 20.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }

@@ -120,11 +120,15 @@ import androidx.compose.ui.draw.drawWithContent
 
 /** A row of the list: a section label, the update card, or a signal. */
 private sealed interface Item { val key: String }
-private data class Heading(val text: String) : Item { override val key get() = "label:$text" }
+private data class Heading(val text: String, val dim: Boolean = false) : Item { override val key get() = "label:${text.substringBefore(" ·")}" }
 private data object News : Item { override val key = "update" }
 private data class Entry(val row: SignalRow, val pinned: Boolean) : Item { override val key get() = row.key }
 /** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR. Keyed by its newest signal: an app can stack in two sections. */
 private data class StackTop(val id: String, val count: Int, val sig: Signal) : Item { override val key get() = "stack:${sig.key}" }
+/** TRIAGE: a signal to know about, on one line with where it stands. */
+private data class Known(val sig: Signal) : Item { override val key get() = "know:${sig.key}" }
+/** TRIAGE: everything that can wait, as one line that opens and clears them all. */
+private data class QuietLine(val list: List<Signal>) : Item { override val key = "quiet" }
 
 /**
  * SIGNALS: the notification panel that drops from the top. Pinned signals sit on top and outlive their notification;
@@ -159,15 +163,17 @@ fun SignalsPanel(
     var only by remember { mutableStateOf<String?>(null) }
     val fresh = s.panelStyle == PanelStyle.CARDS || s.panelStyle == PanelStyle.TIMELINE
     val stacks = s.panelStyle == PanelStyle.STACKS
+    val triage = s.panelStyle == PanelStyle.TRIAGE
+    var quietOpen by remember { mutableStateOf(false) }
     // ORIGINAL in the 1.3 look gets count tiles under its title; tap one to show only that kind
-    val tiles = s.soft && !fresh && !stacks
+    val tiles = s.soft && !fresh && !stacks && !triage
     var picked by remember { mutableStateOf(SignalKind.ALL) }
     val kind = if (tiles) picked else SignalKind.ALL
     val (pinned, rest) = remember(signals, s.pins, s.vips) { pinnedFirst(signals, s.pins).let { (p, r) -> p to peopleFirst(r, s.vips) } }
     val chips = remember(pinned, rest) { (pinned + rest).groupBy { "${it.pkg}/${it.userId}" }.map { (id, g) -> Triple(id, g.first(), g.size) } }
     // an app whose signals all went no longer filters
     val filter = only?.takeIf { id -> chips.any { it.first == id } }
-    val items = remember(pinned, rest, open, filter, kind, s.groupSignals, update != null, now, fresh, stacks) {
+    val items = remember(pinned, rest, open, filter, kind, s.groupSignals, update != null, now, fresh, stacks, triage, quietOpen) {
         fun shown(l: List<Signal>) = l.filter { (filter == null || "${it.pkg}/${it.userId}" == filter) && it.isOf(kind) }
         val all = filter == null && kind == SignalKind.ALL
         // missed calls (and, in the new styles, login codes) wait on top, under the pins
@@ -186,6 +192,15 @@ fun SignalsPanel(
             if (top.isNotEmpty() || (update != null && all)) add(Heading("PINNED"))
             if (update != null && all) add(News)
             top.forEach { add(Entry(SignalRow(it), true)) }
+            // TRIAGE sorts by what you have to do: ACT has its one button, KNOW is one line each, the rest is one QUIET line
+            if (triage) {
+                val (act, other) = shown(rest).partition { it.missed || it.code.isNotEmpty() || it.replies != null }
+                val (know, quiet) = other.partition { it.parcel in 0..3 || it.ongoing || it.media }
+                if (act.isNotEmpty()) { add(Heading("ACT · ${act.size}")); act.forEach { add(Entry(SignalRow(it), false)) } }
+                if (know.isNotEmpty()) { add(Heading("KNOW · ${know.size}", dim = true)); know.forEach { add(Known(it)) } }
+                if (quiet.isNotEmpty()) { add(Heading("QUIET · ${quiet.size}", dim = true)); add(QuietLine(quiet)); if (quietOpen) addAll(signalRows(quiet, open, s.groupSignals).map { Entry(it, false) }) }
+                return@buildList
+            }
             if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
             if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
             if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); addAll(rows(recent)) }
@@ -233,7 +248,10 @@ fun SignalsPanel(
                 notes.forEachIndexed { i, note -> item("note_$i") { NoteCard(note, Modifier.animateItem()) { onClearNote(i) } } }
                 items(items, key = { it.key }) { item ->
                     when (item) {
-                        is Heading -> SectionLabel(item.text)
+                        is Heading -> SectionLabel(item.text, item.dim)
+                        is Known -> KnownRow(item.sig, nameOf(item.sig), agoText(now, item.sig.time), iconOf, appFor[item.sig.pkg to item.sig.userId], s,
+                            Modifier.animateItem(), { if (!item.sig.gone) onOpen(item.sig) }) { onDismiss(item.sig) }
+                        is QuietLine -> QuietRow(item.list.map(::nameOf).distinct(), item.list.size, quietOpen, Modifier.animateItem(), { quietOpen = !quietOpen }) { item.list.forEach(onDismiss) }
                         is News -> update?.let { PinnedUpdate(it) }
                         is StackTop -> StackTopRow(nameOf(item.sig), item.count, { open = open - item.id }) { rest.filter { "${it.pkg}/${it.userId}" == item.id }.forEach(onDismiss) }
                         is Entry -> {
@@ -286,6 +304,40 @@ private fun StackTopRow(name: String, count: Int, onFold: () -> Unit, onClear: (
     }
 }
 
+/** TRIAGE's KNOW: the app, its signal on one line, where it stands (a parcel's step, PLAYING, or its age) and ×. */
+@Composable
+private fun KnownRow(sig: Signal, name: String, ago: String, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?, s: Settings, modifier: Modifier, onTap: () -> Unit, onDismiss: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    HudButton(onTap, modifier.fillMaxWidth().testTag("know_${sig.key}"), label = name) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            AppTile(sig, app, icon, s, 26.dp)
+            HudText(listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" · "), Modifier.weight(1f), size = 11.sp, color = t.soft, spacing = 0.02.em, raw = true)
+            HudText(when { sig.parcel >= 0 -> "${sig.parcel + 1} / 5"; sig.media -> "PLAYING"; else -> ago }, size = 9.sp, color = accent, spacing = 0.16.em)
+            HudButton(onDismiss, Modifier.size(32.dp), label = "Clear $name") { Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 12.dp, color = t.dim, stroke = 2f) } }
+        }
+    }
+}
+
+/** TRIAGE's QUIET: how many can wait and from which apps; a tap shows them, CLEAR clears them all. */
+@Composable
+private fun QuietRow(names: List<String>, count: Int, open: Boolean, modifier: Modifier, onToggle: () -> Unit, onClear: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(16.dp)
+    Row(modifier.fillMaxWidth().clip(shape).border(1.dp, t.line(.12f), shape).padding(start = 12.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        HudButton(onToggle, Modifier.weight(1f).testTag("quietRow"), label = if (open) "Fold the quiet signals" else "Show the quiet signals") {
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HudText("$count", size = 10.sp, display = true, spacing = 0.em)
+                    HudText(names.take(3).joinToString(", ") + if (names.size > 3) " +${names.size - 3}" else "", size = 10.sp, spacing = 0.12.em, raw = true)
+                }
+                HudText(if (open) "TAP TO FOLD" else "TAP TO SEE THEM", size = 8.sp, color = t.dim, spacing = 0.2.em)
+            }
+        }
+        HudButton(onClear, Modifier.height(34.dp).clip(RoundedCornerShape(11.dp)).background(t.line(.08f)).testTag("clearQuiet"), label = "Clear all $count quiet signals") {
+            HudText("CLEAR", Modifier.padding(horizontal = Gap.M), size = 9.sp, spacing = 0.2.em)
+        }
+    }
+}
+
 /** One chip per app with how many it has; tapping one shows only that app, tapping it again shows all. */
 @Composable
 private fun Chips(
@@ -311,10 +363,10 @@ private fun Chips(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(text: String, dim: Boolean = false) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = Gap.M, bottom = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-        Box(Modifier.size(3.dp, 11.dp).background(LocalAccent.current))
+        Box(Modifier.size(3.dp, 11.dp).background(if (dim) t.dim else LocalAccent.current))
         HudText(text, size = 9.sp, color = t.dim, spacing = 0.28.em)
         Box(Modifier.weight(1f).height(1.dp).background(t.line(.1f)))
     }
