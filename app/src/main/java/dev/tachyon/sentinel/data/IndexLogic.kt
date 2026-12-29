@@ -129,3 +129,19 @@ fun Settings.togglePrivate(key: String) = copy(privateApps = if (key in privateA
 
 /** The private units, in name order. */
 fun privateUnits(apps: List<AppEntry>, s: Settings) = apps.filter { it.key in s.privateApps }.sortedBy { it.label(s) }
+
+/**
+ * The INDEX's apps split into runs, each with the header over it (null for none): by kind when sorted by TYPE, by first letter
+ * with LETTER HEADERS on an A–Z or Z–A sort, otherwise one run with no header.
+ */
+fun runsOf(apps: List<AppEntry>, s: Settings): List<Pair<String?, List<AppEntry>>> = when {
+    s.sort == Sort.TYPE -> apps.groupConsecutive { "// ${it.type(s).title}" }
+    s.idx.letterHeads && (s.sort == Sort.AZ || s.sort == Sort.ZA) -> apps.groupConsecutive { "${letterOf(it.label(s))}" }
+    else -> listOf(null to apps)
+}
+
+private fun List<AppEntry>.groupConsecutive(head: (AppEntry) -> String): List<Pair<String?, List<AppEntry>>> {
+    val out = mutableListOf<Pair<String?, MutableList<AppEntry>>>()
+    for (a in this) { val h = head(a); if (out.lastOrNull()?.first != h) out += h to mutableListOf(); out.last().second += a }
+    return out
+}

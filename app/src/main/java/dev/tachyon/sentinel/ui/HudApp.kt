@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.data.indexNow
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.usesIn
 import dev.tachyon.sentinel.data.awayFrom
 import dev.tachyon.sentinel.data.inBedtime
 import dev.tachyon.sentinel.data.shownAt
@@ -381,7 +384,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 // round while it rises, square once it's open
                 shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
             }) {
-                IndexScreen(ui.apps, s, ui.uses, iconOf, vm::launch, vm::openMenu, vm::update, vm::close,
+                IndexScreen(ui.apps, s, if (s.indexNow == IndexStyle.SIGNAL) usesIn(s.idx.useRange, ui.uses, ui.useLog, java.time.LocalDate.now().toEpochDay()) else ui.uses, iconOf, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
                     unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) })
             }

@@ -67,7 +67,7 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
             val total = hours.sum() / 60_000; val top = hours.withIndex().maxBy { it.value }
             Detail("SCREEN", spanText(total), lines = "SCREEN ON" to "SINCE MIDNIGHT", caption = "EACH HOUR TODAY", pic = Pic.Hours(scaled(hours), java.time.LocalTime.now().hour, null),
                 tiles = listOf("BUSIEST HOUR" to if (top.value > 0) "%02d:00".format(top.index) else "--", "THIS HOUR" to spanText(hours[java.time.LocalTime.now().hour] / 60_000)))
-        } ?: Detail("SCREEN", "--", lines = "NEEDS" to "USAGE ACCESS (21)")
+        } ?: Detail("SCREEN", "--", lines = "NEEDS" to "USAGE ACCESS (22)")
         Readout.DAY -> {
             val from = dayStart(); val to = dayStart(1); val pct = dayPassed(now, from, to)
             Detail("DAY", "$pct%", "PASSED", weekdays[today.dayOfWeek.value - 1] to "${spanText((to - now) / 60_000)} LEFT", "MIDNIGHT TO MIDNIGHT", Pic.Cells(pct, emptyList()),
@@ -102,7 +102,7 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
             Detail("STOR", dataText(f.availableBytes), "FREE", "OF ${dataText(f.totalBytes)}" to "$pct% USED", "STORAGE", Pic.Ring(pct / 100f, dataText(used), dataText(f.availableBytes)),
                 listOf("USED" to dataText(used), "FREE" to dataText(f.availableBytes), "TOTAL" to dataText(f.totalBytes), "APPS" to "${unitCount(ui.apps, s)} UNITS"))
         } ?: Detail("STOR", "--")
-        Readout.DATA -> if (!ui.access.usage) Detail("DATA", "--", lines = "NEEDS" to "USAGE ACCESS (21)") else {
+        Readout.DATA -> if (!ui.access.usage) Detail("DATA", "--", lines = "NEEDS" to "USAGE ACCESS (22)") else {
             val zone = ZoneId.systemDefault()
             val days = (1..today.dayOfMonth).map { d -> today.withDayOfMonth(d).atStartOfDay(zone).toInstant().toEpochMilli().let { from -> mobileData(ctx, from, from + 86_400_000) ?: 0L } }
             val month = days.sum(); val limit = s.dataLimit.takeIf { it > 0 }?.let { it * 1_000_000_000L }
@@ -158,7 +158,7 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
                 pic = Pic.Hours(scaled(log.hours), java.time.LocalTime.now().hour, n / STEP_GOAL.toFloat()),
                 tiles = listOf("GOAL" to "%,d".format(STEP_GOAL), "LEFT" to "%,d".format((STEP_GOAL - n).coerceAtLeast(0)), "DISTANCE" to "~%.1f KM".format(n * .00075f),
                     "BEST HOUR" to (log.hours.withIndex().maxByOrNull { it.value }?.takeIf { it.value > 0 }?.let { "%02d:00".format(it.index) } ?: "--")))
-        } ?: Detail("STEPS", if (Steps.allowed(ctx)) "0" else "--", lines = if (Steps.allowed(ctx)) "COUNTING FROM NOW" to "" else "NEEDS" to "PHYSICAL ACTIVITY (21)")
+        } ?: Detail("STEPS", if (Steps.allowed(ctx)) "0" else "--", lines = if (Steps.allowed(ctx)) "COUNTING FROM NOW" to "" else "NEEDS" to "PHYSICAL ACTIVITY (22)")
         Readout.HDG -> heading?.let { d ->
             val deg = ((d % 360) + 360) % 360
             Detail("HDG", "%03d°".format(deg.toInt()), lines = compassPoint(deg) to "HOLD THE PHONE FLAT", caption = "COMPASS", pic = Pic.Compass(deg),
@@ -167,6 +167,6 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
         Readout.DEVS -> connectedGear(ctx)?.let { gear ->
             Detail("DEVS", "${gear.size}", "ON", (if (gear.isEmpty()) "NOTHING CONNECTED" else "CONNECTED") to "BLUETOOTH", caption = "EACH DEVICE",
                 tiles = gear.map { it.name.uppercase().take(18) to (it.battery?.let { b -> "$b%" } ?: "NO BATTERY INFO") })
-        } ?: Detail("DEVS", "--", lines = "NEEDS" to "BLUETOOTH ACCESS (21)")
+        } ?: Detail("DEVS", "--", lines = "NEEDS" to "BLUETOOTH ACCESS (22)")
     }
 }

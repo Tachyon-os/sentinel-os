@@ -189,7 +189,7 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
                 }, 2, hint = when {
                     s.vizSource == VizSource.BEAT -> "FOLLOWS THE SONG'S TEMPO · NO MIC NEEDED"
                     micGranted -> "REACTS TO THE SOUND ITSELF"
-                    else -> "LIVE NEEDS MICROPHONE ACCESS (21) · UNTIL THEN IT FOLLOWS THE BEAT"
+                    else -> "LIVE NEEDS MICROPHONE ACCESS (22) · UNTIL THEN IT FOLLOWS THE BEAT"
                 })
                 // like DIM and BLUR on WALLPAPER; the beat has no sensitivity, so it dims
                 Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },

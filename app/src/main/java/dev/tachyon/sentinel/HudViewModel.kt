@@ -95,6 +95,8 @@ data class Nav(
 data class UiState(
     val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
     val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null,
+    /** Opens per app per day for the last month, for SIGNAL's TODAY and WEEK. */
+    val useLog: Map<String, Int> = emptyMap(),
 )
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
@@ -114,8 +116,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val atmos = MutableStateFlow<Atmos?>(null)
 
     val ui: StateFlow<UiState> = combine(
-        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
-    ) { (s, apps, uses), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx) }
+        combine(store.settings, repo.apps, combine(usage.uses, usage.log, ::Pair), ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
+    ) { (s, apps, use), n, sig, acc, (track, wx) -> UiState(s, apps, use.first, n, sig, acc, track, wx, useLog = use.second) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {

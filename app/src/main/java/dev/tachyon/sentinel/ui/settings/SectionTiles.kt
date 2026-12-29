@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.indexNow
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -162,7 +163,7 @@ internal val tileLines = mapOf(
     "DISPLAY" to "THEME, NIGHT MODE AND MOTION", "PALETTE" to "THE COLORS OF THE WHOLE HUD", "CHRONO" to "CLOCK FACE AND TIME FORMAT", "TYPEFACE" to "THE TWO FONTS OF THE HUD",
     "ICONS" to "YOUR APPS' ICONS AND THE HUD'S", "WALLPAPER" to "BEHIND THE HOME", "FILTERS" to "A LOOK OVER EVERYTHING", "APPEARANCE" to "THE HOME AND INDEX STYLES", "ATMOS" to "WEATHER ON THE HOME SCREEN", "HOME" to "WHAT THE HOME SCREEN SHOWS",
     "READOUTS" to "THE THREE SLOTS UNDER THE CLOCK", "DOCK" to "THE APPS AT THE BOTTOM", "VISUALIZER" to "THE PLAYER AND ITS BARS", "GESTURES" to "SWIPES, TAPS AND HOLDS",
-    "INDEX" to "THE LIST OF EVERY APP", "HIDDEN UNITS" to "APPS KEPT OUT OF SIGHT", "SIGNALS" to "THE NOTIFICATION PANEL", "SYSTEM" to "SOUNDS, HAPTICS AND UPDATES",
+    "INDEX" to "THE LIST OF EVERY APP", "SEARCH" to "FINDING AND OPENING APPS", "HIDDEN UNITS" to "APPS KEPT OUT OF SIGHT", "SIGNALS" to "THE NOTIFICATION PANEL", "SYSTEM" to "SOUNDS, HAPTICS AND UPDATES",
     "IDENTITY" to "YOUR UNIT AND THE START-UP", "BACKUP" to "SAVE AND RESTORE EVERYTHING", "ACCESS" to "ONLY WHAT SENTINEL NEEDS",
     "LANGUAGE" to "THE LANGUAGE SENTINEL SPEAKS",
 )
@@ -236,7 +237,8 @@ private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: 
         "VISUALIZER" -> Row(Modifier.height(14.dp), Arrangement.spacedBy(2.dp), Alignment.Bottom) {
             listOf(6, 11, 8, 14, 5, 9).forEach { Box(Modifier.width(3.dp).height(it.dp).clip(RoundedCornerShape(1.dp)).background(ink)) }
         }
-        "INDEX" -> Word(when (s.sort) { Sort.AZ -> "A–Z"; Sort.ZA -> "Z–A"; else -> s.sort.name })
+        "INDEX" -> Word(s.indexNow.name)
+        "SEARCH" -> Word(if (s.searchBottom) "BOTTOM" else "TOP")
         "HIDDEN UNITS" -> Word(if (s.hidden.isEmpty()) "NONE" else "${s.hidden.size} HIDDEN")
         "SIGNALS" -> Word(s.panelStyle.name)
         "SYSTEM" -> Word(dev.tachyon.sentinel.BuildConfig.VERSION_NAME.substringAfterLast('-').replace("beta", "β"))

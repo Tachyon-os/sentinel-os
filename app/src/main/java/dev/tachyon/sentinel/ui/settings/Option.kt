@@ -286,14 +286,14 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
 val sectionGroups = linkedMapOf(
     "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "FILTERS", "APPEARANCE"),
     "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
-    "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
+    "APPS" to listOf("GESTURES", "INDEX", "SEARCH", "HIDDEN UNITS", "SIGNALS"),
     "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS", "LANGUAGE"),
 )
 
 internal val sectionIcons = mapOf(
     "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "FILTERS" to Lucide.APERTURE, "APPEARANCE" to Lucide.GRID,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
-    "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
+    "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "SEARCH" to Lucide.SEARCH, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
     "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD, "LANGUAGE" to Lucide.LANGUAGES,
 )
 
@@ -368,7 +368,8 @@ private val sectionWords = mapOf(
     "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage",
     "DOCK" to "favorites favourites dock style brackets rail minimal tray slots labels names",
     "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick swipe left swipe right side page weather page month",
-    "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match",
+    "INDEX" to "app list all apps folders folder group app icons list apps drawer sort packages alphabet letters scroll strip focus search letter icons only names labels columns rows tiles pinned cards greeting sheet",
+    "SEARCH" to "search find bar top bottom thumb keyboard enter launch first filters remember auto launch open automatically unique match wait typing",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet",
     "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",

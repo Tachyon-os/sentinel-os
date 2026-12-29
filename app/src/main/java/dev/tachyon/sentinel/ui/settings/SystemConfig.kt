@@ -274,7 +274,7 @@ fun SystemConfig(
                     }
                     Group("LIMITS") {
                         if (Readout.DATA in s.slots) OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3,
-                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (21) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
+                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (22) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
                         OptionGroup("CHARGE ALERT", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
                             if (v > 0 && !access.alerts) grants.alerts()
                             onUpdate { it.copy(chargeAlert = v) }
@@ -322,16 +322,19 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("15", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
+                Section("15", "INDEX", "THE APP LIST · YOUR STYLE'S OWN OPTIONS · ICONS ONLY") { IndexPage(s, apps, onUpdate) }
             }
             item {
-                Section("16", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
+                Section("16", "SEARCH", "THE INDEX'S SEARCH BAR, TYPING AND AUTO LAUNCH") { SearchPage(s, onUpdate) }
             }
             item {
-                Section("17", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (21)") { SignalsPage(s, apps, onUpdate) }
+                Section("17", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
             }
             item {
-                Section("18", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · RESTART · FOCUS MODE") {
+                Section("18", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (22)") { SignalsPage(s, apps, onUpdate) }
+            }
+            item {
+                Section("19", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · RESTART · FOCUS MODE") {
                     // CHECKUP: a health check for the phone, on a page of its own
                     HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckup"), label = "Open CHECKUP") {
                         Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -369,11 +372,11 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("19", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
+                Section("20", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
             }
-            item { Section("20", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
-            item { Section("21", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
-            item { Section("22", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
+            item { Section("21", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
+            item { Section("22", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
+            item { Section("23", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
             if (open == null) item { CreatorCard() }
         }
         }

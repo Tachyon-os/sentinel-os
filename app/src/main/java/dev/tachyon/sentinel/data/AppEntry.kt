@@ -64,6 +64,8 @@ fun Settings.withLabel(key: String, draft: String): Settings =
 fun AppEntry.type(s: Settings): AppCategory = s.categories[key] ?: category
 
 fun AppEntry.label(s: Settings): String = s.labels[key]?.takeIf { it.isNotBlank() } ?: name.uppercase()
+/** The name as the app writes it, for COLUMNS' AS WRITTEN case. */
+fun AppEntry.written(s: Settings): String = s.labels[key]?.takeIf { it.isNotBlank() } ?: name
 
 private val weatherPkgs = listOf(
     "com.sec.android.daemonapp", "com.google.android.apps.weather", "com.miui.weather2", "com.oplus.weather", "com.coloros.weather2",

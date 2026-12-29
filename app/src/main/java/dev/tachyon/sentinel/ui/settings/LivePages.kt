@@ -1,5 +1,14 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.index.IndexScreen
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.SheetColor
+import dev.tachyon.sentinel.data.NameSize
+import dev.tachyon.sentinel.data.DeckLine
+import dev.tachyon.sentinel.data.Unused
+import dev.tachyon.sentinel.data.UseRange
+import dev.tachyon.sentinel.data.RowSize
+import dev.tachyon.sentinel.data.IndexKnobs
 import dev.tachyon.sentinel.data.folded
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -1138,7 +1147,7 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
         val a = atmos
         when {
             s.weather == WxMode.OFF -> Caption("NO WEATHER ON HOME")
-            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (21) OR A CITY BELOW" else "LOOKING…")
+            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (22) OR A CITY BELOW" else "LOOKING…")
             s.weather == WxMode.LINE -> WeatherLine(a, {})
             else -> WeatherPanel(a, s.wxUnit, {})
         }
@@ -1236,51 +1245,17 @@ private fun SourceCard(src: WxSource, s: Settings, temps: Map<WxSource, Int>, mo
 @Composable
 fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val t = LocalTokens.current
-    var query by remember { mutableStateOf("") }
-    var touching by remember { mutableStateOf(false) }
-    val list = remember(apps, s, query) { visibleApps(apps, s, query, true, emptyMap()).take(6) }
-    val load = LocalAppIcon.current; val accent = LocalAccent.current
-    // a little INDEX that follows every option; type to search it
-    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("miniIndex")) {
-        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 26.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            val bar = @Composable { TextBox(query, "SEARCH ${apps.size} APPS", "miniSearch") { query = it } }
-            if (!s.searchBottom) bar()
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                var last: Any? = null
-                list.forEachIndexed { i, a ->
-                    if (s.sort == Sort.TYPE && a.category != last) { last = a.category; HudText(a.category.name, size = 7.sp, color = t.dim, spacing = 0.24.em) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                        if (s.indexIcons) AppIcon(a.key, s, { load(it, s) }, 26.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            HudText(a.label(s), size = 11.sp, spacing = 0.12.em, raw = true)
-                            if (s.showPkg) HudText(a.pkg, size = 7.sp, color = t.dim, spacing = 0.02.em)
-                        }
-                        if (i == 0 && s.enterLaunch && query.isNotBlank()) HudText("ENTER ↵", size = 7.sp, color = accent, spacing = 0.16.em)
-                        if (s.sort == Sort.CUSTOM) HudText("≡", size = 12.sp, color = t.dim)
-                    }
-                }
-                if (list.isEmpty()) HudText("NO MATCH", size = 9.sp, color = t.dim, spacing = 0.2.em)
-            }
-            if (s.searchBottom) bar()
-        }
-        if (s.alphabet == AlphaMode.ALWAYS || s.alphabet == AlphaMode.TOUCH && touching)
-            Column(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).height(200.dp), Arrangement.SpaceBetween) {
-                "ACDMSW".forEach { HudText("$it", size = 7.sp, color = t.dim) }
-            }
-        if (s.alphabet == AlphaMode.TOUCH) Box(Modifier.align(Alignment.CenterEnd).size(26.dp, 200.dp).pointerInput(Unit) {
-            detectTapGestures(onPress = { touching = true; tryAwaitRelease(); delay(800); touching = false })
-        })
-    }
-    Caption(if (s.alphabet == AlphaMode.TOUCH) "TYPE TO SEARCH · TOUCH THE RIGHT EDGE FOR THE STRIP" else "TYPE TO SEARCH · IT FOLLOWS EVERY OPTION BELOW", Modifier.align(Alignment.CenterHorizontally))
-    Group("LIST") {
-        ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
-        SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
-                SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
-            }
-        }
-        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (21)"; else -> null }) {
+    val style = s.indexNow
+    val knob = { f: (IndexKnobs) -> IndexKnobs -> onUpdate { it.copy(idx = f(it.idx)) } }
+    IndexSample(s, apps)
+    Caption("YOUR INDEX · ${style.name} · IT FOLLOWS EVERYTHING BELOW", Modifier.align(Alignment.CenterHorizontally))
+    Group("ALL STYLES") {
+        ToggleRow("ICONS ONLY", s.iconsOnly, Modifier.testTag("iconsOnly"), hint = when {
+            !s.iconsOnly -> "NO NAMES UNDER THE APPS, JUST THEIR ICONS"
+            style == IndexStyle.COLUMNS || style == IndexStyle.BANDS -> "${style.name} · NAMES BY DESIGN · THIS TURNS IT INTO A GRID OF ICONS"
+            else -> "ON · HOLD AN APP TO SEE ITS NAME"
+        }) { v -> onUpdate { it.copy(iconsOnly = v) } }
+        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (22)"; else -> null }) {
             RowLabel("SORT")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 for ((sort, name) in listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM"))
@@ -1303,21 +1278,104 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                     }
             }
         }
-        // FOCUS SEARCH: hold the strip for only that letter's apps, slide off onto one to open it
-        ToggleRow("FOCUS SEARCH", s.focusSearch, hint = when {
-            s.alphabet == AlphaMode.OFF -> "NEEDS THE ALPHABET STRIP · TURN IT ON ABOVE"
-            s.focusSearch -> "HOLD THE STRIP TO SEE ONLY THAT LETTER'S APPS · SLIDE OFF IT ONTO ONE TO OPEN IT"
-            else -> "OFF · THE STRIP SCROLLS THE LIST TO THE LETTER"
-        }) { v -> onUpdate { it.copy(focusSearch = v) } }
-        if (s.focusSearch) SettingRow {
-            RowLabel("FOCUS LOOK")
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for ((look, name) in listOf(FocusLook.TILES to "TILES", FocusLook.ROWS to "ROWS"))
-                    LiftTile(name, s.focusLook == look, { onUpdate { it.copy(focusLook = look) } }, Modifier.weight(1f), height = 64.dp, tag = "focusLook_${look.name}") { FocusLookArt(look) }
+    }
+    Group("STYLE · ${style.name}") {
+        when (style) {
+            IndexStyle.SENTINEL -> {
+                OptionGroup("ROW SIZE", choices(s.idx.rowSize, RowSize.COMPACT to "COMPACT", RowSize.NORMAL to "NORMAL", RowSize.ROOMY to "ROOMY") { v -> knob { it.copy(rowSize = v) } }, 3, hint = "HOW TALL EACH ROW IS")
+                ToggleRow("LETTER HEADERS", s.idx.letterHeads, hint = "A SMALL LETTER OVER EACH RUN OF APPS") { v -> knob { it.copy(letterHeads = v) } }
+                ToggleRow("DIVIDERS", s.idx.dividers, hint = "A THIN LINE BETWEEN ROWS") { v -> knob { it.copy(dividers = v) } }
+                ToggleRow("SIGNAL COUNTS", s.idx.signalCounts, hint = "HOW MANY SIGNALS AN APP HAS WAITING, AT THE END OF ITS ROW") { v -> knob { it.copy(signalCounts = v) } }
+                ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
+                SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
+                        SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
+                    }
+                }
+                // FOCUS SEARCH: hold the strip for only that letter's apps, slide off onto one to open it
+                ToggleRow("FOCUS SEARCH", s.focusSearch, hint = when {
+                    s.alphabet == AlphaMode.OFF -> "NEEDS THE ALPHABET STRIP · TURN IT ON ABOVE"
+                    s.focusSearch -> "HOLD THE STRIP TO SEE ONLY THAT LETTER'S APPS · SLIDE OFF IT ONTO ONE TO OPEN IT"
+                    else -> "OFF · THE STRIP SCROLLS THE LIST TO THE LETTER"
+                }) { v -> onUpdate { it.copy(focusSearch = v) } }
+                if (s.focusSearch) SettingRow {
+                    RowLabel("FOCUS LOOK")
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        for ((look, name) in listOf(FocusLook.TILES to "TILES", FocusLook.ROWS to "ROWS"))
+                            LiftTile(name, s.focusLook == look, { onUpdate { it.copy(focusLook = look) } }, Modifier.weight(1f), height = 64.dp, tag = "focusLook_${look.name}") { FocusLookArt(look) }
+                    }
+                }
+            }
+            IndexStyle.CLASSIC -> {
+                OptionGroup("COLUMNS", choices(s.idx.classicCols, 3 to "3", 4 to "4", 5 to "5") { v -> knob { it.copy(classicCols = v) } }, 3, hint = "HOW MANY APPS ACROSS")
+                ToggleRow("TILES", s.idx.tiles, hint = "A SOFT SQUARE BEHIND EACH APP") { v -> knob { it.copy(tiles = v) } }
+                OptionGroup("NAME LINES", choices(s.idx.twoLines, false to "ONE", true to "TWO") { v -> knob { it.copy(twoLines = v) } }, 2, hint = "LONG NAMES ON ONE LINE OR WRAPPED ONTO TWO")
+                OptionGroup("GROUPS", choices(s.idx.byKind, false to "NONE", true to "BY KIND") { v -> knob { it.copy(byKind = v) } }, 2, hint = "ALL APPS IN ONE GRID, OR SPLIT BY KIND")
+                ToggleRow("NEW UNITS", s.idx.newUnits, hint = "APPS INSTALLED THIS WEEK, ON A CARD AT THE TOP") { v -> knob { it.copy(newUnits = v) } }
+            }
+            IndexStyle.SIGNAL -> {
+                OptionGroup("COUNTED OVER", choices(s.idx.useRange, UseRange.TODAY to "TODAY", UseRange.WEEK to "WEEK", UseRange.ALL to "ALL TIME") { v -> knob { it.copy(useRange = v) } }, 3,
+                    hint = if (s.idx.useRange == UseRange.ALL) "EVERY OPEN SINCE YOU STARTED USING SENTINEL" else "TODAY AND WEEK COUNT FROM THIS BETA ON")
+                ToggleRow("LETTER WHEEL", s.idx.letterWheel, hint = "SPIN IT TO SHOW ONE LETTER'S APPS") { v -> knob { it.copy(letterWheel = v) } }
+                ToggleRow("USE BARS", s.idx.useBars, hint = "A BAR AND A COUNT FOR HOW OFTEN YOU OPEN EACH") { v -> knob { it.copy(useBars = v) } }
+                OptionGroup("UNUSED APPS", choices(s.idx.unused, Unused.SHOW to "SHOW", Unused.FOLD to "FOLD", Unused.HIDE to "HIDE") { v -> knob { it.copy(unused = v) } }, 3, hint = "APPS YOU DIDN'T OPEN IN THAT TIME")
+                ToggleRow("RANK NUMBERS", s.idx.rankNumbers, hint = "01, 02, 03 IN FRONT OF THE TOP APPS") { v -> knob { it.copy(rankNumbers = v) } }
+            }
+            IndexStyle.DECK -> {
+                OptionGroup("PINNED CARDS", choices(s.idx.pins, 0 to "NONE", 3 to "3", 6 to "6") { v -> knob { it.copy(pins = v) } }, 3, hint = "YOUR FAVORITES ON BIG CARDS AT THE TOP")
+                OptionGroup("MOST USED CARD", choices(s.idx.deckLine, DeckLine.MOST_USED to "SHOW", DeckLine.NONE to "HIDE") { v -> knob { it.copy(deckLine = v) } }, 2, hint = "YOUR MOST USED APP IN THE HEADER, BY ITS COUNT")
+                ToggleRow("COLOR FILTER", s.idx.colorFilter, hint = "A DOT FOR EACH ICON COLOR · TAP ONE TO SHOW ONLY IT") { v -> knob { it.copy(colorFilter = v) } }
+                OptionGroup("COLUMNS", choices(s.idx.deckCols, 5 to "5", 6 to "6") { v -> knob { it.copy(deckCols = v) } }, 2, hint = "HOW MANY APPS ACROSS")
+                OptionGroup("GROUND", choices(s.idx.softGround, true to "SOFT", false to "PLAIN") { v -> knob { it.copy(softGround = v) } }, 2, hint = "THE COLOR UNDER THE CARDS")
+            }
+            IndexStyle.COLUMNS -> {
+                OptionGroup("COLUMNS", choices(s.idx.twoColumns, false to "ONE", true to "TWO") { v -> knob { it.copy(twoColumns = v) } }, 2, hint = "ONE LONG LIST OR TWO SIDE BY SIDE")
+                OptionGroup("NAME SIZE", choices(s.idx.columnsSize, NameSize.S to "S", NameSize.M to "M", NameSize.L to "L") { v -> knob { it.copy(columnsSize = v) } }, 3, hint = "HOW BIG THE NAMES ARE")
+                OptionGroup("CASE", choices(s.idx.caps, true to "CAPS", false to "AS WRITTEN") { v -> knob { it.copy(caps = v) } }, 2, hint = "NAMES IN CAPITALS OR AS THE APP WRITES THEM")
+                ToggleRow("ICONS", s.idx.columnsIcons, hint = "THE APP'S ICON NEXT TO ITS NAME") { v -> knob { it.copy(columnsIcons = v) } }
+                ToggleRow("LETTERS", s.idx.letters, hint = "A BIG LETTER OVER EACH RUN OF APPS") { v -> knob { it.copy(letters = v) } }
+                if (s.idx.letters) OptionGroup("LETTER COLOR", choices(s.idx.accentLetters, true to "ACCENT", false to "PLAIN") { v -> knob { it.copy(accentLetters = v) } }, 2)
+            }
+            IndexStyle.BRIEF -> {
+                ToggleRow("GREETING", s.idx.greeting, hint = "GOOD MORNING, AFTERNOON OR EVENING OVER THE SEARCH") { v -> knob { it.copy(greeting = v) } }
+                OptionGroup("MOST USED", choices(s.idx.mostUsed, 0 to "OFF", 4 to "4", 8 to "8") { v -> knob { it.copy(mostUsed = v) } }, 3, hint = "YOUR MOST USED APPS ON TOP")
+                ToggleRow("FILTER BY KIND", s.idx.kindFilter, hint = "PILLS FOR MEDIA, SOCIAL, WORK AND THE REST") { v -> knob { it.copy(kindFilter = v) } }
+                OptionGroup("COLUMNS", choices(s.idx.briefCols, 4 to "4", 5 to "5") { v -> knob { it.copy(briefCols = v) } }, 2, hint = "HOW MANY APPS ACROSS")
+                OptionGroup("CORNERS", choices(s.idx.round, false to "SOFT", true to "ROUND") { v -> knob { it.copy(round = v) } }, 2, hint = "HOW ROUND THE CARDS AND THE SEARCH ARE")
+            }
+            IndexStyle.BANDS -> {
+                OptionGroup("NAME SIZE", choices(s.idx.bandsSize, NameSize.S to "S", NameSize.M to "M", NameSize.L to "L") { v -> knob { it.copy(bandsSize = v) } }, 3, hint = "HOW BIG THE NAMES ARE")
+                OptionGroup("SHEET", choices(s.idx.sheet, SheetColor.SOFT to "SOFT", SheetColor.INK to "INK", SheetColor.ACCENT to "ACCENT") { v -> knob { it.copy(sheet = v) } }, 3, hint = "THE SHEET'S COLOR")
+                OptionGroup("ALIGN", choices(s.idx.alignRight, false to "LEFT", true to "RIGHT") { v -> knob { it.copy(alignRight = v) } }, 2, hint = "NAMES ON THE LEFT OR THE RIGHT")
+                ToggleRow("ICONS", s.idx.bandsIcons, hint = "A SMALL ICON BEFORE EACH NAME") { v -> knob { it.copy(bandsIcons = v) } }
+                ToggleRow("KINDS", s.idx.kinds, hint = "EACH APP'S KIND AT THE END OF ITS ROW") { v -> knob { it.copy(kinds = v) } }
             }
         }
     }
-    Group("SEARCH") {
+}
+
+/** The INDEX in the style you use, drawn at phone size and shown small: its top half, following every option on the page. */
+@Composable
+private fun IndexSample(s: Settings, apps: List<AppEntry>) {
+    val t = LocalTokens.current; val load = LocalAppIcon.current
+    Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).border(1.dp, t.line(.12f), RoundedCornerShape(24.dp)).testTag("miniIndex")
+        .clearAndSetSemantics { contentDescription = "A sample of your INDEX" }) {
+        Box(Modifier.fillMaxSize().layout { m, c ->
+            val w = 360.dp.roundToPx(); val h = 780.dp.roundToPx(); val k = c.maxWidth / w.toFloat()
+            val p = m.measure(Constraints.fixed(w, h))
+            layout(c.maxWidth, c.maxHeight) { p.placeWithLayer(0, 0) { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) } }
+        }) { IndexScreen(apps, s, emptyMap(), { load(it, s) }, {}, {}, {}, {}, style = s.indexNow, preview = true) }
+        // a sample to look at: the touches stop here
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+    }
+}
+
+/** SEARCH: where the INDEX's search bar sits, what typing does, and how a match opens; the same for every INDEX style. */
+@Composable
+fun ColumnScope.SearchPage(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    Group("THE BAR") {
         SettingRow {
             RowLabel("SEARCH BAR")
             Row(Modifier.fillMaxWidth().testTag("searchPlace"), Arrangement.spacedBy(Gap.S)) {
@@ -1329,6 +1387,8 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                     }
             }
         }
+    }
+    Group("TYPING") {
         SettingRow(if (s.keepFilters) "THE LAST FILTERS STAY WHEN YOU COME BACK" else null) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 SwitchTile("OPEN KEYBOARD", s.autoFocus, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(autoFocus = !it.autoFocus) } }
@@ -1336,6 +1396,8 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 SwitchTile("REMEMBER FILTERS", s.keepFilters, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(keepFilters = !it.keepFilters) } }
             }
         }
+    }
+    Group("OPENING") {
         ToggleRow("AUTO LAUNCH", s.autoLaunch, hint = when {
             s.autoLaunch -> "TYPING A NAME ONLY ONE APP MATCHES OPENS IT · ANY PART OF THE NAME, LIKE GPT FOR CHATGPT"
             s.enterLaunch -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"

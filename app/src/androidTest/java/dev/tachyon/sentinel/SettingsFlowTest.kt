@@ -41,6 +41,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.RowSize
 import dev.tachyon.sentinel.data.UiIcons
 import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.data.SettingsStore
@@ -476,5 +477,24 @@ class SettingsFlowTest {
         rule.onNodeWithText("GRANT FOR PRECISE", substring = true).assertExists()
         rule.onNodeWithTag("grant_LOCATION").performClick()
         rule.runOnIdle { assertTrue(asked) }
+    }
+
+    @Test fun theIndexPageShowsItsStyleOptionsAndIconsOnly() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("INDEX")
+        rule.onNodeWithTag("miniIndex").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconsOnly"))
+        rule.onNodeWithTag("iconsOnly").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("ROOMY"))
+        rule.onNodeWithText("ROOMY").performClick()
+        rule.runOnIdle { assertTrue(current.iconsOnly); assertEquals(RowSize.ROOMY, current.idx.rowSize) }
+        rule.onNodeWithTag("searchPlace").assertDoesNotExist()
+    }
+
+    @Test fun searchHasItsOwnSection() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SEARCH")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("searchPlace"))
+        rule.onNodeWithTag("searchPlace").assertExists()
     }
 }

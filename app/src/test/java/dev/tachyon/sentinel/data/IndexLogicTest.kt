@@ -314,4 +314,26 @@ class IndexLogicTest {
             "mono|pkg.maps/.Main#0", "#pkg.maps", "@pkg.maps/ic_a", "|null|pkg.phone/.Main#0", "|null|pkg.mapsplus/.Main#0", "#pkg.mapsplus", "mono|pkg.phone/.Main#0")
         assertEquals(cached.take(7), cached.filter { namesPackage(it, "pkg.maps") })
     }
+
+    @Test fun usesCountAllTimeTodayOrTheWeek() {
+        val all = mapOf("a" to 9, "b" to 4)
+        val log = mapOf(dayKey(100, "a") to 2, dayKey(97, "a") to 3, dayKey(90, "a") to 4, dayKey(100, "b") to 1)
+        assertEquals(all, usesIn(UseRange.ALL, all, log, 100))
+        assertEquals(mapOf("a" to 2, "b" to 1), usesIn(UseRange.TODAY, all, log, 100))
+        assertEquals(mapOf("a" to 5, "b" to 1), usesIn(UseRange.WEEK, all, log, 100))
+    }
+
+    @Test fun runsSplitByLetterOnlyWhenAskedAndByKindWhenSorted() {
+        val sorted = visibleApps(all, Settings(), "", true, emptyMap())
+        assertEquals(listOf<String?>(null), runsOf(sorted, Settings()).map { it.first })
+        assertEquals(listOf<String?>("C", "G", "M", "P"), runsOf(sorted, Settings(idx = IndexKnobs(letterHeads = true))).map { it.first })
+        assertEquals(sorted, runsOf(sorted, Settings(idx = IndexKnobs(letterHeads = true))).flatMap { it.second })
+    }
+
+    @Test fun newIndexOptionsKeepTodaysLook() {
+        val s = Settings()
+        assertEquals(false, s.iconsOnly)
+        assertEquals(RowSize.NORMAL, s.idx.rowSize)
+        assertEquals("Gmail", gmail.written(s))
+    }
 }

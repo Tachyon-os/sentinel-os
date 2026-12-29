@@ -1,4 +1,16 @@
 package dev.tachyon.sentinel.ui.index
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.tachyon.sentinel.data.SheetColor
+import dev.tachyon.sentinel.data.NameSize
+import dev.tachyon.sentinel.data.written
+import dev.tachyon.sentinel.data.DeckLine
+import androidx.compose.foundation.lazy.itemsIndexed
+import dev.tachyon.sentinel.data.Unused
+import dev.tachyon.sentinel.data.UseRange
+import dev.tachyon.sentinel.ui.Caption
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import dev.tachyon.sentinel.data.letterIndex
 import dev.tachyon.sentinel.ui.sheetColor
@@ -263,27 +275,28 @@ private fun IndexKit.Page(title: @Composable ColumnScope.() -> Unit, field: @Com
         if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.let { Box(Modifier.foldAway(fold)) { it() } }; field() }
     }
 
-/** An app as its icon with the name under it. */
+/** An app as its icon with the name under it, or the icon alone with ICONS ONLY; [tile] puts a soft square behind it, [lines] lets a long name wrap. */
 @Composable
-private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, label: Float = 8.5f) {
+private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, label: Float = 8.5f, tile: Boolean = false, lines: Int = 1) {
     val t = LocalTokens.current
-    HudButton({ launch(a.key) }, modifier, label = a.label(s), onLongClick = { hold(a.key) }) {
-        Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    HudButton({ launch(a.key) }, modifier.then(if (tile) Modifier.padding(3.dp).softPanel(16.dp) else Modifier), label = a.label(s), onLongClick = { hold(a.key) }) {
+        Column(Modifier.padding(vertical = if (tile) 8.dp else 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box {
                 AppIcon(a.key, s, icon, size)
                 alerts[a.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp)) }
             }
             // a little room either side, so two long names never run into each other
-            HudText(a.label(s), Modifier.padding(horizontal = 4.dp), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true, scroll = false)
+            if (!s.iconsOnly) HudText(a.label(s), Modifier.padding(horizontal = 4.dp), size = label.sp, color = t.fg, spacing = 0.1.em, style = TextStyle(textAlign = TextAlign.Center), maxLines = lines, raw = true, scroll = false)
         }
     }
 }
 
 /** An app as one rounded row: icon, name, waiting signals, and [end]. */
 @Composable
-private fun IndexKit.Line(a: AppEntry, size: Dp = s.indexIconSize.dp.dp, end: @Composable RowScope.() -> Unit = {}) {
+private fun IndexKit.Line(a: AppEntry, size: Dp = s.indexIconSize.dp.dp, lead: String? = null, end: @Composable RowScope.() -> Unit = {}) {
     HudButton({ launch(a.key) }, Modifier.fillMaxWidth().height(size + 14.dp), label = a.label(s), onLongClick = { hold(a.key) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            if (lead != null) HudText(lead, Modifier.width(18.dp), size = 9.sp, color = LocalTokens.current.dim, display = true, raw = true)
             AppIcon(a.key, s, icon, size)
             HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true, scroll = false)
             alerts[a.key]?.let { Badge(it) }
@@ -293,10 +306,10 @@ private fun IndexKit.Line(a: AppEntry, size: Dp = s.indexIconSize.dp.dp, end: @C
 }
 
 /** Apps [columns] across in rows, for a lazy list. */
-private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, columns: Int, size: Dp, label: Float = 8.5f, tag: String = "all") =
+private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, columns: Int, size: Dp, label: Float = 8.5f, tag: String = "all", tile: Boolean = false, lines: Int = 1) =
     items(apps.chunked(columns), key = { row -> "$tag:${row.first().key}" }) { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            row.forEach { with(kit) { Cell(it, size, Modifier.weight(1f), label) } }
+            row.forEach { with(kit) { Cell(it, size, Modifier.weight(1f), label, tile, lines) } }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
@@ -319,8 +332,15 @@ private fun ClassicIndex(kit: IndexKit) {
     }
     kit.Page({ kit.Title("UNITS", "${kit.list.size} APPS") }, { kit.Field("SEARCH") }) {
         LazyColumn(Modifier.fillMaxSize()) {
-            if (kit.query.isBlank() && fresh.isNotEmpty()) item(key = "new") { NewUnits(kit, fresh) }
-            grid(kit, kit.list, 4, kit.s.indexIconSize.dp.dp)
+            val k = kit.s.idx
+            if (k.newUnits && kit.query.isBlank() && fresh.isNotEmpty()) item(key = "new") { NewUnits(kit, fresh) }
+            // fewer columns, bigger icons; more columns, smaller ones
+            val size = (kit.s.indexIconSize.dp * 4 / k.classicCols).coerceIn(32, 72).dp
+            if (k.byKind) kit.list.groupBy { it.type(kit.s) }.toSortedMap(compareBy { it.ordinal }).forEach { (kind, apps) ->
+                item(key = "kind_${kind.name}") { Caption(kind.title, Modifier.padding(top = 10.dp, bottom = 6.dp)) }
+                grid(kit, apps, k.classicCols, size, tag = kind.name, tile = k.tiles, lines = if (k.twoLines) 2 else 1)
+            }
+            else grid(kit, kit.list, k.classicCols, size, tile = k.tiles, lines = if (k.twoLines) 2 else 1)
             if (kit.list.isEmpty()) item { NoMatch(kit) }
         }
     }
@@ -347,24 +367,35 @@ private fun NewUnits(kit: IndexKit, fresh: List<AppEntry>) {
 
 @Composable
 private fun SignalIndex(kit: IndexKit) {
-    val t = LocalTokens.current
+    val t = LocalTokens.current; val k = kit.s.idx
     var letter by rememberSaveable { mutableStateOf<Char?>(null) }
+    var unfolded by rememberSaveable { mutableStateOf(false) }
     val shown = remember(kit.list, letter, kit.uses) { kit.list.filter { letter == null || letterOf(it.label(kit.s)) == letter }.sortedByDescending { kit.uses[it.key] ?: 0 } }
+    // apps not opened in the range: listed, folded behind one line, or left out; a search always shows them
+    val (used, unused) = shown.partition { (kit.uses[it.key] ?: 0) > 0 || kit.query.isNotBlank() }
     val top = (kit.uses.values.maxOrNull() ?: 0).coerceAtLeast(1)
+    val range = when (k.useRange) { UseRange.TODAY -> "TODAY"; UseRange.WEEK -> "THIS WEEK"; UseRange.ALL -> "" }
     kit.Page({
-        kit.Title("INDEX", "BY USE")
-        LetterWheel(kit, letter, shown.size) { letter = if (letter == it) null else it }
+        kit.Title("INDEX", listOf("BY USE", range).filter { it.isNotEmpty() }.joinToString(" · "))
+        if (k.letterWheel) LetterWheel(kit, letter, shown.size) { letter = if (letter == it) null else it }
         Spacer(Modifier.height(10.dp))
     }, { kit.Field("SEARCH") }) {
+        val rows = if (k.unused == Unused.SHOW || unfolded && k.unused == Unused.FOLD) shown.let { used + unused } else used
         LazyColumn(Modifier.fillMaxSize()) {
-            items(shown, key = { it.key }) { a ->
-                kit.Line(a) {
-                    Column(Modifier.width(64.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (kit.s.iconsOnly) grid(kit, rows, IconsPerRow, kit.s.indexIconSize.dp.dp)
+            else itemsIndexed(rows, key = { _, a -> a.key }) { i, a ->
+                kit.Line(a, lead = if (k.rankNumbers && (kit.uses[a.key] ?: 0) > 0) "${i + 1}".padStart(2, '0') else null) {
+                    if (k.useBars) Column(Modifier.width(64.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         HudText("${kit.uses[a.key] ?: 0}×", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
                         Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.1f))) {
                             Box(Modifier.fillMaxWidth(((kit.uses[a.key] ?: 0).toFloat() / top).coerceAtLeast(.04f)).fillMaxHeight().background(fill2()))
                         }
                     }
+                }
+            }
+            if (k.unused == Unused.FOLD && unused.isNotEmpty() && !unfolded) item(key = "unused") {
+                HudButton({ unfolded = true }, Modifier.fillMaxWidth().padding(top = 8.dp).softPanel(16.dp).testTag("unusedFold"), label = "Show the apps you didn't open") {
+                    HudText("${unused.size} NOT OPENED${if (range.isEmpty()) "" else " $range"} · TAP TO SEE", Modifier.padding(14.dp), size = 8.sp, color = t.dim, spacing = 0.18.em)
                 }
             }
             if (shown.isEmpty()) item { NoMatch(kit) }
@@ -410,14 +441,15 @@ private fun DeckIndex(kit: IndexKit) {
     var hue by rememberSaveable { mutableStateOf<IconHue?>(null) }
     val hues = rememberHues(kit)
     val counts = remember(hues, kit.list) { kit.list.groupingBy { hues[it.key] ?: IconHue.MONO }.eachCount() }
-    val pinned = remember(kit.apps, kit.s, kit.uses) { (kit.s.favs.mapNotNull { k -> kit.apps.firstOrNull { it.key == k } } + mostUsed(kit.apps, kit.s, kit.uses, 3)).distinctBy { it.key }.take(3) }
+    val k = kit.s.idx
+    val pinned = remember(kit.apps, kit.s, kit.uses) { (kit.s.favs.mapNotNull { k -> kit.apps.firstOrNull { it.key == k } } + mostUsed(kit.apps, kit.s, kit.uses, k.pins)).distinctBy { it.key }.take(k.pins) }
     val shown = remember(kit.list, most, kit.uses, pinned, kit.query, hue, hues) {
         // a color picked shows every app of that color, the pinned ones too
         val rest = if (kit.query.isBlank() && hue == null) kit.list.filter { a -> pinned.none { it.key == a.key } } else kit.list.filter { hue == null || hues[it.key] == hue }
         if (most) rest.sortedByDescending { kit.uses[it.key] ?: 0 } else rest
     }
     val topApp = remember(kit.apps, kit.uses) { mostUsed(kit.apps, kit.s, kit.uses, 1).firstOrNull() }
-    Column(Modifier.fillMaxSize().background(deckGround())) {
+    Column(Modifier.fillMaxSize().background(if (k.softGround) deckGround() else t.bg)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(t.bg).softBorder(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 SoftSquare(Icons.LEFT, "Back", kit.close)
@@ -429,7 +461,7 @@ private fun DeckIndex(kit: IndexKit) {
                     HudText("INDEX", size = 38.sp, display = true, spacing = 0.em)
                     HudText(listOfNotNull("${kit.list.size} UNITS", if (most) "MOST USED FIRST" else "A–Z", hue?.name).joinToString(" · "), size = 9.sp, color = t.dim, spacing = 0.16.em)
                 }
-                topApp?.let { a ->
+                topApp?.takeIf { k.deckLine == DeckLine.MOST_USED }?.let { a ->
                     Column(Modifier.softPanel(16.dp).padding(horizontal = 12.dp, vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         HudText("MOST USED", size = 8.5.sp, color = t.dim, spacing = 0.16.em)
                         HudText("${a.label(kit.s)} · ${kit.uses[a.key] ?: 0}×", size = 10.sp, spacing = 0.14.em, raw = true)
@@ -439,19 +471,22 @@ private fun DeckIndex(kit: IndexKit) {
         }
         // the grid fades out above the bar instead of being cut through its icons
         val fold = remember { FilterFold() }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(listOf<IconHue?>(null) + IconHue.entries.filter { (counts[it] ?: 0) > 0 }, hue) { hue = it }.fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(if (k.colorFilter) listOf<IconHue?>(null) + IconHue.entries.filter { (counts[it] ?: 0) > 0 } else emptyList(), hue) { hue = it }.fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
             if (kit.query.isBlank() && hue == null && pinned.isNotEmpty()) item(key = "pinned") {
                 Column {
                     SoftLabel("PINNED", Modifier.padding(top = 14.dp, bottom = 8.dp))
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                        pinned.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).softBorder(RoundedCornerShape(20.dp)).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, kit.s.indexIconSize.dp.dp, label = 9f) } }
-                        repeat(3 - pinned.size) { Spacer(Modifier.weight(1f)) }
+                    // pinned cards three to a row
+                    pinned.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+                            row.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).softBorder(RoundedCornerShape(20.dp)).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, kit.s.indexIconSize.dp.dp, label = 9f) } }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                     SoftLabel("ALL UNITS", Modifier.padding(top = 14.dp, bottom = 8.dp))
                 }
             }
             else item(key = "gap") { Spacer(Modifier.height(14.dp)) }
-            grid(kit, shown, 5, kit.s.indexIconSize.dp.dp, 8f)
+            grid(kit, shown, k.deckCols, if (k.deckCols > 5) (kit.s.indexIconSize.dp * 5 / 6).dp else kit.s.indexIconSize.dp.dp, 8f)
             if (shown.isEmpty()) item { NoMatch(kit) }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -465,8 +500,8 @@ private fun DeckIndex(kit: IndexKit) {
                         HudText(word, Modifier.padding(horizontal = 12.dp), size = 9.5.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                     }
                 }
-                if (counts.isNotEmpty()) Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 18.dp).background(softEdge()))
-                IconHue.entries.filter { (counts[it] ?: 0) > 0 }.forEach { h -> Swatch(h, counts[h] ?: 0, hue == h) { hue = if (hue == h) null else h } }
+                if (k.colorFilter && counts.isNotEmpty()) Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 18.dp).background(softEdge()))
+                if (k.colorFilter) IconHue.entries.filter { (counts[it] ?: 0) > 0 }.forEach { h -> Swatch(h, counts[h] ?: 0, hue == h) { hue = if (hue == h) null else h } }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 HudButton(kit.close, Modifier.size(54.dp).clip(CircleShape).background(t.fg), label = "Home") { LineIcon(Lucide.GRID, size = 20.dp, color = t.bg, stroke = 2f) }
@@ -521,7 +556,11 @@ private fun ColumnsIndex(kit: IndexKit) {
     // a letter heads each run of apps, two columns under it; a run never shares a row with the next letter's
     val groups = remember(kit.list, kit.s.labels) { kit.list.groupBy { letterOf(it.label(kit.s)) } }
     // where each letter's header sits in the list, for the A–Z strip: a header, then its rows of two
-    val letters = remember(groups) { var at = 0; groups.mapValues { (_, apps) -> at.also { at += 1 + (apps.size + 1) / 2 } } }
+    val k = kit.s.idx
+    // apps per row: two columns, one, or a row of icons with ICONS ONLY
+    val perRow = if (kit.s.iconsOnly) IconsPerRow else if (k.twoColumns) 2 else 1
+    val letters = remember(groups, perRow, k.letters) { var at = 0; groups.mapValues { (_, apps) -> at.also { at += (if (k.letters) 1 else 0) + (apps.size + perRow - 1) / perRow } } }
+    val nameSize = when (k.columnsSize) { NameSize.S -> 9.sp; NameSize.M -> 10.5.sp; NameSize.L -> 13.sp }
     val listState = rememberLazyListState()
     kit.Page({
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -538,24 +577,25 @@ private fun ColumnsIndex(kit: IndexKit) {
         Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().padding(end = if (kit.s.alphabet != AlphaMode.OFF) stripRoom() else 0.dp), listState) {
             groups.forEach { (letter, apps) ->
-                item(key = "letter_$letter") {
+                if (k.letters) item(key = "letter_$letter") {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                        HudText("$letter", size = 14.sp, color = accent, display = true, spacing = 0.em, raw = true)
+                        HudText("$letter", size = 14.sp, color = if (k.accentLetters) accent else t.fg, display = true, spacing = 0.em, raw = true)
                         Box(Modifier.weight(1f).height(1.dp).background(t.line(.1f)))
                     }
                 }
-                items(apps.chunked(2), key = { it.first().key }) { pair ->
+                if (kit.s.iconsOnly) grid(kit, apps, IconsPerRow, kit.s.indexIconSize.dp.dp, tag = "$letter")
+                else items(apps.chunked(perRow), key = { it.first().key }) { pair ->
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                         pair.forEach { a ->
                             HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(56.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                                    Box { AppIcon(a.key, kit.s, kit.icon, kit.s.indexIconSize.dp.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(fill2())) } }
+                                    if (k.columnsIcons) Box { AppIcon(a.key, kit.s, kit.icon, kit.s.indexIconSize.dp.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(fill2())) } }
                                     // long names wrap to a second line instead of scrolling
-                                    HudText(a.label(kit.s), Modifier.weight(1f), size = 10.5.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = 13.sp))
+                                    HudText(if (k.caps) a.label(kit.s) else a.written(kit.s), Modifier.weight(1f), size = nameSize, display = true, spacing = 0.02.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = nameSize * 1.24f))
                                 }
                             }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        repeat(perRow - pair.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -574,8 +614,11 @@ private fun BriefIndex(kit: IndexKit) {
     var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
     val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
     val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }
-    val most = if (kit.query.isBlank() && kind == null) mostUsed(kit.apps, kit.s, kit.uses, 4) else emptyList()
-    val bar = @Composable { kit.Field(if (pt) "Buscar ou abrir" else "Search or launch", deco = Modifier.clip(RoundedCornerShape(26.dp)).background(softFill()), height = 52.dp) }
+    val k = kit.s.idx
+    // CORNERS: ROUND is BRIEF's own pebbles, SOFT trims every corner down
+    val r = if (k.round) 1f else .55f
+    val most = if (kit.query.isBlank() && kind == null) mostUsed(kit.apps, kit.s, kit.uses, k.mostUsed) else emptyList()
+    val bar = @Composable { kit.Field(if (pt) "Buscar ou abrir" else "Search or launch", deco = Modifier.clip(RoundedCornerShape(26.dp * r)).background(softFill()), height = 52.dp) }
     val fold = remember { FilterFold() }
     // where each filter sits in its row, so the picked one's pill can slide over to the next pick
     val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
@@ -584,8 +627,8 @@ private fun BriefIndex(kit: IndexKit) {
         LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
         val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(320), label = "pill")
         val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(320), label = "pill")
-        Box(Modifier.fillMaxWidth().foldAway(fold).padding(top = 10.dp).clip(RoundedCornerShape(24.dp)).background(softFill()).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
-            if (at != null) Box(Modifier.offset(x = x).width(w).height(36.dp).clip(RoundedCornerShape(18.dp)).background(t.fg))
+        Box(Modifier.fillMaxWidth().foldAway(fold).padding(top = 10.dp).clip(RoundedCornerShape(24.dp * r)).background(softFill()).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
+            if (at != null) Box(Modifier.offset(x = x).width(w).height(36.dp).clip(RoundedCornerShape(18.dp * r)).background(t.fg))
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 (listOf<AppCategory?>(null) + kinds).forEach { k ->
                     val on = kind == k; val name = k?.title?.substringBefore(' ')?.lowercase()?.replaceFirstChar { it.uppercase() } ?: if (pt) "Todos" else "All"
@@ -598,25 +641,31 @@ private fun BriefIndex(kit: IndexKit) {
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            androidx.compose.material3.Text(if (pt) "Seus apps." else "Your apps.", Modifier.weight(1f), style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 30.sp, color = t.fg))
+            androidx.compose.material3.Text(if (k.greeting) greeting(pt) else if (pt) "Seus apps." else "Your apps.", Modifier.weight(1f), style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 30.sp, color = t.fg))
             HudText("${kit.list.size} UNITS", size = 8.sp, color = t.dim, spacing = 0.2.em)
             SoftSquare(Icons.GEAR, "System settings", kit.settings, Modifier.testTag("indexSettings"))
             SoftSquare(Icons.CLOSE, "Close the INDEX", kit.close)
         }
-        if (!kit.s.searchBottom) { bar(); chips() }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(listOf<AppCategory?>(null) + kinds, kind) { kind = it }.fadeEdges(bottom = 28.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+        if (!kit.s.searchBottom) { bar(); if (k.kindFilter) chips() }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(if (k.kindFilter) listOf<AppCategory?>(null) + kinds else emptyList(), kind) { kind = it }.fadeEdges(bottom = 28.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
             // the four used most in one pebble on top
             if (most.isNotEmpty()) item(key = "most") {
-                Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(32.dp)).background(softFill()).padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(32.dp * r)).background(softFill()).padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 4.dp)) {
                     SoftLabel("MOST USED", Modifier.padding(start = 10.dp, bottom = 10.dp))
-                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { most.forEach { with(kit) { Cell(it, kit.s.indexIconSize.dp.dp, Modifier.weight(1f)) } }; repeat(4 - most.size) { Spacer(Modifier.weight(1f)) } }
+                    most.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { row.forEach { with(kit) { Cell(it, kit.s.indexIconSize.dp.dp, Modifier.weight(1f)) } }; repeat(4 - row.size) { Spacer(Modifier.weight(1f)) } } }
                 }
             }
-            grid(kit, shown, 4, kit.s.indexIconSize.dp.dp)
+            grid(kit, shown, k.briefCols, if (k.briefCols > 4) (kit.s.indexIconSize.dp * 4 / 5).dp else kit.s.indexIconSize.dp.dp)
             if (shown.isEmpty()) item { NoMatch(kit) }
         }
-        if (kit.s.searchBottom) Column(Modifier.imePadding().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { chips(); bar() }
+        if (kit.s.searchBottom) Column(Modifier.imePadding().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { if (k.kindFilter) chips(); bar() }
     }
+}
+
+/** BRIEF's GREETING: good morning until noon, afternoon until six, evening after. */
+private fun greeting(pt: Boolean): String {
+    val h = java.time.LocalTime.now().hour
+    return when { h < 5 || h >= 18 -> if (pt) "Boa noite." else "Good evening."; h < 12 -> if (pt) "Bom dia." else "Good morning."; else -> if (pt) "Boa tarde." else "Good afternoon." }
 }
 
 // ---------- BANDS: the search on the background, your apps A to Z on a sheet under it, like its home
@@ -641,7 +690,8 @@ private fun BandsIndex(kit: IndexKit) {
             }
             if (!kit.s.searchBottom) Box(Modifier.padding(top = 18.dp, end = 10.dp)) { field() }
         }
-        val sheet = sheetColor()
+        val k = kit.s.idx
+        val sheet = when (k.sheet) { SheetColor.SOFT -> sheetColor(); SheetColor.INK -> t.fg; SheetColor.ACCENT -> LocalAccent.current }
         OnBlock(sheet) {
             val ink = LocalTokens.current
             Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(sheet).windowInsetsPadding(WindowInsets.navigationBars)) {
@@ -661,7 +711,8 @@ private fun BandsIndex(kit: IndexKit) {
                 val strip = kit.s.alphabet != AlphaMode.OFF && shown.size > 12
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).swipePages(listOf<AppCategory?>(null) + kinds, kind) { kind = it }.fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) stripRoom() else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
-                        items(shown, key = { it.key }) { NameRow(kit, it) }
+                        if (kit.s.iconsOnly) grid(kit, shown, IconsPerRow, kit.s.indexIconSize.dp.dp)
+                        else items(shown, key = { it.key }) { NameRow(kit, it) }
                         if (shown.isEmpty()) item { NoMatch(kit) }
                     }
                     if (strip) AlphabetBar(letters, listState, kit.s.alphabet)
@@ -675,12 +726,19 @@ private fun BandsIndex(kit: IndexKit) {
 /** An app as its name in big type, BANDS' way, its kind at the end: a tap opens it, a hold its menu. */
 @Composable
 private fun NameRow(kit: IndexKit, a: AppEntry) {
-    val t = LocalTokens.current
+    val t = LocalTokens.current; val k = kit.s.idx
+    val size = when (k.bandsSize) { NameSize.S -> 17.sp; NameSize.M -> 22.sp; NameSize.L -> 28.sp }
     HudButton({ kit.launch(a.key) }, Modifier.fillMaxWidth(), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            HudText(a.label(kit.s), Modifier.weight(1f), size = 22.sp, display = true, spacing = 0.em, raw = true, scroll = false)
-            kit.alerts[a.key]?.takeIf { it > 0 }?.let { HudText("%02d".format(it), size = 9.sp, color = fill2(), spacing = 0.1.em, raw = true) }
-            HudText(a.type(kit.s).title.substringBefore(' '), size = 7.5.sp, color = t.dim, spacing = 0.18.em, scroll = false)
+        // ALIGN RIGHT mirrors the row: the name ends at the right edge, the kind and icon sit on the left
+        CompositionLocalProvider(LocalLayoutDirection provides if (k.alignRight) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                if (k.bandsIcons) AppIcon(a.key, kit.s, kit.icon, with(LocalDensity.current) { size.toDp() } + 6.dp)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    HudText(a.label(kit.s), Modifier.weight(1f), size = size, display = true, spacing = 0.em, raw = true, scroll = false, style = TextStyle(textAlign = if (k.alignRight) TextAlign.End else TextAlign.Start))
+                }
+                kit.alerts[a.key]?.takeIf { it > 0 }?.let { HudText("%02d".format(it), size = 9.sp, color = fill2(), spacing = 0.1.em, raw = true) }
+                if (k.kinds) HudText(a.type(kit.s).title.substringBefore(' '), size = 7.5.sp, color = t.dim, spacing = 0.18.em, scroll = false)
+            }
         }
     }
 }

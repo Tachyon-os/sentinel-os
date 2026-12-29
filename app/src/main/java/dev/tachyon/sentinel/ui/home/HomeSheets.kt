@@ -235,9 +235,9 @@ fun chartIcon(c: HourChart) = when (c) {
 
 /** What a chart needs before it can show anything. */
 fun chartMissing(c: HourChart) = when (c) {
-    HourChart.SCREEN, HourChart.UNLOCKS -> "NEEDS USAGE ACCESS (21)"
-    HourChart.STEPS -> "NEEDS PHYSICAL ACTIVITY (21)"
-    HourChart.SIGNALS -> "NEEDS NOTIFICATION ACCESS (21)"
+    HourChart.SCREEN, HourChart.UNLOCKS -> "NEEDS USAGE ACCESS (22)"
+    HourChart.STEPS -> "NEEDS PHYSICAL ACTIVITY (22)"
+    HourChart.SIGNALS -> "NEEDS NOTIFICATION ACCESS (22)"
     HourChart.TEMP -> "TURN ATMOS ON FOR THE WEATHER (09)"
     HourChart.POWER -> "FILLS IN AS THE DAY GOES"
 }
