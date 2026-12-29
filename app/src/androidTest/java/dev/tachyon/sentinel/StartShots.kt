@@ -37,9 +37,12 @@ class StartShots {
             Box(Modifier.size(360.dp, 780.dp).background(LocalTokens.current.bg).testTag("start")) { BootSequence("USER-01", 3, style = style) {} } } }
         rule.mainClock.advanceTimeBy(ms)
         val image = rule.onNodeWithTag("start").captureToImage().asAndroidBitmap()
-        File(dir, "start_${style.name}.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "start_${style.name}_$ms.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    // ECLIPSE first: an early frame, then the one with the corona fully grown
+    @Test fun s00aEclipseEarly() = shoot(ECLIPSE, 400)
+    @Test fun s00bEclipse() = shoot(ECLIPSE, 1150)
     @Test fun s01Gather() = shoot(GATHER, 1000)
     @Test fun s02Stars() = shoot(STARS, 1500)
     @Test fun s03Vortex() = shoot(VORTEX, 1000)
@@ -50,7 +53,6 @@ class StartShots {
     @Test fun s08Laser() = shoot(LASER, 1250)
     @Test fun s09Wireframe() = shoot(WIREFRAME, 1150)
     @Test fun s10Vector() = shoot(VECTOR, 1300)
-    @Test fun s11Eclipse() = shoot(ECLIPSE, 1150)
     @Test fun s12Corona() = shoot(CORONA, 1250)
     @Test fun s13Phase() = shoot(PHASE, 1000)
     @Test fun s14Flare() = shoot(FLARE, 950)
