@@ -17,30 +17,33 @@ import dev.tachyon.sentinel.data.look
 /** Screen filters need Android 13: before it, a layer can't run a shader over what it draws. */
 val screenFiltersWork get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-/** Lays [filter] over everything inside, at [strength] (0 to 1). Does nothing for NONE or before Android 13. */
+/**
+ * Lays [filter] over everything inside, at [strength] (0 to 1). Does nothing for NONE or before Android 13.
+ * The layer stays in place when the filter is NONE, with no effect on it: taking the layer away and putting it back
+ * as the filter went off and on left the painted wallpapers undrawn.
+ */
 @Composable
 fun Modifier.screenFilter(filter: ScreenFilter, strength: Float): Modifier {
-    val look = filter.look
-    return if (look == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) this else lookLayer(look, strength)
-}
-
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-@Composable
-private fun Modifier.lookLayer(look: FilterLook, strength: Float): Modifier {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
     val dp = LocalDensity.current.density
     // a phone whose shader compiler refuses it just shows no filter
     val shader = remember { runCatching { RuntimeShader(RECIPE) }.getOrNull() } ?: return this
+    val look = filter.look
     return graphicsLayer {
-        with(shader) {
-            setFloatUniform("size", size.width, size.height)
-            setFloatUniform("strength", strength)
-            setFloatUniform("dp", dp)
-            for ((name, v) in listOf("fringe" to look.fringe, "soft" to look.soft, "sat" to look.sat, "contrast" to look.contrast, "gamma" to look.gamma,
-                "vignette" to look.vignette, "grain" to look.grain, "scan" to look.scan, "aperture" to look.aperture)) setFloatUniform(name, v)
-            for ((name, v) in listOf("glow" to look.glow, "lo" to look.lo, "hi" to look.hi, "tint" to look.cast, "leak" to look.leak)) setFloatUniform(name, v[0], v[1], v[2])
-        }
-        renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
+        clip = true
+        renderEffect = look?.let { lookEffect(shader, it, strength, dp, size.width, size.height) }
     }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun lookEffect(shader: RuntimeShader, look: FilterLook, strength: Float, dp: Float, w: Float, h: Float) = with(shader) {
+    setFloatUniform("size", w, h)
+    setFloatUniform("strength", strength)
+    setFloatUniform("dp", dp)
+    for ((name, v) in listOf("fringe" to look.fringe, "soft" to look.soft, "sat" to look.sat, "contrast" to look.contrast, "gamma" to look.gamma,
+        "vignette" to look.vignette, "grain" to look.grain, "scan" to look.scan, "aperture" to look.aperture)) setFloatUniform(name, v)
+    for ((name, v) in listOf("glow" to look.glow, "lo" to look.lo, "hi" to look.hi, "tint" to look.cast, "leak" to look.leak)) setFloatUniform(name, v[0], v[1], v[2])
+    RenderEffect.createRuntimeShaderEffect(this, "content").asComposeRenderEffect()
 }
 
 /**
