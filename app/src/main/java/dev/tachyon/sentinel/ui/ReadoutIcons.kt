@@ -115,9 +115,9 @@ object Lucide {
     const val TIMER = "M10 2h4M12 14l3-3M4 14a8 8 0 1 0 16 0a8 8 0 1 0-16 0"
 }
 
-/** The badge icon on a readout's line; charging, new signals and the sky change it. */
-fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, sky: String? = null): String = when (r) {
-    Readout.PWR -> if (charging) Lucide.BATTERY_CHARGING else Lucide.BATTERY
+/** The badge icon on a readout's line; charging, the battery saver look, new signals and the sky change it. */
+fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, sky: String? = null, saver: Boolean = false): String = when (r) {
+    Readout.PWR -> if (saver) Lucide.LEAF else if (charging) Lucide.BATTERY_CHARGING else Lucide.BATTERY
     Readout.TEMP -> Lucide.THERMOMETER
     Readout.RAM -> Lucide.MEMORY
     Readout.SCREEN -> Lucide.PHONE

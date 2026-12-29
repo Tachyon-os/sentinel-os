@@ -159,6 +159,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
     // the battery's moments: the stripped-down look starting (so a black home is never a mystery) and ended by charging,
     // plugging in, and reaching 100% on the charger
+    LaunchedEffect(saving) { dev.tachyon.sentinel.ui.home.SaverOn.value = saving }
     var batteryScene by remember { mutableStateOf<BatteryMoment?>(null) }
     var lastPower by remember { mutableStateOf<Triple<Boolean, Boolean, Int>?>(null) }
     LaunchedEffect(saving, battery0) {

@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.home
 import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import dev.tachyon.sentinel.ui.softEdge
 import dev.tachyon.sentinel.ui.softFill
@@ -99,7 +100,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             if (r == Readout.DATA) dataUsed?.let { Meter(it) }
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
         }
-        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), Modifier.align(Alignment.TopEnd).offset(y = (-10).dp).testTag("badge_${r.name}"))
+        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky, SaverOn.value && r == Readout.PWR), Modifier.align(Alignment.TopEnd).offset(y = (-10).dp).testTag("badge_${r.name}"))
         }
     }
 }
@@ -113,11 +114,11 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         for ((i, r) in slots.withIndex()) {
             val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
-            Column(Modifier.weight(1f).heightIn(min = 78.dp).softPanel()
+            Column(Modifier.weight(1f).heightIn(min = 78.dp).softPanel().saverRing(r, RoundedCornerShape(18.dp))
                 .then(if (onOpen != null) Modifier.combinedClickable(onClickLabel = "${r.name} details", role = Role.Button,
                     onLongClickLabel = "Change ${r.name}", onLongClick = onHold?.let { { it(i) } }) { onOpen(r) } else Modifier)
                 .testTag("readout_${r.name}").padding(11.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"), second = true)
+                if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky, SaverOn.value), 26.dp, alert, Modifier.testTag("badge_${r.name}"), second = true)
                 if (icons) Box(Modifier.heightIn(min = Gap.Xs))
                 if (r == Readout.HDG && heading != null) HeadingValue(heading)
                 else HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else t.fg)
@@ -155,9 +156,9 @@ private fun StyledReadouts(slots: List<Readout>, values: Map<Readout, String>, n
         }
         ReadoutStyle.PILLS -> Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
             slots.forEachIndexed { i, r ->
-                Row(Modifier.weight(1f, fill = false).clip(CircleShape).background(softFill()).readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}")
+                Row(Modifier.weight(1f, fill = false).clip(CircleShape).background(softFill()).saverRing(r, CircleShape).readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}")
                     .padding(start = 9.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                    LineIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), size = 13.dp, color = accent, stroke = 2f)
+                    LineIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky, SaverOn.value), size = 13.dp, color = if (r == Readout.PWR && SaverOn.value) LocalAccent.current else accent, stroke = 2f)
                     HudText(values[r] ?: "--", size = 12.sp, display = true, spacing = 0.em, color = ink(r), raw = true)
                     HudText(label(r), size = 7.sp, color = t.dim, spacing = 0.16.em, scroll = false)
                 }
@@ -218,6 +219,14 @@ private fun ChargeLine(level: Int) {
 
 /** Battery level, whether it is charging, and about how many minutes are left (or until full). */
 data class Power(val level: Int, val charging: Boolean, val minutes: Long? = null)
+
+/** Whether the battery saver look is on, kept up by HudApp: the PWR readout then shows a leaf in an accent ring. */
+val SaverOn = androidx.compose.runtime.mutableStateOf(false)
+
+/** The accent ring round the PWR readout while the battery saver look is on. */
+@Composable
+private fun Modifier.saverRing(r: Readout, shape: androidx.compose.ui.graphics.Shape) =
+    if (r == Readout.PWR && SaverOn.value) border(1.dp, LocalAccent.current, shape) else this
 
 /** Under SUN: the day as an arc from sunrise to sunset, with the sun on it; flat and empty at night. */
 @Composable
