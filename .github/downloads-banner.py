@@ -1,4 +1,4 @@
-"""Draws docs/downloads.svg: every release's APK downloads added up, in Sentinel's own fonts, as paths so it looks the same everywhere."""
+"""Draws docs/downloads.svg (the workflow keeps it on the stats branch): every release's APK downloads added up, in Sentinel's own fonts, as paths so it looks the same everywhere."""
 import json, sys
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen

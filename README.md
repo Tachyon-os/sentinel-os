@@ -12,7 +12,7 @@
 <img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord and more">&nbsp;
 <img src="docs/screenshots/settings.jpg" width="250" alt="System Config, with numbered settings sections">
 
-<a href="https://github.com/Tachyon-os/sentinel-os/releases"><img src="docs/downloads.svg" width="480" alt="Total downloads"></a>
+<a href="https://github.com/Tachyon-os/sentinel-os/releases"><img src="https://raw.githubusercontent.com/Tachyon-os/sentinel-os/stats/docs/downloads.svg" width="480" alt="Total downloads"></a>
 
 <a href="https://github.com/Tachyon-os/sentinel-os/releases/latest"><img src="https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b" height="56" alt="Download the APK"></a>&nbsp;
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="56" alt="Get it on Orion Store"></a>
