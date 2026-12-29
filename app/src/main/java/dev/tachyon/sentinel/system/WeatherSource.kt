@@ -105,9 +105,12 @@ object WeatherSource {
         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
         val lm = ctx.getSystemService(LocationManager::class.java)
         val providers = lm.getProviders(true)
-        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-        last?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000 }?.let { return it }
-        // no fresh fix and none coming: an older one still beats no weather at all
+        val known = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+        // of the fixes from the last 15 minutes, the sharpest; a newer but blurrier one (a cell tower's) used to win and put you kilometres away
+        val fresh = known.filter { System.currentTimeMillis() - it.time < 15 * 60_000 }.minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
+        fresh?.takeIf { it.hasAccuracy() && it.accuracy <= 500f }?.let { return it }
+        val last = fresh ?: known.maxByOrNull { it.time }
+        // nothing sharp enough: ask for a fix now, and an older one still beats no weather at all
         val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers } ?: return last
         return withTimeoutOrNull(15_000) {
             suspendCancellableCoroutine<Location?> { cont -> lm.getCurrentLocation(provider, null, ctx.mainExecutor) { cont.resume(it) } }

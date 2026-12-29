@@ -1414,7 +1414,9 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
             Perm("NOTIFICATION ACCESS", Lucide.BELL_DOT, "SIGNALS PANEL, COUNTS AND RED DOTS", "SIGNALS · 3 NEW", "WHO SENT WHAT, TO SHOW IT ON HOME", "NEVER SENDS IT ANYWHERE", access.notifications, g.notifications)),
         "READOUTS" to listOf(
             Perm("CALENDAR", Lucide.CALENDAR, "NEXT EVENT IN THE NEXT READOUT", "NEXT · 14:00 STAND-UP", "YOUR UPCOMING EVENTS", "NEVER CHANGES THEM", access.calendar, g.calendar),
-            Perm("LOCATION", Lucide.PLACE, "WEATHER FOR WHERE YOU ARE", "ATMOS · 24° HERE", "A ROUGH AREA ONLY", "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location),
+            // approximate counts as off: it can be kilometres away, and a tap asks Android for precise
+            Perm("LOCATION", Lucide.PLACE, "WEATHER FOR WHERE YOU ARE", "ATMOS · 24° HERE", "WHERE YOU ARE, TO ABOUT 1 KM",
+                if (access.location && !access.precise) "APPROXIMATE NOW, A FEW KM OFF · TAP FOR PRECISE" else "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.precise, g.location),
             Perm("MOBILE NETWORK", Lucide.PHONE, "5G / LTE IN THE NET READOUT", "NET · 5G", "THE KIND OF SIGNAL", "WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone),
             Perm("USAGE ACCESS", Lucide.DATA, "MOBILE DATA USED, IN THE DATA READOUT", "DATA · 1.2 GB", "HOW MUCH MOBILE DATA WAS USED", "NOTHING ELSE", access.usage, g.usage),
             Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps),

@@ -453,4 +453,15 @@ class SettingsFlowTest {
         rule.runOnIdle { assertTrue(asked) }
         rule.onNodeWithTag("grant_CALENDAR").assertDoesNotExist()
     }
+
+    // approximate location still asks: it can be kilometres off, so a tap asks Android for precise
+    @Test fun approximateLocationOffersPrecise() {
+        var asked = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, access = Access(location = true), grants = Grants(location = { asked = true })) }
+        open("ACCESS")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
+        rule.onNodeWithText("TAP FOR PRECISE", substring = true).assertExists()
+        rule.onNodeWithTag("grant_LOCATION").performClick()
+        rule.runOnIdle { assertTrue(asked) }
+    }
 }

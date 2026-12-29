@@ -263,10 +263,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     LaunchedEffect(wantsCalendar) {
         if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
-    // weather by location asks for rough location once it is turned on without a city
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    // weather by location asks for location once it is turned on without a city; Android lets you pick precise or approximate
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.refreshAccess() }
+    val locate = { askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     LaunchedEffect(s.needsWeather, s.wxCity.isBlank()) {
-        if (s.needsWeather && s.wxCity.isBlank() && !ui.access.location) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (s.needsWeather && s.wxCity.isBlank() && !ui.access.location) locate()
     }
     // backups: a folder picked once, and any zip to restore from
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setBackupFolder) }
@@ -284,7 +285,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
         calendar = { askCalendar.launch(Manifest.permission.READ_CALENDAR) },
         phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
-        location = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+        location = locate,
         microphone = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
         usage = { dev.tachyon.sentinel.system.openUsageAccess(ctx) },
         alerts = { if (android.os.Build.VERSION.SDK_INT >= 33) askAlerts.launch(Manifest.permission.POST_NOTIFICATIONS) },
