@@ -258,7 +258,7 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
             val d = delay(p) * .9f; val k = (t - d) / 950; if (k <= 0f) continue; val to = sc(p.x, p.y)
             if (k < 1f) {
                 val rt = (to - center).getDistance(); val a0 = atan2(to.y - cc, to.x - cx); val r1 = 250 + hash(p.i + .2) * 150
-                fun pos(e: Float): Offset { val an = a0 + (1 - e) * PIf * 2.4f; val r = rt + (r1 - rt) * (1 - e).pow(1.3f); return Offset(cx + r * cos(an), cc + r * sin(an) * .92f) }
+                fun pos(e: Float): Offset { val an = a0 + (1 - e) * PIf * 2.4f; val r = rt + (r1 - rt) * (1 - e).coerceIn(0f, 1f).pow(1.3f); return Offset(cx + r * cos(an), cc + r * sin(an) * .92f) }
                 streak(pos(Rush.transform(k)), pos(Rush.transform(max(0f, k - .07f))), k)
             } else landed(t, d + 950, to, 1650f)
         }
@@ -482,9 +482,9 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
         val f = part(t, 1400f, 250f) * (1 - part(t, 1650f, 550f))
         if (f > 0f) {
             val r = 10 + 55 * f
-            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = al(f)), .3f to a.copy(alpha = al(.6f * f)), 1f to a.copy(alpha = 0f), center = star, radius = r), r, star, blendMode = BlendMode.Plus)
+            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = al(f)), .3f to a.copy(alpha = al(.6f * f)), 1f to a.copy(alpha = 0f), center = star, radius = r), r, star)
             for ((dx, dy) in listOf(150f to 0f, 0f to 150f, 60f to 60f, 60f to -60f)) { val k = if (abs(dx) == abs(dy)) .6f else 1f; val d = Offset(dx, dy) * (f * k)
-                drawLine(Color.White, star - d, star + d, 1.2f, alpha = al(.8f * f), blendMode = BlendMode.Plus) }
+                drawLine(Color.White, star - d, star + d, 1.2f, alpha = al(.8f * f)) }
         }
         val wash = part(t, 1650f, 200f) * (1 - part(t, 1850f, 600f)); if (wash > 0f) drawRect(a, size = Size(w, h), alpha = al(.08f * wash))
         landStar(t, 1700f)
@@ -519,10 +519,10 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
         if (t > 1650) mark() else masked(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), sx - 30, sx + 40)) { mark() }
         if (fs > 0f && t > 150) {
             masked(Brush.horizontalGradient(0f to Color.Transparent, .6f to Color.Black, 1f to Color.Transparent, startX = sx - 45, endX = sx + 30)) { mark(.9f, b) }
-            drawRect(Brush.horizontalGradient(listOf(b.copy(alpha = 0f), b.copy(alpha = .85f), b.copy(alpha = 0f)), sx - 260, sx + 260), Offset(0f, sy - 1.2f), Size(w, 2.4f), al(fs), blendMode = BlendMode.Plus)
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent), sx - 90, sx + 90), Offset(0f, sy - .5f), Size(w, 1f), al(fs), blendMode = BlendMode.Plus)
+            drawRect(Brush.horizontalGradient(listOf(b.copy(alpha = 0f), b.copy(alpha = .85f), b.copy(alpha = 0f)), sx - 260, sx + 260), Offset(0f, sy - 1.2f), Size(w, 2.4f), al(fs))
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent), sx - 90, sx + 90), Offset(0f, sy - .5f), Size(w, 1f), al(fs))
             val src = Offset(sx, sy)
-            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = al(fs)), .3f to b.copy(alpha = al(.5f * fs)), 1f to b.copy(alpha = 0f), center = src, radius = 36f), 36f, src, blendMode = BlendMode.Plus)
+            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = al(fs)), .3f to b.copy(alpha = al(.5f * fs)), 1f to b.copy(alpha = 0f), center = src, radius = 36f), 36f, src)
             val mirror = Offset(w - sx, h - sy)
             for ((k, r) in listOf(.6f to 10f, 1f to 22f, 1.3f to 7f)) { val o = lerp(src, mirror, k); dot(b, o, r, .12f * fs); ring(b, o, r, .2f * fs, 1f) }
         }

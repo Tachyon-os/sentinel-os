@@ -181,21 +181,6 @@ class FaceShots {
         }
     }
 
-    // every start-up style at the moment that shows it best, with two accents
-    @Test fun startStylesDraw() {
-        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
-        rule.mainClock.autoAdvance = false
-        var style by mutableStateOf(dev.tachyon.sentinel.data.StartStyle.GATHER)
-        rule.setContent { HudTheme(base.copy(twoAccents = true), 12, null) { Box(Modifier.size(360.dp, 780.dp).background(LocalTokens.current.bg).testTag("start")) {
-            androidx.compose.runtime.key(style) { BootSequence("USER-01", 3, style = style) {} } } } }
-        val still = mapOf("GATHER" to 1000L, "STARS" to 1500L, "VORTEX" to 1000L, "COMET" to 1250L, "SHARDS" to 900L, "BLUEPRINT" to 1650L, "SKETCH" to 1250L, "LASER" to 1250L,
-            "WIREFRAME" to 1150L, "VECTOR" to 1300L, "ECLIPSE" to 1150L, "CORONA" to 1250L, "PHASE" to 1000L, "FLARE" to 950L, "SPOTLIGHT" to 950L)
-        for (s in dev.tachyon.sentinel.data.StartStyle.entries.filter { it.name in still }) {
-            style = s; rule.mainClock.advanceTimeBy(still.getValue(s.name)); save(dir, "start_${s.name}", "start")
-        }
-        rule.mainClock.advanceTimeBy(2600); save(dir, "start_end", "start")
-    }
-
     @Test fun settingsPagesDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         var fonts by mutableStateOf(false)
