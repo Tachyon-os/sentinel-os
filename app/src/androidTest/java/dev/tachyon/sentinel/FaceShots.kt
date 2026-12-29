@@ -364,6 +364,24 @@ class FaceShots {
     @Test fun cineFilterDraws() = filterDraws(ScreenFilter.CINE)
     @Test fun crtFilterDraws() = filterDraws(ScreenFilter.CRT)
 
+    // a filter turned off and on again must leave the wallpaper drawn: a painted one, a blurred one and a plain pattern
+    @Test fun theWallpaperOutlivesTheFilterGoingOff() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val plain = Wallpaper.entries.first { it !in dev.tachyon.sentinel.ui.PaintedWallpapers && it != Wallpaper.NONE && it != Wallpaper.CUSTOM }
+        val walls = listOf(base.copy(wallpaper = Wallpaper.BEACON), base.copy(wallpaper = Wallpaper.BEACON, wpBlur = 8), base.copy(wallpaper = plain))
+        var f by mutableStateOf(ScreenFilter.FILM)
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                androidx.compose.foundation.layout.Row(Modifier.testTag("walls")) {
+                    for (s in walls) Box(Modifier.size(120.dp, 260.dp).screenFilter(f, 1f)) { Backdrop(s.copy(wpDim = 0f), null, 0) }
+                }
+            }
+        }
+        for ((i, step) in listOf(ScreenFilter.FILM, ScreenFilter.NONE, ScreenFilter.FILM, ScreenFilter.NONE).withIndex()) {
+            f = step; rule.waitForIdle(); save(dir, "walls_${i}_${step.name}", "walls")
+        }
+    }
+
     private fun filterDraws(f: ScreenFilter) {
         android.graphics.RuntimeShader(dev.tachyon.sentinel.ui.RECIPE)
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
