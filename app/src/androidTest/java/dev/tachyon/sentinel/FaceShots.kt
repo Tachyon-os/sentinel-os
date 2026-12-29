@@ -382,6 +382,24 @@ class FaceShots {
         }
     }
 
+    // which painted wallpaper survives FILM: plain, with ACCENT, with a clock over it, and without the filter
+    @Test fun paintedWallpaperUnderFilm() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val b = base.copy(wallpaper = Wallpaper.BEACON, wpDim = 0f)
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                androidx.compose.foundation.layout.Row(Modifier.testTag("film4")) {
+                    Box(Modifier.size(100.dp, 220.dp).screenFilter(ScreenFilter.FILM, 1f)) { Backdrop(b, null, 0) }
+                    Box(Modifier.size(100.dp, 220.dp).screenFilter(ScreenFilter.FILM, 1f)) { Backdrop(b.copy(wpAccent = true), null, 0) }
+                    Box(Modifier.size(100.dp, 220.dp).screenFilter(ScreenFilter.FILM, 1f)) { Backdrop(b, null, 0); ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 14, 42, 27), b), b, {}) }
+                    Box(Modifier.size(100.dp, 220.dp)) { Backdrop(b, null, 0) }
+                }
+            }
+        }
+        rule.waitForIdle(); save(dir, "film4_now", "film4")
+        Thread.sleep(1500); rule.waitForIdle(); save(dir, "film4_later", "film4")
+    }
+
     private fun filterDraws(f: ScreenFilter) {
         android.graphics.RuntimeShader(dev.tachyon.sentinel.ui.RECIPE)
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
