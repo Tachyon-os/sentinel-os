@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidPath
@@ -470,6 +471,7 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
     // ---------- ECLIPSE
 
     /** The dark planet with light rimming its edge from behind: a ring of glow just outside the planet, cheap to draw every frame. */
+    private val stars = List(70) { Offset(hash(it + 200) * w, hash(it + 300) * h) }
     private fun DrawScope.silhouette(lit: Float, rim: Float) {
         val k = 1 - lit; val r = r0 + 2 * rim
         if (k > 0f && rim > 0f) drawCircle(Brush.radialGradient(0f to a.copy(alpha = 0f), (r0 * .82f / r) to a.copy(alpha = 0f), (r0 / r) to a.copy(alpha = al(.6f * k)), 1f to a.copy(alpha = 0f), center = center, radius = r), r, center)
@@ -477,11 +479,12 @@ class Stage(val kit: MarkKit, val w: Float, val h: Float, val fg: Color, val bg:
     }
     private fun DrawScope.eclipse(t: Float) {
         val sky = part(t, 0f, 700f) * (1 - part(t, 1900f, 500f))
-        if (sky > 0f) for (i in 0 until 70) dot(fg, Offset(hash(i + 200) * w, hash(i + 300) * h), (.5f + hash(i + 400)) * .7f, .25f * sky)
+        if (sky > 0f) drawPoints(stars, PointMode.Points, fg, 1.4f, StrokeCap.Round, alpha = al(.25f * sky))
         val i0 = part(t, 250f, 1300f, Dawn); val lit = part(t, 1700f, 550f); val cf = 1 - part(t, 1900f, 700f)
+        // the corona: a soft disc of light just bigger than the planet, drawn as a circle only as large as the glow
         if (i0 > 0f && cf > 0f) {
-            val r1 = r0 * (1.25f + 1.1f * i0); val s0 = r0 * .85f / r1
-            drawRect(Brush.radialGradient(0f to a.copy(alpha = al(.9f * i0 * cf)), s0 to a.copy(alpha = al(.9f * i0 * cf)), (s0 + (1 - s0) * .3f) to a.copy(alpha = al(.3f * i0 * cf)), 1f to a.copy(alpha = 0f), center = center, radius = r1), size = Size(w, h))
+            val r1 = r0 * (1.25f + 1.1f * i0); val s0 = r0 * .85f / r1; val c = .9f * i0 * cf
+            drawCircle(Brush.radialGradient(0f to a.copy(alpha = al(c)), s0 to a.copy(alpha = al(c)), (s0 + (1 - s0) * .3f) to a.copy(alpha = al(c / 3)), 1f to a.copy(alpha = 0f), center = center, radius = r1), r1, center)
         }
         silhouette(lit, 6 + 20 * i0)
         // the diamond ring: a burst of light where the star sits, just before daylight
