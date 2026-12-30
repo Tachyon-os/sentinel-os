@@ -1,0 +1,46 @@
+name: Crash
+description: Sentinel closed on its own or keeps restarting
+labels: [bug, crash]
+body:
+  - type: markdown
+    attributes:
+      value: After a crash, OPEN ISSUE on the home card opens this with the log filled in.
+  - type: input
+    id: version
+    attributes:
+      label: Sentinel version
+      description: SYSTEM › UPDATES shows it
+      placeholder: "1.3.3"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: "Pixel 8 · Android 15"
+    validations:
+      required: true
+  - type: textarea
+    id: doing
+    attributes:
+      label: What you were doing
+      description: The last thing you tapped or opened before it closed
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often
+      options:
+        - Once
+        - Sometimes
+        - Every time I do it
+        - It won't open at all
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash log
+      description: The home card's log, or paste one here
+      render: text

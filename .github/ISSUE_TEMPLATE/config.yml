@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Privacy policy
     url: https://github.com/Tachyon-os/sentinel-os/blob/main/PRIVACY.md
