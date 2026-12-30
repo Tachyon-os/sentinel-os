@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.WxVoice
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.SheetColor
@@ -421,6 +422,22 @@ private fun WeatherLookArt(look: WeatherLook) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Canvas(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
         val w = size.width; val h = size.height; val r = CornerRadius(h * .08f)
+        val tint = accent.copy(alpha = .3f)
+        when (look) {
+            WeatherLook.SPEAK -> { drawCircle(accent, h * .17f, Offset(w * .2f, h * .22f)); drawRoundRect(t.fg, Offset(w * .45f, h * .1f), Size(w * .4f, h * .26f), r); drawRoundRect(t.line(.14f), Offset(0f, h * .56f), Size(w, h * .44f), CornerRadius(h * .14f)); return@Canvas }
+            WeatherLook.MOOD -> { drawRoundRect(tint, size = size, cornerRadius = CornerRadius(h * .14f)); drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .7f, h * .3f), r); drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .56f), Size(w * .3f, h * .18f), r); return@Canvas }
+            WeatherLook.SCENE -> {
+                drawRoundRect(tint, size = Size(w, h * .7f), cornerRadius = CornerRadius(h * .14f))
+                drawArc(t.fg.copy(alpha = .35f), 180f, 180f, false, Offset(w * .12f, h * .12f), Size(w * .76f, h * .9f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+                drawCircle(accent, h * .09f, Offset(w * .32f, h * .2f)); drawRoundRect(t.line(.14f), Offset(0f, h * .78f), Size(w, h * .22f), CornerRadius(h * .1f)); return@Canvas
+            }
+            WeatherLook.DIAL -> { for (i in 0 until 24) { val a = i / 24f * 6.283f; val c = Offset(w / 2, h / 2); val r1 = h * .32f; val r2 = h * .48f
+                drawLine(if (i == 14) accent else t.fg.copy(alpha = .35f + i / 60f), Offset(c.x + r1 * kotlin.math.cos(a), c.y + r1 * kotlin.math.sin(a)), Offset(c.x + r2 * kotlin.math.cos(a), c.y + r2 * kotlin.math.sin(a)), 3f) }; return@Canvas }
+            WeatherLook.CHAT -> { drawRoundRect(t.line(.16f), Offset(0f, 0f), Size(w * .66f, h * .26f), CornerRadius(h * .13f)); drawRoundRect(accent, Offset(w * .4f, h * .36f), Size(w * .6f, h * .24f), CornerRadius(h * .12f)); drawRoundRect(t.line(.16f), Offset(0f, h * .7f), Size(w * .72f, h * .3f), CornerRadius(h * .13f)); return@Canvas }
+            WeatherLook.STACK -> { drawRoundRect(tint, size = Size(w, h * .36f), cornerRadius = CornerRadius(h * .12f)); for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.14f), Offset(i * w * .52f, h * .44f + j * h * .3f), Size(w * .48f, h * .26f), CornerRadius(h * .08f)); return@Canvas }
+            WeatherLook.POSTER -> { drawRoundRect(tint, size = size, cornerRadius = CornerRadius(h * .14f)); drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .62f, h * .52f), r); drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .76f), Size(w * .5f, h * .1f), r); return@Canvas }
+            else -> {}
+        }
         if (look == WeatherLook.CARDS) {
             drawRoundRect(t.line(.12f), size = Size(w, h * .58f), cornerRadius = CornerRadius(h * .14f))
             drawRoundRect(t.fg, Offset(w * .08f, h * .2f), Size(w * .34f, h * .24f), r)
@@ -1183,11 +1200,17 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
     Group("WEATHER PAGE") {
         run {
             SettingRow(if (Action.WEATHER in listOf(s.swipeLeft, s.swipeRight)) "A SIDE SWIPE ON HOME OPENS IT, THE WX READOUT TOO · GESTURES PICKS THE SWIPE" else "NO SWIPE OPENS IT · PICK ONE IN GESTURES") {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                    for ((look, name) in listOf(WeatherLook.CARDS to "CARDS", WeatherLook.BIG_SKY to "BIG SKY"))
-                        LiftTile(name, s.weatherLook == look, { onUpdate { it.copy(weatherLook = look) } }, Modifier.weight(1f), height = 70.dp, tag = "wxLook_${look.name}") { WeatherLookArt(look) }
+                WeatherLook.entries.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        for (look in row)
+                            LiftTile(look.name.replace('_', ' '), s.weatherLook == look, { onUpdate { it.copy(weatherLook = look) } }, Modifier.weight(1f), height = 70.dp, tag = "wxLook_${look.name}") { WeatherLookArt(look) }
+                        repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
+            if (s.weatherLook != WeatherLook.CARDS && s.weatherLook != WeatherLook.BIG_SKY)
+                OptionGroup("VOICE", choices(s.wxVoice, WxVoice.OFF to "OFF", WxVoice.DRY to "DRY", WxVoice.SNARKY to "SNARKY") { v -> onUpdate { it.copy(wxVoice = v) } }, 3,
+                    hint = when (s.wxVoice) { WxVoice.OFF -> "JUST THE FORECAST IN PLAIN WORDS"; WxVoice.DRY -> "SENTINEL COMMENTS ON THE SKY, DRILY"; WxVoice.SNARKY -> "SENTINEL TEASES YOU ABOUT THE WEATHER, KINDLY" })
             SettingRow("MORE PLACES AFTER HERE · UP TO 4") { WeatherPlaces(s, onUpdate) }
         }
     }

@@ -58,7 +58,7 @@ enum class LockWay { ACCESSIBILITY, SHIZUKU, ON_DEMAND }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
 enum class StandbyLook { CLOCK, TILES, DIAL }
 /** The weather page swiped in from home: the temperature on a card, or a big centred sky first. */
-enum class WeatherLook { CARDS, BIG_SKY }
+enum class WeatherLook { CARDS, BIG_SKY, SPEAK, MOOD, SCENE, DIAL, CHAT, STACK, POSTER }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
@@ -353,6 +353,8 @@ data class Settings(
     val recentSearches: List<String> = emptyList(),
     /** Swiping right on home opens the weather page. */
     val weatherLook: WeatherLook = WeatherLook.CARDS,
+    /** How Sentinel talks on the weather page, and STACK's six tiles. */
+    val wxVoice: WxVoice = WxVoice.DRY, val wxTiles: List<String> = WxTiles.take(6),
     /** More places on the weather page after HERE, by name, at most four. */
     val wxPlaces: List<String> = emptyList(),
     /** QUIET HOURS: SILENT RUN on its own from [quietFrom] until [quietTo] (hours, may wrap past midnight). */

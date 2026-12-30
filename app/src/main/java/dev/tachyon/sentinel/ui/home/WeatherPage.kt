@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.LocalPt
+import dev.tachyon.sentinel.data.voiceLines
+import dev.tachyon.sentinel.data.nextTile
+import dev.tachyon.sentinel.data.answer
+import dev.tachyon.sentinel.data.WxAsk
 import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
@@ -97,14 +102,24 @@ fun rainWords(slots: List<Int>): String {
  * RAIN SOON, today hour by hour (drag across it), the next seven days, and tiles for wind, UV, air, humidity and the sun.
  */
 @Composable
-fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Readout) -> Unit, onRefresh: () -> Unit) {
+fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Readout) -> Unit, onRefresh: () -> Unit, onUpdate: ((Settings) -> Settings) -> Unit = {}) {
     val t = LocalTokens.current
     var pick by rememberSaveable { mutableStateOf(0) }
     val names = listOf("HERE") + s.wxPlaces
     val place = names.getOrNull(pick) ?: "HERE"
     val other by produceState<Atmos?>(null, place, s.wxUnit, s.wxSource) { value = if (pick == 0) null else WeatherSource.place(place, s) }
     val atmos = if (pick == 0) here else other
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().testTag("weatherPage")) {
+    val look = s.weatherLook; val w0 = atmos?.weather
+    val night = w0?.let { isNight(it) } ?: false
+    val sky = skyColors(w0?.cond ?: "CLOUDY", night)
+    // MOOD and POSTER: the whole page wears the sky
+    val tinted = w0 != null && (look == WeatherLook.MOOD || look == WeatherLook.POSTER)
+    var said by rememberSaveable { mutableStateOf(0) }
+    var asked by rememberSaveable { mutableStateOf(listOf<String>()) }
+    Box(Modifier.fillMaxSize().background(if (tinted) Brush.verticalGradient(listOf(sky.first, sky.second)) else Brush.verticalGradient(listOf(t.bg, t.bg)))) {
+    SkyWrap(if (tinted) sky else null) {
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("weatherPage")) {
         SoftTitle("WEATHER", Modifier.padding(horizontal = Gap.Page, vertical = Gap.M)) {
             SoftSquare(Lucide.REFRESH, "Refresh", onRefresh)
             SoftSquare(Icons.CLOSE, "Back to home", onClose)
@@ -122,11 +137,27 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
                 return@Column
             }
             val u = if (s.wxUnit == WxUnit.F) "MPH" else "KM/H"
-            if (s.weatherLook == WeatherLook.BIG_SKY) BigSky(w) else SkyCard(w, a.place)
+            val pt = LocalPt.current
+            val lines = voiceLines(w, s.wxVoice, night, pt)
+            val line = lines[said % lines.size]; val next = { said += 1 }
+            val hasHours = w.hourTemps.size >= 24
+            when (look) {
+                WeatherLook.CARDS -> SkyCard(w, a.place)
+                WeatherLook.BIG_SKY -> BigSky(w)
+                WeatherLook.SPEAK -> SpeakHero(w, night, line, next)
+                WeatherLook.MOOD -> MoodHero(w, night, line, next)
+                WeatherLook.POSTER -> PosterHero(w, night, a.place, line, next)
+                WeatherLook.SCENE -> SceneHero(w, night, line, next)
+                WeatherLook.DIAL -> if (hasHours) DialHero(w, night, line, next) else SpeakHero(w, night, line, next)
+                WeatherLook.CHAT -> ChatHero(w, night, line, asked.mapNotNull { q -> WxAsk.entries.find { it.name == q } },
+                    { q -> answer(q, w, LocalTime.now().hour, u, s.wxVoice, pt) }, { q -> asked = if (q == null) emptyList() else asked + q.name }) { if (hasHours) Hours(w) }
+                WeatherLook.STACK -> StackHero(w, night, line, next, s.wxTiles, a.air?.aqi, u) { i -> onUpdate { it.copy(wxTiles = nextTile(it.wxTiles, i)) } }
+            }
             Label("RAIN SOON", if (w.rainSlots.isNotEmpty()) "NEXT 3 H" else null)
             RainSoon(w.rainSlots.map { it.second })
-            if (w.hourTemps.size >= 24) { Label("TODAY", null); Hours(w) }
+            if (hasHours && look != WeatherLook.DIAL && look != WeatherLook.CHAT) { Label("TODAY", null); Hours(w) }
             if (w.days.isNotEmpty()) { Label("NEXT 7 DAYS", null); Week(w.days, w.temp) }
+            if (look != WeatherLook.STACK) {
             Label("NOW", null)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 Tile("WIND", "${w.wind}", "$u${w.windFrom?.let { " · FROM ${compass(it)}" } ?: ""}", Lucide.WIND) { onDetail(Readout.WX) }
@@ -136,11 +167,18 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
                 Tile("AIR", a.air?.aqi?.let { "$it" } ?: "--", a.air?.aqi?.let { if (it <= 50) "GOOD · US AQI" else if (it <= 100) "FAIR · US AQI" else "POOR · US AQI" } ?: "US AQI", Lucide.LEAF) { onDetail(Readout.AIR) }
                 Tile("HUMIDITY", w.humidity?.let { "$it%" } ?: "--", w.feels?.let { "FEELS $it°" } ?: "", Lucide.DROPLETS) { onDetail(Readout.WX) }
             }
+            }
             if (w.sunrise > 0 && w.sunset > w.sunrise) Sun(w.sunrise, w.sunset)
             HudText("${a.source} · UPDATED EVERY 15 MIN", Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.M), size = 7.sp, color = t.dim, spacing = 0.18.em)
         }
     }
+    }
+    }
 }
+
+/** MOOD and POSTER's page: everything on it reads on the sky. */
+@Composable
+private fun SkyWrap(sky: Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>?, content: @Composable () -> Unit) { if (sky != null) OnSky(sky, content) else content() }
 
 @Composable
 private fun SkyCard(w: Weather, place: String) {

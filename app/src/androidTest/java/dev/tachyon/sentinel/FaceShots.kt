@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.WeatherLook
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.SheetColor
 import dev.tachyon.sentinel.data.NameSize
@@ -482,6 +483,24 @@ class FaceShots {
     }.asImageBitmap()
 
     private var showIndex by mutableStateOf<List<AppEntry>?>(null)
+
+    @Test fun everyWeatherLookDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        fun sky(cond: String) = dev.tachyon.sentinel.system.Atmos(
+            dev.tachyon.sentinel.data.Weather(21, cond, 14, 24, 16, 60, now - 3_600_000, now + 3_600_000, List(12) { now + it * 900_000L to it * 8 },
+                List(24) { 16 + (8 * (1 + kotlin.math.cos((it - 15) / 24.0 * 2 * Math.PI)) / 2).toInt() }, List(24) { if (it in 13..19) 70 else 10 }, uv = 4,
+                days = List(7) { dev.tachyon.sentinel.data.Day(15 + it % 3, 24 - it % 2, it * 10, cond) }, feels = 20, humidity = 70, windFrom = 200), "HALCYON 9", air = null)
+        var s by mutableStateOf(base); var atmos by mutableStateOf(sky("RAIN"))
+        rule.setContent { HudTheme(s, 12, null) { Box(Modifier.size(392.dp, 820.dp).testTag("wx")) { dev.tachyon.sentinel.ui.home.WeatherPage(atmos, s, {}, {}, {}) } } }
+        val looks = WeatherLook.entries.drop(2)
+        for ((look, cond) in looks.zip(listOf("CLEAR", "RAIN", "SNOW", "CLOUDY", "STORM", "FOG", "CLEAR"))) {
+            atmos = sky(cond); s = base.copy(weatherLook = look)
+            rule.waitForIdle(); save(dir, "wx_${look.name}_$cond", "wx")
+            s = base.copy(weatherLook = look, theme = dev.tachyon.sentinel.data.Theme.LIGHT, palette = "NORD")
+            rule.waitForIdle(); save(dir, "wx_${look.name}_${cond}_NORD_LIGHT", "wx")
+        }
+    }
 
     private fun save(dir: File, name: String, tag: String) {
         val image = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()

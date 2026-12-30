@@ -371,7 +371,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     c.consume(); swipeScope.launch { side.snapTo((side.value + (if (left) dx else -dx) / size.width).coerceIn(0f, 1f)) }
                 }
             }) {
-                if (page == Action.WEATHER) WeatherPage(ui.atmos, s, { settle(side, false) }, { r -> settle(side, false); detail = r }, vm::wxRefresh)
+                if (page == Action.WEATHER) WeatherPage(ui.atmos, s, { settle(side, false) }, { r -> settle(side, false); detail = r }, vm::wxRefresh, vm::update)
                 else if (page == Action.MONTH) {
                     var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
                     val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }

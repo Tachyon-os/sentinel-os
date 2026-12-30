@@ -20,6 +20,8 @@ uiautomator = "2.3.0"
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 zxing-core = { module = "com.google.zxing:core", version = "3.5.3" }
+# the weather page's Meteocons art
+androidsvg = { module = "com.caverock:androidsvg-aar", version = "1.4" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

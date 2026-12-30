@@ -18,6 +18,7 @@ import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Weather
 import dev.tachyon.sentinel.data.WeatherLook
+import dev.tachyon.sentinel.data.WxVoice
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.system.Atmos
 import dev.tachyon.sentinel.ui.home.WeatherPage
@@ -61,5 +62,50 @@ class WeatherPageTest {
         rule.setContent { HudTheme(s, 12, null) { Column(Modifier.verticalScroll(rememberScrollState())) { AtmosPage(s, { f -> s = f(s) }, Access(), Grants()) } } }
         rule.onNodeWithTag("wxLook_BIG_SKY").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(WeatherLook.BIG_SKY, s.weatherLook) }
+    }
+
+    @Test fun everyLookDrawsAndTalks() {
+        var s by mutableStateOf(Settings())
+        rule.setContent { HudTheme(s, 12, null) { WeatherPage(sky, s, {}, {}, {}) } }
+        for ((look, tag) in listOf(WeatherLook.SPEAK to "wxSpeak", WeatherLook.MOOD to "wxMood", WeatherLook.SCENE to "wxScene", WeatherLook.DIAL to "wxDial",
+            WeatherLook.CHAT to "wxChat", WeatherLook.STACK to "wxStack", WeatherLook.POSTER to "wxPoster")) {
+            s = s.copy(weatherLook = look)
+            rule.onNodeWithTag(tag).assertExists()
+            rule.onNodeWithTag("skyCard").assertDoesNotExist()
+        }
+    }
+
+    @Test fun tappingSentinelBringsAnotherLine() {
+        rule.setContent { HudTheme(Settings(), 12, null) { WeatherPage(sky, Settings(weatherLook = WeatherLook.SPEAK), {}, {}, {}) } }
+        rule.onNodeWithText("Rain today. The umbrella you own is not the umbrella you have.").assertExists()
+        rule.onNodeWithTag("wxQuip").performClick()
+        rule.onNodeWithText("Wet out there. Skip the suede.").assertExists()
+    }
+
+    @Test fun voiceOffSaysItPlainly() {
+        rule.setContent { HudTheme(Settings(), 12, null) { WeatherPage(sky, Settings(weatherLook = WeatherLook.SPEAK, wxVoice = WxVoice.OFF), {}, {}, {}) } }
+        rule.onNodeWithText("Rain today. High 27°, low 18°, 70% chance of rain.").assertExists()
+    }
+
+    @Test fun chatAnswersAQuestion() {
+        rule.setContent { HudTheme(Settings(), 12, null) { WeatherPage(sky, Settings(weatherLook = WeatherLook.CHAT), {}, {}, {}) } }
+        rule.onNodeWithTag("ask_TOMORROW").performScrollTo().performClick()
+        rule.onNodeWithText("Tomorrow?").assertExists()
+        rule.onNodeWithText("Tomorrow: 18° to 25°, 10% chance of rain.", substring = true).assertExists()
+        rule.onNodeWithTag("ask_TOMORROW").assertDoesNotExist()
+    }
+
+    @Test fun aStackTileChangesWhatItShows() {
+        var s by mutableStateOf(Settings(weatherLook = WeatherLook.STACK))
+        rule.setContent { HudTheme(s, 12, null) { WeatherPage(sky, s, {}, {}, {}, { f -> s = f(s) }) } }
+        rule.onNodeWithTag("wxTile_0").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals("SUNSET", s.wxTiles[0]) }
+    }
+
+    @Test fun atmosPicksTheVoice() {
+        var s by mutableStateOf(Settings(weatherLook = WeatherLook.SPEAK))
+        rule.setContent { HudTheme(s, 12, null) { Column(Modifier.verticalScroll(rememberScrollState())) { AtmosPage(s, { f -> s = f(s) }, Access(), Grants()) } } }
+        rule.onNodeWithText("SNARKY").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(WxVoice.SNARKY, s.wxVoice) }
     }
 }
