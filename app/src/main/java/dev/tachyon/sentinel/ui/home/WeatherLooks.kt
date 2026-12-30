@@ -291,7 +291,8 @@ fun SceneHero(w: Weather, night: Boolean, line: String, onNext: () -> Unit) {
 
 @Composable
 fun DialHero(w: Weather, night: Boolean, line: String, onNext: () -> Unit) {
-    val t = LocalTokens.current; val cold = fill2(); val warm = LocalAccent.current
+    // cold to warm: second accent to accent, or the dim ink to it on a one-accent palette
+    val t = LocalTokens.current; val warm = LocalAccent.current; val cold = fill2().let { if (it == warm) t.dim else it }
     val now = LocalTime.now().hour
     var hour by remember { mutableIntStateOf(now) }
     var held by remember { mutableStateOf(false) }
