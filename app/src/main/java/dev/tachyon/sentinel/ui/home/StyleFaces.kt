@@ -536,7 +536,8 @@ private fun Words(kit: HomeKit, c: ClockState) = Column(Modifier.padding(horizon
 @Composable
 private fun Outline(c: ClockState) = BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
     val size = fill(maxWidth, .92f, 200f)
-    Box(Modifier.fillMaxWidth()) {
+    // the minutes hang below the hours: keep their room so they never sit on what comes next
+    Box(Modifier.fillMaxWidth().padding(bottom = size.value.dp * .32f)) {
         Big(c.hh, size, spacing = (-0.04).em, stroke = true)
         Big(c.mm, size * .58f, Modifier.align(Alignment.BottomEnd).offset(y = size.value.dp * .32f), LocalAccent.current)
     }
