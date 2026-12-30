@@ -1,0 +1,51 @@
+name: UI/UX
+description: Something works but looks, reads or feels off
+labels: [ui/ux]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Sentinel version
+      description: SYSTEM › UPDATES shows it
+      placeholder: "1.3.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Home or a clock face
+        - INDEX or search
+        - Dock
+        - SIGNALS or quick note
+        - Weather page
+        - Settings
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it's like now
+      description: What looks, reads or feels off, and when you notice it
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What would be better
+      description: How you'd like it to look or behave instead
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Drag pictures here. A before and an example of what you mean help most.
+  - type: input
+    id: setup
+    attributes:
+      label: Your look
+      description: Palette, light or dark, typeface or icon pack, if it only happens with some of them
+      placeholder: "NORD · light · CHAKRA · Tabler"
