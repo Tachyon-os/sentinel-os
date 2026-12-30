@@ -1,0 +1,37 @@
+name: Translation
+description: Wrong or awkward Portuguese, or a language you'd like to see
+labels: [translation]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind
+      options:
+        - A wrong or awkward translation
+        - Text that isn't translated
+        - A new language
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: "Português (Brasil)"
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: The text now
+      description: What Sentinel shows, and where
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Drag pictures here
