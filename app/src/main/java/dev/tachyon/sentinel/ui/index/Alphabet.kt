@@ -1,9 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.foundation.layout.systemGestures
-import androidx.compose.foundation.layout.WindowInsets
 import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -96,13 +93,9 @@ class FocusHooks(val onLetter: (Char) -> Unit, val onPoint: (Offset?) -> Unit, v
 /** How much of each list edge the strip takes. */
 val StripWidth = 28.dp
 
-/** How far the strip sits in from the right edge: just past Android's back-swipe zone, so Back still works from that side. */
+/** The room a list leaves on its right for the strip, which sits right at the edge. */
 @Composable
-fun stripInset(): Dp = with(LocalDensity.current) { WindowInsets.systemGestures.getRight(this, LocalLayoutDirection.current).toDp() }
-
-/** The room a list leaves on its right for the strip. */
-@Composable
-fun stripRoom(): Dp = StripWidth + stripInset()
+fun stripRoom(): Dp = StripWidth
 
 /**
  * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump: the letters near the finger bow out
@@ -192,7 +185,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag(left)))
     Column(
         // in from the edge by Android's back-swipe zone: a swipe from the very edge is Back, a touch on the letters is the strip
-        Modifier.align(Alignment.CenterEnd).padding(end = stripInset()).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
+        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
             .graphicsLayer { alpha = shown }.then(drag(right)),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
