@@ -106,7 +106,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -220,7 +219,7 @@ private fun IndexKit.Field(
         query, onQuery, modifier.fillMaxWidth().height(height).focusRequester(focus).testTag("query"), singleLine = true,
         textStyle = TextStyle(color = t.fg, fontSize = 11.sp, letterSpacing = 0.14.em, fontFamily = LocalTextFont.current),
         cursorBrush = SolidColor(t.fg),
-        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } }),
         decorationBox = { field ->
             Row(Modifier.fillMaxSize().then(deco).padding(start = 14.dp, end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {

@@ -214,7 +214,7 @@ fun SystemConfig(
         if (open == null) BasicTextField(
             search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = Gap.Page).height(44.dp).clip(well).background(t.panel).border(1.dp, t.line(.14f), well).testTag("settingsSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             decorationBox = { field ->
                 Row(Modifier.fillMaxSize().padding(start = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {

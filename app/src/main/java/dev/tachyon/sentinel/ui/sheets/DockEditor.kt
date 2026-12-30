@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -180,7 +179,7 @@ private fun AppSearch(apps: List<AppEntry>, s: Settings, onPick: (AppEntry) -> U
     BasicTextField(
         query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("dockSearch"), singleLine = true,
         textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
-        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
         decorationBox = { field ->
             Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
