@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -355,11 +356,11 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
     val glass = remember { FloatArray(4) }
     fun level(y: Float) = ((glass[1] - y) / (glass[1] - glass[0] - 20.dp.value * glass[3])).coerceIn(0f, 1f)
     LookHeader(track, onClose)
-    Viz(s ?: Settings(), track.playing, Modifier.fillMaxWidth().height(430.dp).testTag("vial")
+    Viz(s ?: Settings(), track.playing, Modifier.fillMaxWidth().height(480.dp).testTag("vial")
         .pointerInput(seek) { detectDragGestures(onDragStart = { o -> if (seek != null && o.y > glass[0]) drag = level(o.y) }, onDragEnd = { drag?.let { seek?.invoke(it) }; drag = null }, onDragCancel = { drag = null }) { c, _ -> if (drag != null) drag = level(c.position.y) } }
         .pointerInput(Unit) { detectTapGestures { o -> if (o.y < glass[0] && o.y > glass[0] - 50.dp.toPx() && kotlin.math.abs(o.x - glass[2]) < 50.dp.toPx()) media(MediaAction.TOGGLE) } },
         preview, bands = 32) { l, _, _ ->
-        val dp = density; val vw = 108 * dp; val vx = size.width / 2 - vw / 2; val vt = 64 * dp; val vb = size.height - 24 * dp; val time = now()
+        val dp = density; val vw = 108 * dp; val vx = size.width / 2 - vw / 2; val vt = 124 * dp; val vb = size.height - 24 * dp; val time = now()
         glass[0] = vt; glass[1] = vb; glass[2] = size.width / 2; glass[3] = dp
         val lvl = vb - (vb - vt - 20 * dp) * p; val amp = (3 + l.avg(0, 4) * 14) * dp
         drawRoundRect(Color(0xFF8A6A4A), Offset(vx + 14 * dp, vt - 44 * dp), Size(vw - 28 * dp, 46 * dp), CornerRadius(8 * dp))
@@ -377,29 +378,21 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
             drawRect(Color.White.copy(alpha = .1f), Offset(vx + 12 * dp, vt), Size(8 * dp, vb - vt))
         }
         drawPath(shape, Color.White.copy(alpha = .35f), style = Stroke(2 * dp))
-        // a paper label on the glass: across it when the name fits, down its side, read from the bottom up, when it doesn't
-        val name = track.title.ifBlank { "--" }.uppercase(); val paper = Color(0xFFEFE9DD)
-        val nameStyle = TextStyle(fontFamily = display, fontSize = 12.sp, color = Ink); val byStyle = TextStyle(fontFamily = font, fontSize = 7.sp, color = Color(0xFF555555), letterSpacing = .16.em)
-        fun fit(text: String, style: TextStyle, room: Float) = m.measure(text, style, TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = room.toInt().coerceAtLeast(1)))
-        val across = vw - 28 * dp
-        if (m.measure(name, nameStyle, maxLines = 1).size.width <= across) {
-            drawRoundRect(paper, Offset(vx + 10 * dp, vt + 40 * dp), Size(vw - 20 * dp, 54 * dp), CornerRadius(4 * dp))
-            val title = fit(name, nameStyle, across); drawText(title, topLeft = Offset(size.width / 2 - title.size.width / 2, vt + 50 * dp))
-            val by = fit(track.artist.uppercase(), byStyle, across); drawText(by, topLeft = Offset(size.width / 2 - by.size.width / 2, vt + 74 * dp))
-        } else {
-            val lx = vx + 10 * dp; val ly = vt + 24 * dp; val len = vb - ly - 70 * dp; val corner = Offset(lx, ly + len)
-            drawRoundRect(paper, Offset(lx, ly), Size(40 * dp, len), CornerRadius(4 * dp))
-            rotate(-90f, corner) {
-                drawText(fit(name, nameStyle, len - 20 * dp), topLeft = corner + Offset(10 * dp, 5 * dp))
-                drawText(fit(track.artist.uppercase(), byStyle, len - 20 * dp), topLeft = corner + Offset(10 * dp, 24 * dp))
-            }
-        }
+        // the name big over the cork, up to two lines; the paper label on the glass keeps the artist
+        val nameW = (size.width - 48 * dp).toInt()
+        val name = m.measure(track.title.ifBlank { "--" }.uppercase(), TextStyle(fontFamily = display, fontSize = 20.sp, color = t.fg, textAlign = TextAlign.Center, lineHeight = 23.sp),
+            TextOverflow.Ellipsis, maxLines = 2, constraints = Constraints.fixedWidth(nameW))
+        drawText(name, topLeft = Offset(24 * dp, vt - 54 * dp - name.size.height))
+        drawRoundRect(Color(0xFFEFE9DD), Offset(vx + 10 * dp, vt + 40 * dp), Size(vw - 20 * dp, 30 * dp), CornerRadius(4 * dp))
+        val by = m.measure(track.artist.uppercase().ifBlank { "--" }, TextStyle(fontFamily = font, fontSize = 7.sp, color = Color(0xFF555555), letterSpacing = .16.em),
+            TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = (vw - 28 * dp).toInt()))
+        drawText(by, topLeft = Offset(size.width / 2 - by.size.width / 2, vt + 55 * dp - by.size.height / 2))
         if (track.duration > 0) { var mn = 0
             while (mn * 60_000L <= track.duration) { val y = vb - (vb - vt - 20 * dp) * (mn * 60_000f / track.duration)
                 drawLine(Color.White.copy(alpha = .4f), Offset(vx + vw - 16 * dp, y), Offset(vx + vw, y), dp); label(m, "$mn:00", Offset(vx + vw + 8 * dp, y - 6 * dp), t.dim, 8f, font); mn++ } }
         label(m, clockText(if (drag != null) (p * track.duration).toLong() else at), Offset(vx - 50 * dp, lvl - 7 * dp), t.fg, 10f, font)
         drawLine(a, Offset(vx - 8 * dp, lvl), Offset(vx - 2 * dp, lvl), dp)
-        if (!track.playing) label(m, "PAUSED", Offset(size.width / 2 - 22 * dp, vt - 62 * dp), t.dim, 8f, font)
+        if (!track.playing) label(m, "PAUSED", Offset(size.width / 2 - 22 * dp, vt + 80 * dp), t.dim, 8f, font)
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         Control(MediaAction.PREV, track.playing, 52.dp, onMedia, round = true)
