@@ -8,8 +8,8 @@ class CrashIssueTest {
 
     @Test fun theIssueOpensOnTheRepoWithTheErrorAsItsTitle() {
         val url = crashIssueUrl(log)
-        assertTrue(url.startsWith("https://github.com/Tachyon-os/sentinel-os/issues/new?title=Crash%3A%20java.lang.IllegalStateException"))
-        assertTrue("&body=" in url && "no%20clock" in url)
+        assertTrue(url.startsWith("https://github.com/Tachyon-os/sentinel-os/issues/new?template=crash.yml&title=Crash%3A%20java.lang.IllegalStateException"))
+        assertTrue("&version=1.3.0&" in url && "&phone=Pixel%209%20%C2%B7%20Android%2017&" in url && "&log=" in url && "no%20clock" in url)
     }
 
     @Test fun aLongLogIsCutSoTheLinkStillOpens() = assertTrue(crashIssueUrl(log + "x".repeat(20_000)).length < 8_000)

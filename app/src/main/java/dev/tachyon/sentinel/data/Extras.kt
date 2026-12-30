@@ -52,17 +52,21 @@ fun rainSoon(slots: List<Pair<Long, Int>>, now: Long, raining: Boolean, min: Int
 /** The weather words that mean it is raining now. */
 fun isRaining(cond: String) = cond == "RAIN" || cond == "DRIZZLE" || cond == "STORM"
 
-/** A new GitHub issue with the version and phone filled in, for beta testers. */
-fun feedbackUrl(version: String, model: String, android: String): String {
-    val body = "**Sentinel** $version\n**Phone** $model · Android $android\n\n**What happened**\n\n\n**What you expected**\n"
-    return "https://github.com/Tachyon-os/sentinel-os/issues/new?body=" + java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
-}
+private fun enc(v: String) = java.net.URLEncoder.encode(v, "UTF-8").replace("+", "%20")
+private const val NEW_ISSUE = "https://github.com/Tachyon-os/sentinel-os/issues/new"
 
-/** A new GitHub issue with a crash log already in it; the log is cut so the link stays short enough to open. */
+/** The bug report form with the version and phone filled in, for beta testers. */
+fun feedbackUrl(version: String, model: String, android: String) =
+    "$NEW_ISSUE?template=bug_report.yml&version=${enc(version)}&phone=${enc("$model · Android $android")}"
+
+/** The crash form with the log, version and phone filled in; the log is cut so the link stays short enough to open. */
 fun crashIssueUrl(log: String): String {
-    val body = "**Crash log**\n\n```\n${log.take(5000)}\n```\n\n**What were you doing when it crashed?**\n"
-    return "https://github.com/Tachyon-os/sentinel-os/issues/new?title=" + java.net.URLEncoder.encode("Crash: " + log.lines().drop(2).firstOrNull { it.isNotBlank() }.orEmpty().trim().take(80), "UTF-8").replace("+", "%20") +
-        "&body=" + java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
+    // the log's first line is "Sentinel OS <version> · <phone> · Android <n> · <time>"
+    val head = log.lineSequence().firstOrNull().orEmpty().split(" · ")
+    val title = "Crash: " + log.lines().drop(2).firstOrNull { it.isNotBlank() }.orEmpty().trim().take(80)
+    return "$NEW_ISSUE?template=crash.yml&title=${enc(title)}" +
+        (if (head.size >= 3) "&version=${enc(head[0].removePrefix("Sentinel OS ").trim())}&phone=${enc("${head[1]} · ${head[2]}")}" else "") +
+        "&log=${enc(log.take(5000))}"
 }
 
 /** The month as whole weeks from Monday: the days before the 1st and after the last come from the months around it. */

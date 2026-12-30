@@ -53,8 +53,7 @@ class ExtrasTest {
 
     @Test fun feedbackPrefillsVersionAndPhone() {
         val url = feedbackUrl("1.2.0-beta.240", "Pixel 8", "15")
-        assertTrue(url.startsWith("https://github.com/Tachyon-os/sentinel-os/issues/new?body="))
-        assertTrue(java.net.URLDecoder.decode(url.substringAfter("body="), "UTF-8").contains("1.2.0-beta.240") && "Pixel%208" in url)
+        assertEquals("https://github.com/Tachyon-os/sentinel-os/issues/new?template=bug_report.yml&version=1.2.0-beta.240&phone=Pixel%208%20%C2%B7%20Android%2015", url)
     }
 
     @Test fun monthIsWholeWeeksFromMonday() {
