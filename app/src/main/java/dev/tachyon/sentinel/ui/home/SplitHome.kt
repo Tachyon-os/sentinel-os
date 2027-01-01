@@ -261,7 +261,7 @@ private fun BigWeather(kit: HomeKit, modifier: Modifier) {
     val t = LocalTokens.current; val w = kit.atmos?.weather
     HudButton(kit.tapWeather, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitWeather"), label = "Weather") {
         Box(Modifier.fillMaxSize()) {
-            if (w != null) WxArt(wxArt(w.cond, isNight(w)), 110.dp, Modifier.align(Alignment.TopEnd).offset(x = 18.dp, y = (-10).dp))
+            if (w != null) WxArt(wxArt(w.cond, isNight(w)), 100.dp, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-8).dp))
             HudText(kit.atmos?.place?.uppercase() ?: "--", Modifier.padding(12.dp), size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
             Column(Modifier.align(Alignment.BottomStart).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HudText(kit.temp, size = 54.sp, display = true, spacing = (-0.04).em, raw = true)
@@ -278,7 +278,8 @@ private fun Favorites(kit: HomeKit) = Row(Modifier.fillMaxWidth()) {
     @Composable fun RowScope.Spot(label: String, onClick: () -> Unit, onHold: (() -> Unit)?, art: @Composable () -> Unit) =
         HudButton(onClick, Modifier.weight(1f), label = label, onLongClick = onHold) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(46.dp).clip(CircleShape), Alignment.Center) { art() }
+                // the app's own icon shape, not cut to a circle
+                Box(Modifier.size(46.dp), Alignment.Center) { art() }
                 HudText(label.uppercase(), size = 7.sp, color = t.dim, spacing = 0.18.em, raw = true, scroll = false)
             }
         }
@@ -287,7 +288,7 @@ private fun Favorites(kit: HomeKit) = Row(Modifier.fillMaxWidth()) {
     three.forEach { a -> Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) } }
     repeat(3 - three.size) { Spacer(Modifier.weight(1f)) }
     Spot("APPS", { kit.index(false) }, null) {
-        Box(Modifier.fillMaxSize().background(card()), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
+        Box(Modifier.fillMaxSize().clip(CircleShape).background(card()), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
     }
 }
 
