@@ -1,0 +1,39 @@
+name: downloads
+
+# Redraws the README's total-downloads banner every day and after every beta or release build.
+# main only takes pull requests, so the image lives alone on the stats branch (docs/**, so it never starts a build);
+# the README shows it from there. It's pushed only when the number changed.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  # a release made by a workflow sends no release event, so this follows the build that made it
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+  release:
+    types: [published, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  banner:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - run: pip install fonttools
+      - name: Draw the banner
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api --paginate --slurp "repos/${{ github.repository }}/releases?per_page=100" | jq 'add' | python3 .github/downloads-banner.py
+      - name: Push it to the stats branch if it changed
+        run: |
+          cp docs/downloads.svg "$RUNNER_TEMP/downloads.svg"
+          git fetch -q origin stats && git show origin/stats:docs/downloads.svg | cmp -s - "$RUNNER_TEMP/downloads.svg" && exit 0
+          git switch -q --orphan stats && git clean -fdxq
+          mkdir docs && cp "$RUNNER_TEMP/downloads.svg" docs/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/downloads.svg && git commit -qm "downloads banner" && git push -qf origin stats

@@ -1,0 +1,42 @@
+name: Accessibility
+description: Something is hard to use with TalkBack, big text, low vision or another need
+labels: [accessibility]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Sentinel version
+      description: SYSTEM › UPDATES shows it
+      placeholder: "1.3.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: uses
+    attributes:
+      label: What you use
+      multiple: true
+      options:
+        - TalkBack or another screen reader
+        - Bigger text or display size
+        - High contrast or color correction
+        - Switch Access or voice control
+        - Reduced motion
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: hard
+    attributes:
+      label: What's hard
+      description: Which screen, and what you can't do or can't read
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What would help
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Drag pictures here

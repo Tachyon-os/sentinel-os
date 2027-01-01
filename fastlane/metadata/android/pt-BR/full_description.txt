@@ -1,0 +1,31 @@
+Sentinel OS é uma tela inicial para Android com visual HUD de ficção científica, feita com privacidade em primeiro lugar. Monocromática por padrão, muito personalizável e feita para não atrapalhar.
+
+<b>Privada por natureza</b>
+Sem anúncios, sem análises, sem relatórios de falha, sem conta e sem servidor. Seus apps, notificações, contatos, agenda e notas ficam no seu celular. Só o clima (com sua localização arredondada para cerca de 1 km), a busca por atualizações e a pesquisa na web vão para a internet, e só quando você liga.
+
+<b>Sete telas iniciais</b>
+SENTINEL, CLASSIC, SIGNAL, DECK, POSTER, BRIEF e BANDS, cada uma com sua lista de apps (o ARSENAL) e seus próprios relógios. Leituras sob o relógio para bateria, notificações, clima, passos, armazenamento, rede e mais.
+
+<b>Apps</b>
+<ul>
+<li>O ARSENAL: busca, favoritos, filtros que você desliza, ordens e uma faixa de A a Z</li>
+<li>A busca encontra apps, contatos e configurações, e faz contas</li>
+<li>Renomeie, esconda, tranque com a digital ou desinstale qualquer app</li>
+<li>Pacotes de ícones, ícones por app e vários conjuntos de ícones</li>
+</ul>
+
+<b>Sinais</b>
+Notificações num painel que desce do topo, agrupadas por app ou empilhadas, com notas rápidas fixadas no alto.
+
+<b>Visual</b>
+<ul>
+<li>Escuro, claro, automático ou Material You, com preto OLED</li>
+<li>Paletas temáticas como Catppuccin, Dracula, Nord, Kanagawa e Ayu, cada uma com dois destaques</li>
+<li>Dezenas de papéis de parede desenhados com a sua paleta, ou sua própria imagem</li>
+<li>Mais de 40 fontes, ou um arquivo de fonte seu</li>
+</ul>
+
+<b>E mais</b>
+Página de clima, página do mês, modo foco, player de música com visualizador, gestos, backups automáticos e uma checagem do sistema. Em inglês e português.
+
+Livre e de código aberto, sob a GPL-3.0.
