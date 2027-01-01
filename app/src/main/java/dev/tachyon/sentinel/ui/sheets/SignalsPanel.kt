@@ -175,6 +175,9 @@ fun SignalsPanel(
     val privatePkgs = remember(apps, s.privateApps) { apps.filter { it.key in s.privateApps }.map { it.pkg }.toSet() }
     val iconOf: (AppEntry?, String) -> ImageBitmap? = { a, p -> if (p in privatePkgs) null else icon(a, p) }
     fun nameOf(sig: Signal) = if (hush(sig)) "PRIVATE UNIT" else appFor[sig.pkg to sig.userId]?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
+    // SHEET is a page of its own, in the SPLIT home's look
+    if (s.panelStyle == PanelStyle.SHEET) return SheetSignals(signals, now, ::nameOf, { sig -> iconOf(appFor[sig.pkg to sig.userId], sig.pkg) }, update, notes,
+        onOpen, onDismiss, onClear, onClose, onCopyCode, onCallBack, onNote, onClearNote)
     var open by remember { mutableStateOf(emptySet<String>()) }
     var only by remember { mutableStateOf<String?>(null) }
     val fresh = s.panelStyle == PanelStyle.CARDS || s.panelStyle == PanelStyle.TIMELINE
