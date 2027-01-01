@@ -94,7 +94,8 @@ private fun TopCard(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape)
         OnBlock(accent) {
             val t = LocalTokens.current
             Column(Modifier.fillMaxWidth().clip(shape).background(accent).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 26.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                // HEADER off leaves the greeting and its buttons out
+                if (kit.s.showHeader) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         HudText("${greeting(pt, kit.clock.value.hour24)}, ${kit.s.unitId}", size = 13.sp, spacing = 0.em, raw = true, style = androidx.compose.ui.text.TextStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
                         Ticking(kit.clock, size = 11.sp, color = t.dim, spacing = 0.em) { it.date ?: it.dateShort }

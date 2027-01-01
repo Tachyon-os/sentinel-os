@@ -337,7 +337,7 @@ private fun LetterOrb(kit: HomeKit, modifier: Modifier) {
 @Composable
 private fun ColumnScope.DeckHome(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val open = LocalSheet.current
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    if (kit.s.showHeader) Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(t.bg), Alignment.Center) { HudText(kit.s.unitId.take(1), size = 16.sp, display = true, spacing = 0.em, raw = true) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             HudText("UNIT // ${kit.s.unitId}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
@@ -514,7 +514,7 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val open = LocalSheet.current
     val week = remember { LocalDate.now().get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, start = 6.dp, end = 6.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (kit.s.showHeader) Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText("${kit.s.unitId} · Nº $week", size = 8.sp, spacing = 0.22.em, raw = true)
             Ticking(kit.clock, color = t.fg) { it.date ?: it.dateShort }
         }
@@ -574,7 +574,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp).pebble(44.dp).padding(horizontal = 24.dp, vertical = 26.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         val hi = when (hour) { in 5..11 -> if (pt) "Bom dia." else "Good morning."; in 12..17 -> if (pt) "Boa tarde." else "Good afternoon."; else -> if (pt) "Boa noite." else "Good evening." }
-        androidx.compose.material3.Text(hi, style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 26.sp, color = t.fg))
+        if (kit.s.showHeader) androidx.compose.material3.Text(hi, style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 26.sp, color = t.fg))
         ClockSpot(kit, HomeStyle.BRIEF)
         // what's next, as a soft pill; a tap opens the next event's detail
         val n = kit.next
