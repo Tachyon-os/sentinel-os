@@ -31,6 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -134,8 +138,9 @@ private fun BandButtons(kit: HomeKit, tall: Boolean) {
     val phone = kit.apps.firstOrNull { "dialer" in it.pkg || it.pkg.endsWith(".phone") }
     val camera = kit.apps.firstOrNull { "camera" in it.pkg.lowercase() }
     @Composable fun Pill(icon: String, text: String, app: String?, iconFirst: Boolean) =
-        HudButton({ app?.let(kit.launch) ?: kit.index(true) }, Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(Chalk.copy(alpha = .1f).compositeOver(Night)), label = text) {
-            Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        HudButton({ app?.let(kit.launch) ?: kit.index(true) }, Modifier.width(140.dp).height(44.dp).clip(RoundedCornerShape(22.dp)).background(Chalk.copy(alpha = .1f).compositeOver(Night)), label = text) {
+            // both pills the same width, so the search button sits right in the middle
+            Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 if (iconFirst) LineIcon(icon, size = 14.dp, color = Chalk, stroke = 2f)
                 HudText(text, size = 9.sp, color = Chalk, spacing = 0.2.em, raw = true)
                 if (!iconFirst) LineIcon(icon, size = 14.dp, color = Chalk, stroke = 2f)
@@ -157,7 +162,7 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
         Box(Modifier.align(Alignment.TopCenter).size(64.dp, 16.dp).clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)).background(t.bg), Alignment.Center) {
             Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
         }
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
             Row(Modifier.fillMaxWidth().dealt(600), Arrangement.spacedBy(10.dp)) {
                 BatteryCells(kit, Modifier.weight(1f))
                 BigWeather(kit, Modifier.weight(1f))
@@ -210,10 +215,16 @@ private fun BatteryCells(kit: HomeKit, modifier: Modifier) {
                     val pad = 6.dp.toPx(); val gap = 4.dp.toPx(); val w = (body.width - pad * 2 - gap * 4) / 5; val h = size.height - pad * 2
                     repeat(5) { i ->
                         val at = Offset(pad + i * (w + gap), pad)
-                        drawRoundRect(t.fg.copy(alpha = .06f), at, Size(w, h), CornerRadius(5.dp.toPx()))
+                        // the end cells follow the battery's round ends, like a battery icon
+                        val end = CornerRadius(10.dp.toPx()); val mid = CornerRadius(4.dp.toPx())
+                        val l = if (i == 0) end else mid; val r = if (i == 4) end else mid
+                        fun cell(c: Color, k: Float) = drawPath(Path().apply {
+                            addRoundRect(RoundRect(Rect(Offset(at.x + w * (1 - k) / 2, at.y + h * (1 - k) / 2), Size(w * k, h * k)), l, r, r, l))
+                        }, c)
+                        cell(t.fg.copy(alpha = .06f), 1f)
                         // each lit cell pops in after the one before it
                         val k = ((show.value * 5f) - i).coerceIn(0f, 1f)
-                        if (i < lit && k > 0f) drawRoundRect(accent.copy(alpha = k), Offset(at.x + w * (1 - k) / 2, at.y + h * (1 - k) / 2), Size(w * k, h * k), CornerRadius(5.dp.toPx()))
+                        if (i < lit && k > 0f) cell(accent.copy(alpha = k), k)
                     }
                 }
                 if (p?.charging == true) ChargeBolt(Modifier.align(Alignment.Center).offset(x = (-4).dp))
