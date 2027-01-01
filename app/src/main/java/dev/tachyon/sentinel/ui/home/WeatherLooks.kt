@@ -86,6 +86,8 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import kotlin.math.sin
 
 /** After dark: outside today's sunrise and sunset when the forecast has them, else before 06 or from 19. */
@@ -260,15 +262,19 @@ fun SceneHero(w: Weather, night: Boolean, line: String, onNext: () -> Unit) {
                     WxArt(if (night) "clear-night" else "clear-day", d, Modifier.offset(x = wpx * x - d / 2, y = 300.dp * y - d / 2))
                 }
                 val clouds = when (sk) { "CLEAR" -> 1; "FOG" -> 0; else -> 4 }
+                // the drifting clouds and the lightning read the clock while laying out and drawing, so the sky doesn't recompose every frame
                 for (i in 0 until clouds) {
-                    val p = (time * (1f - i * .18f) + i * .27f) % 1f; val d = (120 - i * 12).dp
-                    WxArt(if (sk == "STORM") "thunderstorms" else "cloudy", d, Modifier.offset(x = (wpx + d * 2) * p - d * 1.5f, y = (36 + i * 38).dp), float = false)
+                    val d = (120 - i * 12).dp
+                    WxArt(if (sk == "STORM") "thunderstorms" else "cloudy", d, Modifier.offset {
+                        val p = (time * (1f - i * .18f) + i * .27f) % 1f
+                        IntOffset(((wpx + d * 2) * p - d * 1.5f).roundToPx(), (36 + i * 38).dp.roundToPx())
+                    }, float = false)
                 }
                 if (sk == "FOG") for (i in 0 until 4) {
-                    val p = (time * (1f - i * .15f) + i * .3f) % 1f; val d = 170.dp
-                    WxArt("fog", d, Modifier.offset(x = (wpx + d) * p - d, y = (60 + i * 48).dp), float = false)
+                    val d = 170.dp
+                    WxArt("fog", d, Modifier.offset { IntOffset(((wpx + d) * ((time * (1f - i * .15f) + i * .3f) % 1f) - d).roundToPx(), (60 + i * 48).dp.roundToPx()) }, float = false)
                 }
-                if (sk == "STORM" && flash in .88f..0.92f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = .5f)))
+                if (sk == "STORM") Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (flash in .88f..0.92f) 1f else 0f }.background(Color.White.copy(alpha = .5f)))
                 Canvas(Modifier.fillMaxWidth().height(80.dp).align(Alignment.BottomCenter)) {
                     drawPath(Path().apply {
                         moveTo(0f, size.height * .62f); quadraticTo(size.width * .17f, size.height * .25f, size.width * .33f, size.height * .52f)

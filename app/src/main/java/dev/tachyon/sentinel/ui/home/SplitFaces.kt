@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -78,14 +80,19 @@ internal val SplitOut = CubicBezierEasing(.23f, 1f, .32f, 1f)
 internal val Chalk = Color(0xFFFBFAF2)
 internal val Night = Color(0xFF0A0A0A)
 
-/** 0 to 1 once, after [delay] ms, when this first shows; straight to 1 with motion off. */
+/** 0 to 1 once, after [delay] ms, when this first shows; straight to 1 with motion off. Read it while drawing, so only the layer redraws. */
 @Composable
-internal fun intro(delay: Int = 0, ms: Int = 700): Float {
+internal fun intro(delay: Int = 0, ms: Int = 700): State<Float> {
     val motion = LocalMotion.current
     val a = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { a.animateTo(1f, tween(ms, delay, SplitOut)) }
-    return a.value
+    return a.asState()
 }
+
+/** 0 to 1 over [ms], again and again while motion is on; null with it off. */
+@Composable
+internal fun beat(ms: Int, reverse: Boolean = false): State<Float>? = if (!LocalMotion.current) null
+    else rememberInfiniteTransition("beat").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = LinearEasing), if (reverse) RepeatMode.Reverse else RepeatMode.Restart), "beat")
 
 private fun Int.pad() = toString().padStart(2, '0')
 
@@ -141,12 +148,13 @@ private fun Flap(d: Char, w: Dp, h: Dp, size: TextUnit, delay: Int) {
         if (motion) { flip.snapTo(0f); flip.animateTo(1f, tween(520, delay, LinearEasing)) }
         was = d
     }
-    val k = flip.value
+    // only the half that turns changes from frame to frame; which halves show changes twice a flip
+    val phase by remember { derivedStateOf { if (flip.value < .5f) 0 else if (flip.value < 1f) 1 else 2 } }
     Box(Modifier.size(w, h)) {
         Half(d, true, w, h, size)
-        Half(if (k < 1f) was else d, false, w, h, size)
-        if (k < .5f) Half(was, true, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); rotationX = -180f * k; cameraDistance = 14f * density })
-        else if (k < 1f) Half(d, false, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 0f); rotationX = 180f * (1f - k); cameraDistance = 14f * density })
+        Half(if (phase < 2) was else d, false, w, h, size)
+        if (phase == 0) Half(was, true, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); rotationX = -180f * flip.value; cameraDistance = 14f * density })
+        else if (phase == 1) Half(d, false, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 0f); rotationX = 180f * (1f - flip.value); cameraDistance = 14f * density })
     }
 }
 
@@ -194,16 +202,17 @@ private fun Pills(c: ClockState) = Column(Modifier.fillMaxWidth().padding(top = 
 private fun PillDigit(d: Char) {
     val ink = LocalTokens.current.fg
     val lit = Segments[d.digitToIntOrNull() ?: 8]
-    val k = Spots.mapIndexed { n, (s, _) -> animateFloatAsState(if (s in lit) 1f else 0f, tween(450, n * 35, SplitOut), label = "segment").value }
+    val fills = Spots.mapIndexed { n, (s, _) -> animateFloatAsState(if (s in lit) 1f else 0f, tween(450, n * 35, SplitOut), label = "segment") }
     Canvas(Modifier.size(50.dp, 86.dp)) {
         val u = size.width / 50f
         Spots.forEachIndexed { n, (_, r) ->
+            val k = fills[n].value
             val at = Offset(r[0] * u, r[1] * u); val full = Size(r[2] * u, r[3] * u); val corner = CornerRadius(6f * u)
             drawRoundRect(Color.Black.copy(alpha = .1f), at, full, corner)
             drawRoundRect(Color.Black.copy(alpha = .14f), at, Size(full.width, 1.5f * u), corner)
             val across = r[2] > r[3]
-            val fill = if (across) Size(full.width * k[n], full.height) else Size(full.width, full.height * k[n])
-            if (k[n] > 0f) drawRoundRect(ink, at, fill, corner)
+            val fill = if (across) Size(full.width * k, full.height) else Size(full.width, full.height * k)
+            if (k > 0f) drawRoundRect(ink, at, fill, corner)
         }
     }
 }
@@ -211,11 +220,13 @@ private fun PillDigit(d: Char) {
 @Composable
 private fun BreathingColon() {
     val ink = LocalTokens.current.fg
-    val beat = if (LocalMotion.current) rememberInfiniteTransition("colon").animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing = LinearEasing)), "colon").value else 0f
+    val b = beat(2000)
     Column(Modifier.padding(horizontal = 3.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         repeat(2) { i ->
-            val k = .7f + .3f * cos(2 * PI * (beat + i * .5f)).toFloat()
-            Box(Modifier.size(12.dp).graphicsLayer { scaleX = k; scaleY = k; alpha = .4f + .6f * k }.clip(CircleShape).background(ink))
+            Box(Modifier.size(12.dp).graphicsLayer {
+                val k = .7f + .3f * cos(2 * PI * ((b?.value ?: 0f) + i * .5f)).toFloat()
+                scaleX = k; scaleY = k; alpha = .4f + .6f * k
+            }.clip(CircleShape).background(ink))
         }
     }
 }
@@ -245,12 +256,12 @@ private fun Rings(c: ClockState) = Row(Modifier.fillMaxWidth().padding(top = 8.d
 private fun Ring(part: Float, text: String, label: String) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val ink = LocalTokens.current.fg
     val grow = intro(500, 1300)
-    val k by animateFloatAsState(part, tween(if (part < .001f) 0 else 1000, easing = LinearEasing), label = "ring")
+    val k = animateFloatAsState(part, tween(if (part < .001f) 0 else 1000, easing = LinearEasing), label = "ring")
     Box(Modifier.size(116.dp), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = 16.dp.toPx(); val inset = w / 2 + 2.dp.toPx(); val box = Size(size.width - inset * 2, size.height - inset * 2)
             drawArc(Color.Black.copy(alpha = .12f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(w))
-            val sweep = 360f * k * grow
+            val sweep = 360f * k.value * grow.value
             // a soft shadow a little under the arc, so it sits raised off the card
             drawArc(Color.Black.copy(alpha = .22f), -90f, sweep, false, Offset(inset, inset + 2.dp.toPx()), box, style = Stroke(w + 1.dp.toPx(), cap = StrokeCap.Round))
             drawArc(ink, -90f, sweep, false, Offset(inset, inset), box, style = Stroke(w, cap = StrokeCap.Round))
@@ -268,7 +279,7 @@ private fun Cards(c: ClockState) = Row(Modifier.fillMaxWidth().padding(top = 6.d
     NumberCard(c.hh, Night, Chalk, if (pt) "HORAS" else "HRS", dayLine(c))
     key(c.mm) {
         val a = intro(0, 700)
-        Box(Modifier.graphicsLayer { translationX = (1f - a) * 60.dp.toPx(); alpha = a; scaleX = .92f + .08f * a; scaleY = scaleX }) {
+        Box(Modifier.graphicsLayer { translationX = (1f - a.value) * 60.dp.toPx(); alpha = a.value; scaleX = .92f + .08f * a.value; scaleY = scaleX }) {
             NumberCard(c.mm, Chalk, Night, "MIN", "SEC ${c.ss}")
         }
     }
@@ -286,7 +297,7 @@ private fun NumberCard(text: String, ground: Color, ink: Color, top: String, bot
 
 @Composable
 private fun Horizon(kit: HomeKit, c: ClockState) {
-    val accent = splitAccent(); val pt = LocalPt.current; val motion = LocalMotion.current
+    val accent = splitAccent(); val pt = LocalPt.current
     val w = kit.atmos?.weather
     fun minuteOf(ms: Long?, fallback: Int) = ms?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).let { z -> z.hour * 60 + z.minute } } ?: fallback
     val rise = minuteOf(w?.sunrise, 6 * 60); val set = minuteOf(w?.sunset, 18 * 60)
@@ -295,7 +306,7 @@ private fun Horizon(kit: HomeKit, c: ClockState) {
     val day = now in rise until set
     val f = if (day) (now - rise).toFloat() / (set - rise).coerceAtLeast(1) else ((now - set + 1440) % 1440).toFloat() / (1440 - (set - rise)).coerceAtLeast(1)
     val up = intro(400, 1200)
-    val drift = if (motion) rememberInfiniteTransition("clouds").animateFloat(0f, 1f, infiniteRepeatable(tween(16000), RepeatMode.Reverse), "clouds").value else .5f
+    val drift = beat(16000, reverse = true)
     val left = if (day) set - now else (rise - now + 1440) % 1440
     Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(136.dp).shadow(10.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Night)) {
         Canvas(Modifier.fillMaxSize()) {
@@ -304,10 +315,10 @@ private fun Horizon(kit: HomeKit, c: ClockState) {
             val sky = Path().apply { moveTo(24 * u, 104 * u); quadraticTo(W / 2, -28 * u, W - 24 * u, 104 * u) }
             drawPath(sky, Chalk.copy(alpha = .22f), style = Stroke(1.2f * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * u, 5 * u))))
             // the sun on that curve, risen out of the hills as the face shows
-            val x = 24 * u + (W - 48 * u) * f; val y = 104 * u - 66 * u * sin(PI * f).toFloat() + (1f - up) * 70 * u
+            val x = 24 * u + (W - 48 * u) * f; val y = 104 * u - 66 * u * sin(PI * f).toFloat() + (1f - up.value) * 70 * u
             if (day) { drawCircle(accent.copy(alpha = .18f), 26 * u, Offset(x, y)); drawCircle(accent.copy(alpha = .3f), 17 * u, Offset(x, y)); drawCircle(Chalk, 10 * u, Offset(x, y)) }
             else { drawCircle(Chalk.copy(alpha = .08f), 20 * u, Offset(x, y)); drawCircle(Chalk, 9 * u, Offset(x, y)); drawCircle(Night, 8 * u, Offset(x + 4 * u, y - 2 * u)) }
-            val dx = (drift - .5f) * 40 * u
+            val dx = ((drift?.value ?: .5f) - .5f) * 40 * u
             drawRoundRect(Chalk.copy(alpha = .14f), Offset(60 * u + dx, 36 * u), Size(34 * u, 9 * u), CornerRadius(4.5f * u))
             drawRoundRect(Chalk.copy(alpha = .14f), Offset(72 * u + dx, 30 * u), Size(20 * u, 9 * u), CornerRadius(4.5f * u))
             drawRoundRect(Chalk.copy(alpha = .1f), Offset(W * .6f - dx, 58 * u), Size(26 * u, 7 * u), CornerRadius(3.5f * u))
@@ -331,7 +342,7 @@ private fun Horizon(kit: HomeKit, c: ClockState) {
 @Composable
 private fun Sticker(c: ClockState) = Box(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), Alignment.Center) {
     val a = intro(300, 600); val pt = LocalPt.current
-    Box(Modifier.width(252.dp).graphicsLayer { rotationZ = 8f - 12f * a; scaleX = 1.25f - .25f * a; scaleY = scaleX; alpha = a }
+    Box(Modifier.width(252.dp).graphicsLayer { rotationZ = 8f - 12f * a.value; scaleX = 1.25f - .25f * a.value; scaleY = scaleX; alpha = a.value }
         .shadow(12.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(Chalk)) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 14.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

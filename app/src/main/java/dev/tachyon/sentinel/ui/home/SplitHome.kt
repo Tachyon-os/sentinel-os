@@ -1,10 +1,5 @@
 package dev.tachyon.sentinel.ui.home
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +48,6 @@ import dev.tachyon.sentinel.ui.OnBlock
 import dev.tachyon.sentinel.ui.isWide
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.theme.LocalAccent
-import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalPt
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlin.math.ceil
@@ -68,17 +62,17 @@ internal fun SplitHome(kit: HomeKit) {
     val drop = intro(0, 700); val band = intro(250, 500); val rise = intro(350, 750)
     CompositionLocalProvider(LocalSplitAccent provides accent) {
         if (isWide()) Row(Modifier.fillMaxSize().testTag("home_SPLIT")) {
-            TopCard(kit, Modifier.weight(.44f).fillMaxHeight().graphicsLayer { translationX = -(1f - drop) * size.width }, RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
-            Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band; scaleX = .9f + .1f * band; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            TopCard(kit, Modifier.weight(.44f).fillMaxHeight().graphicsLayer { translationX = -(1f - drop.value) * size.width }, RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
+            Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 BandButtons(kit, tall = true)
             }
-            Sheet(kit, Modifier.weight(.56f).fillMaxHeight().graphicsLayer { translationY = (1f - rise) * size.height }, RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp))
+            Sheet(kit, Modifier.weight(.56f).fillMaxHeight().graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp))
         } else Column(Modifier.fillMaxSize().testTag("home_SPLIT")) {
-            TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band; scaleX = .9f + .1f * band; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop.value) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 BandButtons(kit, tall = false)
             }
-            Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
         }
     }
 }
@@ -184,7 +178,7 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
 @Composable
 private fun Modifier.dealt(delay: Int): Modifier {
     val a = intro(delay, 500)
-    return graphicsLayer { alpha = a; translationY = (1f - a) * 14.dp.toPx() }
+    return graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 14.dp.toPx() }
 }
 
 @Composable
@@ -218,7 +212,7 @@ private fun BatteryCells(kit: HomeKit, modifier: Modifier) {
                         val at = Offset(pad + i * (w + gap), pad)
                         drawRoundRect(t.fg.copy(alpha = .06f), at, Size(w, h), CornerRadius(5.dp.toPx()))
                         // each lit cell pops in after the one before it
-                        val k = ((show * 5f) - i).coerceIn(0f, 1f)
+                        val k = ((show.value * 5f) - i).coerceIn(0f, 1f)
                         if (i < lit && k > 0f) drawRoundRect(accent.copy(alpha = k), Offset(at.x + w * (1 - k) / 2, at.y + h * (1 - k) / 2), Size(w * k, h * k), CornerRadius(5.dp.toPx()))
                     }
                 }
@@ -237,11 +231,11 @@ private fun spanOf(min: Long) = if (min >= 60) "${min / 60} H ${min % 60} MIN" e
 @Composable
 private fun ChargeBolt(modifier: Modifier) {
     val accent = splitAccent()
-    val beat = if (LocalMotion.current) rememberInfiniteTransition("bolt").animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), "bolt").value else 0f
+    val b = beat(2600)
     // quiet most of the time, a quick swell near the end of each beat
-    val flash = ((beat - .7f) / .1f).let { if (it in 0f..1f) it else if (beat in .8f..1f) 1f - (beat - .8f) / .2f else 0f }.coerceIn(0f, 1f)
-    Box(modifier.graphicsLayer { scaleX = 1f + .25f * flash; scaleY = scaleX }, Alignment.Center) {
-        Box(Modifier.size(40.dp).graphicsLayer { alpha = flash * .5f }.clip(CircleShape).background(accent.copy(alpha = .35f)))
+    fun flash() = (b?.value ?: 0f).let { v -> if (v < .7f) 0f else if (v < .8f) (v - .7f) / .1f else 1f - (v - .8f) / .2f }
+    Box(modifier.graphicsLayer { scaleX = 1f + .25f * flash(); scaleY = scaleX }, Alignment.Center) {
+        Box(Modifier.size(40.dp).graphicsLayer { alpha = flash() * .5f }.clip(CircleShape).background(accent.copy(alpha = .35f)))
         LineIcon(Lucide.BOLT, size = 34.dp, color = card(), stroke = 5f)
         LineIcon(Lucide.BOLT, size = 30.dp, color = accent, fill = true)
     }

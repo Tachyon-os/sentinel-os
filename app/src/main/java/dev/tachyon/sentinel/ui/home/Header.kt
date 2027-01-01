@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.blinking
 import dev.tachyon.sentinel.ui.launch.spot
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.data.Settings
@@ -17,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.ui.HudText
-import dev.tachyon.sentinel.ui.blink
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
@@ -35,7 +35,7 @@ fun Header(s: Settings, seconds: () -> String) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 if (s.headerSecs) HudText("T+${seconds()}", color = t.dim)
                 if (s.headerStatus) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent2.current ?: LocalAccent.current))
+                    Box(Modifier.size(6.dp).blinking().background(LocalAccent2.current ?: LocalAccent.current))
                     val quiet = s.silentAt(java.time.LocalTime.now().hour)
                     HudText(if (s.silent) "SILENT RUN" else if (quiet) "QUIET HOURS" else s.statusWord, color = if (quiet) LocalAccent.current else t.dim)
                 }

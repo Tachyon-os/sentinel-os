@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.blinking
 import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,7 +65,6 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.LitIcon
 import dev.tachyon.sentinel.ui.Lucide
-import dev.tachyon.sentinel.ui.blink
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.faces.clockState
 import dev.tachyon.sentinel.ui.onColor
@@ -141,7 +141,7 @@ fun HudLine(kit: HomeKit, sec: String = "SEC_HOME", end: (@Composable RowScope.(
         if (end != null) end() else {
             if (s.headerSecs) Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
             if (s.headerStatus) {
-                Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent.current))
+                Box(Modifier.size(6.dp).blinking().background(LocalAccent.current))
                 HudText(if (s.silent) "SILENT RUN" else s.statusWord, size = 7.5.sp, color = t.dim, spacing = 0.22.em)
             }
         }
