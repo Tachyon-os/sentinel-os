@@ -143,7 +143,7 @@ private fun ColumnScope.SlotSheet(kit: HomeKit, i: Int, close: () -> Unit) {
             }
         }
     }
-    if (style != HomeStyle.SENTINEL) HudText("SENTINEL'S OWN STAY IN READOUTS (10)", Modifier.align(Alignment.CenterHorizontally), size = 7.sp, color = t.dim, spacing = 0.16.em)
+    if (style != HomeStyle.SENTINEL) HudText("SENTINEL'S OWN STAY IN READOUTS (11)", Modifier.align(Alignment.CenterHorizontally), size = 7.sp, color = t.dim, spacing = 0.16.em)
 }
 
 /** Every card this home can hold, the one there lit; with HOUR BY HOUR on it, what the chart shows too. */
@@ -235,10 +235,10 @@ fun chartIcon(c: HourChart) = when (c) {
 
 /** What a chart needs before it can show anything. */
 fun chartMissing(c: HourChart) = when (c) {
-    HourChart.SCREEN, HourChart.UNLOCKS -> "NEEDS USAGE ACCESS (20)"
-    HourChart.STEPS -> "NEEDS PHYSICAL ACTIVITY (20)"
-    HourChart.SIGNALS -> "NEEDS NOTIFICATION ACCESS (20)"
-    HourChart.TEMP -> "TURN ATMOS ON FOR THE WEATHER (08)"
+    HourChart.SCREEN, HourChart.UNLOCKS -> "NEEDS USAGE ACCESS (22)"
+    HourChart.STEPS -> "NEEDS PHYSICAL ACTIVITY (22)"
+    HourChart.SIGNALS -> "NEEDS NOTIFICATION ACCESS (22)"
+    HourChart.TEMP -> "TURN ATMOS ON FOR THE WEATHER (09)"
     HourChart.POWER -> "FILLS IN AS THE DAY GOES"
 }
 

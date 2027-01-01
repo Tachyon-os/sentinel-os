@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.isWide
+import androidx.compose.foundation.lazy.items
+import dev.tachyon.sentinel.data.runsOf
+import dev.tachyon.sentinel.data.letterOf
 import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
@@ -88,7 +92,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -155,13 +158,13 @@ fun IndexScreen(
     // FOCUS SEARCH: the letter on show (null for the whole list), whether the finger is still down, the app it's over, and where each app sits
     val focusState = remember { FocusState() }
     // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
-    LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
+    LaunchedEffect(s.indexIcons, s.iconsOnly, apps, s.iconPack, s.customIcons) { if (s.indexIcons || s.iconsOnly) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
-    // AUTO LAUNCH: after a pause, open the one app the typed query prefixes; never while FOCUS SEARCH is held
+    // AUTO LAUNCH: after a pause (or at once, with WAIT off), open the one app the typed query names; never while FOCUS SEARCH is held
     LaunchedEffect(autoArmed, s.autoLaunch, query, list) {
         if (!autoArmed || !s.autoLaunch) return@LaunchedEffect
         val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
-        delay(AUTO_LAUNCH_DELAY_MS)
+        if (s.autoLaunchWait) delay(AUTO_LAUNCH_DELAY_MS)
         if (focusState.held) return@LaunchedEffect
         autoArmed = false
         launch(target.key)
@@ -184,7 +187,7 @@ fun IndexScreen(
                 query, { query = it; autoArmed = true }, Modifier.weight(1f).height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
                 textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
                 cursorBrush = SolidColor(t.fg),
-                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
                 decorationBox = { field ->
                     Row(Modifier.fillMaxSize().well(RoundedCornerShape(if (s.soft) 16.dp else 12.dp), s.soft).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
@@ -239,19 +242,33 @@ fun IndexScreen(
         // folders sit at the top while browsing everything; searching or filtering lists their apps like any other
         val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
         val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
-        val letters = remember(loose, s.labels, folders.size) { letterIndex(loose.map { it.label(s) }).mapValues { it.value + folders.size } }
+        // ICONS ONLY: the headers and rows of icons the list shows, worked out once
+        val per = across(IconsPerRow, isWide())
+        val iconRows = remember(loose, s, per) { if (!s.iconsOnly) emptyList() else runsOf(loose, s).flatMap { (head, run) -> (if (head != null) listOf(head to emptyList<AppEntry>()) else emptyList()) + run.chunked(per).map { null to it } } }
+        // where each letter sits in the list, for the strip: an app's row, or the row of icons it is in
+        val letters = remember(loose, s.labels, folders.size, iconRows) {
+            if (s.iconsOnly) buildMap { iconRows.forEachIndexed { i, (_, run) -> run.forEach { a -> putIfAbsent(letterOf(a.label(s)), i + folders.size) } } }
+            else letterIndex(loose.map { it.label(s) }).mapValues { it.value + folders.size }
+        }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
-        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) stripRoom() else Gap.Page), listState) {
             val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
             if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }
-            itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
+            // ICONS ONLY: the apps as rows of icons; the letter and kind headers still split them
+            if (s.iconsOnly) items(iconRows, contentType = { if (it.second.isEmpty()) "head" else "icons" }) { (head, run) ->
+                if (head != null) Caption(head, Modifier.padding(top = Gap.M, bottom = Gap.Xs), color = LocalAccent.current)
+                else IconRow(run, s, alerts, icon, launch, { dismiss(); onHold(it) }, per)
+            }
+            else itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
+                else if (s.idx.letterHeads && (s.sort == Sort.AZ || s.sort == Sort.ZA) && letterOf(a.label(s)) != loose.getOrNull(i - 1)?.let { letterOf(it.label(s)) })
+                    Caption("${letterOf(a.label(s))}", Modifier.padding(top = Gap.M, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
             // PRIVATE waits at the end, behind the fingerprint

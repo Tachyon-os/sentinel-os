@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -75,7 +74,7 @@ fun IconPicker(app: AppEntry, s: Settings, repo: AppsRepository, onUpdate: ((Set
         BasicTextField(
             query, { query = it }, Modifier.fillMaxWidth().height(40.dp).testTag("iconSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.12.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters),
+            keyboardOptions = KeyboardOptions.Default,
             decorationBox = { field ->
                 Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
                     if (query.isEmpty()) HudText("SEARCH ${names.size} ICONS", size = 13.sp, color = t.mute, spacing = 0.12.em)

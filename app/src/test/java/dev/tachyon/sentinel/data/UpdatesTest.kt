@@ -15,6 +15,11 @@ class UpdatesTest {
         assertEquals(0, compareVersions("v1.1.0", "1.1.0"))
     }
 
+    @Test fun aBetaShowsItsNumber() {
+        assertEquals("1.4.0 · 729", shownVersion("v1.4.0-beta.729"))
+        assertEquals("1.3.3", shownVersion("v1.3.3"))
+    }
+
     @Test fun picksTheNewestReleaseOnlyWhenItIsNewer() {
         val list = parseReleases("""[{"tag_name":"v1.2.0-beta.201","html_url":"b","draft":false},{"tag_name":"v1.1.0","html_url":"a"},{"tag_name":"v9.0.0","draft":true}]""")
         assertEquals(listOf("v1.2.0-beta.201", "v1.1.0"), list.map { it.tag })

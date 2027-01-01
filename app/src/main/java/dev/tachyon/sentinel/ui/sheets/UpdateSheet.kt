@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.NoteGroup
 import dev.tachyon.sentinel.data.Release
 import dev.tachyon.sentinel.data.parseNotes
+import dev.tachyon.sentinel.data.shownVersion
 import dev.tachyon.sentinel.system.UpdateState
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Hatch
@@ -76,9 +77,9 @@ fun UpdateSheet(r: Release, current: String, state: UpdateState, onInstall: () -
         Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             Row(Modifier.fillMaxWidth().clip(round).background(card).border(1.dp, t.line(.1f), round).padding(18.dp, 16.dp).testTag("updateVersions"),
                 Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                HudText(current.substringBefore('-'), size = 12.sp, display = true, color = t.dim, spacing = 0.em)
+                HudText(shownVersion(current), size = 12.sp, display = true, color = t.dim, spacing = 0.em)
                 LineIcon(ARROW, size = 15.dp, color = t.dim)
-                HudText(r.tag.removePrefix("v").substringBefore('-'), Modifier.weight(1f), size = 21.sp, display = true, spacing = 0.em)
+                HudText(shownVersion(r.tag), Modifier.weight(1f), size = 21.sp, display = true, spacing = 0.em)
                 if (r.beta) HudText("BETA", Modifier.background(accent, CircleShape).padding(10.dp, 5.dp), size = 9.sp, color = t.bg, spacing = 0.2.em)
             }
             Row(Modifier.padding(horizontal = Gap.Xs), Arrangement.spacedBy(Gap.L)) {

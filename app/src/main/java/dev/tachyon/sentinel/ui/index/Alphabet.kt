@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.unit.Dp
 import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -92,6 +93,10 @@ class FocusHooks(val onLetter: (Char) -> Unit, val onPoint: (Offset?) -> Unit, v
 /** How much of each list edge the strip takes. */
 val StripWidth = 28.dp
 
+/** The room a list leaves on its right for the strip, which sits right at the edge. */
+@Composable
+fun stripRoom(): Dp = StripWidth
+
 /**
  * The A–Z strip on the list's right edge; the left edge takes the finger too. Slide along either to jump: the letters near the finger bow out
  * toward it in a wave, like Niagara, and the letter under it shows large beside the wave. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
@@ -179,6 +184,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     val left = remember { arrayOfNulls<LayoutCoordinates>(1) }; val right = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag(left)))
     Column(
+        // in from the edge by Android's back-swipe zone: a swipe from the very edge is Back, a touch on the letters is the strip
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
             .graphicsLayer { alpha = shown }.then(drag(right)),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,

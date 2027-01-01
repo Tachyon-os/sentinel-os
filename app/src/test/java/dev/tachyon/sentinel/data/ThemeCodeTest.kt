@@ -26,6 +26,23 @@ class ThemeCodeTest {
         assertEquals(IconSize.S to IconSize.XL, worn?.iconSize to worn?.indexIconSize)
     }
 
+    @Test fun aCodeCarriesTheScreenFilter() {
+        assertEquals(ScreenFilter.NONE, Settings().filter)
+        val worn = applyThemeCode(Settings(), themeCode(Settings(filter = ScreenFilter.FILM, filterStrength = .7f)))
+        assertEquals(ScreenFilter.FILM to .7f, worn?.filter to worn?.filterStrength)
+        assertEquals(listOf("NONE", "FILM"), ScreenFilter.entries.take(2).map { it.name })
+    }
+
+    // the FILTER ON/OFF gesture turns the filter off and back on to the same one; from nothing it turns FILM on
+    @Test fun theFilterGestureRemembersTheFilter() {
+        val on = Settings(filter = ScreenFilter.FILM, filterStrength = .7f)
+        val off = on.toggleFilter()
+        assertEquals(ScreenFilter.NONE to ScreenFilter.FILM, off.filter to off.lastFilter)
+        assertEquals(ScreenFilter.FILM to .7f, off.toggleFilter().let { it.filter to it.filterStrength })
+        assertEquals(ScreenFilter.FILM, Settings().toggleFilter().filter)
+        assertEquals("FILTER", Action.entries.last().name)
+    }
+
     @Test fun aCodeCarriesTheAppLook() {
         assertEquals(AppLook.SOFT, Settings().look)
         assertEquals(AppLook.CLASSIC, applyThemeCode(Settings(), themeCode(Settings(look = AppLook.CLASSIC)))?.look)

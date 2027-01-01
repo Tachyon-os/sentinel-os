@@ -49,4 +49,25 @@ class WallpaperGeometryTest {
         assertEquals(8, NewWallpapers.size)
         assertTrue(NewWallpapers.all { it in PaintedWallpapers && it in TintedWallpapers && it in ReactiveWallpapers && it != Wallpaper.CUSTOM })
     }
+
+    @Test fun theLatestFiveArePaintedTintedAndTagged() {
+        assertEquals(listOf(Wallpaper.ECLIPSE, Wallpaper.BEACON, Wallpaper.FIELD, Wallpaper.ASCII, Wallpaper.RIDGE), LatestWallpapers.toList())
+        assertTrue(LatestWallpapers.all { it in PaintedWallpapers && it in TintedWallpapers && it !in NewWallpapers })
+    }
+
+    // ASCII: a planet low on the screen under a sparse sky, with a lit rim, the same every time it is drawn
+    @Test fun asciiIsAPlanetUnderASparseSky() {
+        val cells = (0 until Ascii.ROWS).flatMap { j -> (0 until Ascii.COLS).map { i -> Triple(i, j, Ascii.glyph(i, j)) } }
+        assertEquals(cells.map { it.third }, cells.map { (i, j) -> Ascii.glyph(i, j) })
+        val sky = cells.filter { it.second < Ascii.ROWS / 2 }
+        assertTrue(sky.count { it.third != null } < sky.size * .12)
+        assertTrue(sky.all { it.third?.rim != true })
+        val rim = cells.mapNotNull { it.third }.filter { it.rim }
+        assertTrue(rim.size >= 10 && rim.all { it.ch == '#' || it.ch == '%' })
+        assertTrue(cells.mapNotNull { it.third }.all { it.ch in " .:-=+*#%@" && it.light in 0f..1f })
+        // the lit side, upper left of the planet, is denser than the far side
+        val bottom = Ascii.ROWS - 4
+        fun dense(i: Int) = " .:-=+*#%@".indexOf(Ascii.glyph(i, bottom)?.ch ?: ' ')
+        assertTrue(dense(6) > dense(Ascii.COLS - 3))
+    }
 }

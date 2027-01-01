@@ -115,7 +115,7 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
     LaunchedEffect(letter) { enter.animateTo(1f, spec) }
     // taps on the panel's empty space stay on the panel, never reaching the list under it;
     // a wide gap before the strip, so a thumb sliding down the letters doesn't land on an app
-    Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + 56.dp, bottom = if (held) 0.dp else 64.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
+    Column(Modifier.matchParentSize().padding(start = Gap.Page, end = stripRoom() + 56.dp, bottom = if (held) 0.dp else 64.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
         Row(Modifier.padding(bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
             HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em, color = LocalAccent.current)
             Column(Modifier.padding(bottom = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -26,6 +26,9 @@ private val mocha = listOf(0xFFF5E0DC, 0xFFF2CDCD, 0xFFF5C2E7, 0xFFCBA6F7, 0xFFF
 private val macchiato = listOf(0xFFF4DBD6, 0xFFF0C6C6, 0xFFF5BDE6, 0xFFC6A0F6, 0xFFED8796, 0xFFEE99A0, 0xFFF5A97F, 0xFFEED49F, 0xFFA6DA95, 0xFF8BD5CA, 0xFF91D7E3, 0xFF7DC4E4, 0xFF8AADF4, 0xFFB7BDF8)
 private val frappe = listOf(0xFFF2D5CF, 0xFFEEBEBE, 0xFFF4B8E4, 0xFFCA9EE6, 0xFFE78284, 0xFFEA999C, 0xFFEF9F76, 0xFFE5C890, 0xFFA6D189, 0xFF81C8BE, 0xFF99D1DB, 0xFF85C1DC, 0xFF8CAAEE, 0xFFBABBF1)
 private val latte = listOf(0xFFDC8A78, 0xFFDD7878, 0xFFEA76CB, 0xFF8839EF, 0xFFD20F39, 0xFFE64553, 0xFFFE640B, 0xFFDF8E1D, 0xFF40A02B, 0xFF179299, 0xFF04A5E5, 0xFF209FB5, 0xFF1E66F5, 0xFF7287FD)
+// true black and true white, for the palettes whose colour is all in their accents
+private val pure = surfaces(0xFF000000, 0xFF121212, 0xFFFFFFFF, 0xFF8E8E8E, 0xFF7E7E7E, 0xFFD0D0D0)
+private val paper = surfaces(0xFFFFFFFF, 0xFFF2F2F2, 0xFF0A0A0A, 0xFF6E6E6E, 0xFF7A7A7A, 0xFF333333)
 private val mochaSurfaces = surfaces(0xFF1E1E2E, 0xFF181825, 0xFFCDD6F4, 0xFF9399B2, 0xFF8087A2, 0xFFBAC2DE)
 private val latteSurfaces = surfaces(0xFFEFF1F5, 0xFFE6E9EF, 0xFF4C4F69, 0xFF6C6F85, 0xFF6C6F85, 0xFF5C5F77)
 
@@ -120,6 +123,15 @@ private val plain = listOf(
     p("EVERBLUSH", surfaces(0xFF141B1E, 0xFF232A2D, 0xFFDADADA, 0xFFA5ABAA, 0xFF959C9B, 0xFFB3B9B8),
         surfaces(0xFFDADADA, 0xFFCDCFCE, 0xFF141B1E, 0xFF404749, 0xFF4F5759, 0xFF2D3437),
         "BLUE" to 0xFF67B0E8, "GREEN" to 0xFF8CCF7E, "RED" to 0xFFE57474, "YELLOW" to 0xFFE5C76B, "MAGENTA" to 0xFFC47FD5, "CYAN" to 0xFF6CBFBF),
+    // true white and true black, plain greys between: the colour is all in the accents, each with a darker twin that reads on white
+    Palette("CORAL", listOf("HOT CORAL" to 0xFFFF5A4A, "NAVY" to 0xFF7C93C7, "TEAL" to 0xFF2BC3E8), pure, paper, lightHex = listOf(0xFFF0412F, 0xFF14233C, 0xFF0091C2)),
+    Palette("OWL", listOf("GREEN" to 0xFF58CC02, "SKY" to 0xFF1CB0F6, "ORANGE" to 0xFFFF9600, "GRAPE" to 0xFFCE82FF, "CARDINAL" to 0xFFFF4B4B), pure, paper,
+        lightHex = listOf(0xFF4CAD00, 0xFF1899D6, 0xFFE08200, 0xFFA560E8, 0xFFEA2B2B)),
+    Palette("NOTEBOOK", listOf("INK" to 0xFFFFFFFF, "RED" to 0xFFFF7369, "BLUE" to 0xFF529CCA, "YELLOW" to 0xFFFFDC49), pure, paper, lightHex = listOf(0xFF111111, 0xFFE03E3E, 0xFF2383E2, 0xFFDFAB01)),
+    Palette("CHECKBOX", listOf("BLUE" to 0xFF4C8DFF, "YELLOW" to 0xFFFFD43B, "RED" to 0xFFFF6B6E), pure, paper, lightHex = listOf(0xFF1B6BF5, 0xFFF5C400, 0xFFE5484D)),
+    Palette("TRANSIT", listOf("BLACK" to 0xFFFFFFFF, "BLUE" to 0xFF5B91F5, "GREEN" to 0xFF3CCB7F, "PINK" to 0xFFFF4FD2), pure, paper, lightHex = listOf(0xFF000000, 0xFF276EF1, 0xFF05A357, 0xFFE1009B)),
+    // black and white only: the accent is the ink itself, or a grey
+    Palette("MONO", listOf("WHITE" to 0xFFFFFFFF, "SILVER" to 0xFFB5B5B5, "GREY" to 0xFF7A7A7A), pure, paper, lightHex = listOf(0xFF000000, 0xFF4A4A4A, 0xFF8A8A8A)),
     // near-black with a green cast and lime to light it; the light side keeps the green, darker so it reads
     Palette("LIMELIGHT", listOf("LIME" to 0xFFB6F25C, "VOLT" to 0xFFD8FF4A, "MOSS" to 0xFF86C94A, "MINT" to 0xFF7EE8B0),
         surfaces(0xFF080C0B, 0xFF111715, 0xFFEEF2EC, 0xFF8B9590, 0xFF77817C, 0xFFC8D0CA),
@@ -128,7 +140,7 @@ private val plain = listOf(
 )
 
 /** The latest palettes: they wear NEW next to SENTINEL until newer ones arrive. */
-val FreshPalettes = setOf("OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH", "LIMELIGHT")
+val FreshPalettes = setOf("CORAL", "OWL", "NOTEBOOK", "CHECKBOX", "TRANSIT", "MONO")
 
 // Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
 private fun herb(n: Int, dark: Tokens, light: Tokens, vararg colors: Triple<String, Long, Pair<Long?, Long?>>) = Palette(

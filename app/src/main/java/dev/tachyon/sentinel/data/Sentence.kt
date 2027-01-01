@@ -3,7 +3,7 @@ package dev.tachyon.sentinel.data
 // Descriptions read in sentence case; Sentinel's own names, acronyms and the steps of a path (SETTINGS › HOME) stay in capitals
 private val keepCaps = setOf("INDEX", "SIGNALS", "ATMOS", "ARSENAL", "SINAIS", "HUD", "WX", "UV", "OLED", "ID", "MIT", "GPS", "RAM", "CPU", "AQI", "PWR", "NOTIF", "NET", "HDG",
     "QR", "URL", "APK", "USB", "OK", "OS", "GO", "TV")
-private val brands = mapOf("SENTINEL" to "Sentinel", "KEYLINE" to "Keyline", "STREAMLINE" to "Streamline", "GITHUB" to "GitHub", "OPEN-METEO" to "Open-Meteo",
+private val brands = mapOf("SENTINEL" to "Sentinel", "KEYLINE" to "Keyline", "STREAMLINE" to "Streamline", "GITHUB" to "GitHub", "OPEN-METEO" to "Open-Meteo", "SOLAR" to "Solar", "TABLER" to "Tabler", "HUGEICONS" to "Hugeicons",
     "ANDROID" to "Android", "NOVA" to "Nova", "LAWNCHAIR" to "Lawnchair", "GOOGLE" to "Google", "SPOTIFY" to "Spotify", "KO-FI" to "Ko-fi", "WHATSAPP" to "WhatsApp")
 private val phrases = mapOf("cc by 4.0" to "CC BY 4.0", "Streamline core" to "Streamline Core", "do not disturb" to "Do Not Disturb", "a–z" to "A–Z")
 private val time = Regex("\\d+[HMSD]")

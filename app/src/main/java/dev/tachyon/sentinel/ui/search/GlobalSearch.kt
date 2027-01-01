@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.search
 
+import dev.tachyon.sentinel.data.folded
+import dev.tachyon.sentinel.data.matchRank
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.autoLaunchTarget
@@ -104,20 +106,20 @@ fun find(q: String, apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, c
         calc(t)?.let(::calcText),
         // the best match first: names starting with the words, then the rest, most used first within each
         visibleApps(shown, s.copy(favFilter = false, catFilter = null), t, unlocked = true, uses)
-            .sortedWith(compareBy<AppEntry> { !it.label(s).startsWith(t, ignoreCase = true) }.thenByDescending { uses[it.key] ?: 0 }),
+            .sortedWith(compareBy<AppEntry> { matchRank(it.label(s), t.folded()) ?: 4 }.thenByDescending { uses[it.key] ?: 0 }),
         cuts.filter { (a, c) -> a.key !in s.privateApps && (c.label.contains(t, true) || "${a.label(s)} ${c.label}".contains(t, true)) }.take(6),
         signals.filter { it.pkg !in privatePkgs && (it.title.contains(t, true) || (s.previews && it.text.contains(t, true))) }.take(4),
         sectionGroups.values.flatten().filter { it.contains(t, true) || (tileLines[it] ?: "").contains(t, true) },
     )
 }
 
-/** Up to five people whose name holds [q]; empty without the contacts access. */
+/** Up to five people whose name holds [q], starred ones first; empty without the contacts access. Android stopped counting how often a contact is reached, so that can't order them. */
 private fun people(ctx: Context, q: String): List<Person> = runCatching {
     if (q.isBlank() || ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return emptyList()
     val cr = ctx.contentResolver
     cr.query(Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_FILTER_URI, Uri.encode(q)),
         arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY, ContactsContract.Contacts.HAS_PHONE_NUMBER),
-        null, null, ContactsContract.Contacts.TIMES_CONTACTED + " DESC")?.use { c ->
+        null, null, ContactsContract.Contacts.STARRED + " DESC, " + ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)?.use { c ->
         buildList {
             while (c.moveToNext() && size < 5) {
                 val id = c.getLong(0); val name = c.getString(2)
@@ -157,7 +159,7 @@ fun GlobalSearch(
     LaunchedEffect(armed, s.autoLaunch, query, apps) {
         if (!armed || !s.autoLaunch) return@LaunchedEffect
         val target = autoLaunchTarget(apps, s, query) ?: return@LaunchedEffect
-        delay(AUTO_LAUNCH_DELAY_MS)
+        if (s.autoLaunchWait) delay(AUTO_LAUNCH_DELAY_MS)
         armed = false
         launch(target.key)
     }

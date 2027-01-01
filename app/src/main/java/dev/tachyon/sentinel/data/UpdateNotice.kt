@@ -10,10 +10,10 @@ import java.time.format.DateTimeFormatter
 
 /** What the update notice lists for this version; the release page has the rest. */
 val WhatsNew = listOf(
-    "A SOFTER LOOK · A WEATHER PAGE",
-    "FOCUS SEARCH · PRIVATE UNITS",
-    "STACKS IN SIGNALS · A LIVE VISUALIZER",
-    "STANDBY WHILE IT CHARGES",
+    "SPLIT · A NEW HOME",
+    "SCREEN FILTERS · START-UP STYLES",
+    "SIGNALS BY WHAT TO DO",
+    "NEW PLAYERS · WEATHER LOOKS",
 )
 
 /** The release page for [version]; builds that were never released open the list of releases. */

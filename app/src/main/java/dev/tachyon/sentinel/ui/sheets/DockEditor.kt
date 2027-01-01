@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.folded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -39,7 +40,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -179,7 +179,7 @@ private fun AppSearch(apps: List<AppEntry>, s: Settings, onPick: (AppEntry) -> U
     BasicTextField(
         query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("dockSearch"), singleLine = true,
         textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
-        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { keyboard?.hide() }),
         decorationBox = { field ->
             Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
@@ -190,7 +190,7 @@ private fun AppSearch(apps: List<AppEntry>, s: Settings, onPick: (AppEntry) -> U
         },
     )
     if (query.isBlank()) return
-    val matches = apps.filter { it.label(s).contains(query.trim(), ignoreCase = true) }.sortedBy { it.label(s) }.take(6)
+    val matches = apps.filter { it.label(s).folded().contains(query.trim().folded()) }.sortedBy { it.label(s) }.take(6)
     if (matches.isEmpty()) Caption("NO MATCH")
     for (a in matches) {
         val name = a.label(s)

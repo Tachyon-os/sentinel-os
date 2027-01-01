@@ -53,8 +53,7 @@ class ExtrasTest {
 
     @Test fun feedbackPrefillsVersionAndPhone() {
         val url = feedbackUrl("1.2.0-beta.240", "Pixel 8", "15")
-        assertTrue(url.startsWith("https://github.com/Tachyon-os/sentinel-os/issues/new?body="))
-        assertTrue(java.net.URLDecoder.decode(url.substringAfter("body="), "UTF-8").contains("1.2.0-beta.240") && "Pixel%208" in url)
+        assertEquals("https://github.com/Tachyon-os/sentinel-os/issues/new?template=bug_report.yml&version=1.2.0-beta.240&phone=Pixel%208%20%C2%B7%20Android%2015", url)
     }
 
     @Test fun monthIsWholeWeeksFromMonday() {
@@ -95,5 +94,25 @@ class ExtrasTest {
         assertEquals("T10 – T20", planTime(CalEvent(d, 10, "x", "W", 0, end = 20), clock))
         assertEquals("T10", planTime(CalEvent(d, 10, "x", "W", 0), clock))
         assertEquals("ALL DAY", planTime(CalEvent(d, 10, "x", "W", 0, allDay = true, end = 99), clock))
+    }
+
+    // MONTH's list under the grid: the seven days from [from] that have plans, all-day plans first, then by start
+    @Test fun weekAheadListsTheNextSevenDaysInOrder() {
+        val d = LocalDate.of(2026, 12, 27)
+        fun e(day: LocalDate, begin: Long, title: String, allDay: Boolean = false) = CalEvent(day, begin, title, "Home", 0, allDay)
+        val plans = listOf(e(d.minusDays(1), 5, "yesterday"), e(d, 20, "late"), e(d, 10, "early"), e(d, 0, "all day", true),
+            e(d.plusDays(2), 9, "tuesday"), e(d.plusDays(6), 9, "last"), e(d.plusDays(7), 9, "too far")).groupBy { it.date }
+        val week = weekAhead(plans, d)
+        assertEquals(listOf(d, d.plusDays(2), d.plusDays(6)), week.map { it.first })
+        assertEquals(listOf("all day", "early", "late"), week.first().second.map { it.title })
+        assertEquals(emptyList(), weekAhead(emptyMap(), d))
+    }
+
+    @Test fun theLockServiceJoinsTheOnesAlreadyOn() {
+        val me = "dev.tachyon.sentinel/dev.tachyon.sentinel.system.LockService"
+        assertEquals(me, plusService(null, me))
+        assertEquals(me, plusService("", me))
+        assertEquals("a/b:$me", plusService("a/b", me))
+        assertEquals("a/b:$me", plusService("a/b:$me", me))
     }
 }

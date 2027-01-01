@@ -16,6 +16,8 @@ class ReadoutIconsTest {
     @Test fun iconsFollowWhatIsHappening() {
         assertEquals(Lucide.BATTERY_CHARGING, readoutIcon(Readout.PWR, charging = true))
         assertEquals(Lucide.BATTERY, readoutIcon(Readout.PWR))
+        assertEquals(Lucide.LEAF, readoutIcon(Readout.PWR, saver = true))
+        assertEquals(Lucide.LEAF, readoutIcon(Readout.PWR, charging = true, saver = true))
         assertEquals(Lucide.BELL_DOT, readoutIcon(Readout.NOTIF, alert = true))
         assertEquals(Lucide.STORM, readoutIcon(Readout.WX, sky = "STORM"))
         assertEquals(Lucide.CLOUD, readoutIcon(Readout.WX, sky = null))

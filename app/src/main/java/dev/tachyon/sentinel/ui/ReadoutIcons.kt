@@ -14,12 +14,16 @@ object Lucide {
     const val MINIMIZE = "M14 10l7 -7M20 10h-6v-6M3 21l7 -7M4 14h6v6"
     const val PLACE = "M20 10c0 4.993 -5.539 10.193 -7.399 11.799a1 1 0 0 1 -1.202 0c-1.86 -1.606 -7.399 -6.806 -7.399 -11.799a8 8 0 0 1 16 0ZM9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
     const val LIST = "M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"
+    const val CALL = "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233a14 14 0 0 0 6.392 6.384"
+    const val CAMERA = "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4zM9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
+    const val SCAN_LINE = "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"
     const val GRID = "M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z"
     const val PREV = "M15 18l-6-6 6-6"
     const val NEXT = "M9 18l6-6-6-6"
     const val PLUS = "M5 12h14M12 5v14"
     const val SEARCH = "M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"
     const val SORT = "M3 16l4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"
+    const val APERTURE = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M14.31 8l5.74 9.94M9.69 8h11.48M7.38 12l5.74-9.94M9.69 16L3.95 6.06M14.31 16H2.83M16.62 12l-5.74 9.94"
     const val FILTER = "M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"
     const val BATTERY = "M10 14v-4M22 14v-4M6 14v-4M4 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z"
     const val BATTERY_CHARGING = "M11 7l-3 5h4l-3 5M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935M22 14v-4M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"
@@ -114,9 +118,9 @@ object Lucide {
     const val TIMER = "M10 2h4M12 14l3-3M4 14a8 8 0 1 0 16 0a8 8 0 1 0-16 0"
 }
 
-/** The badge icon on a readout's line; charging, new signals and the sky change it. */
-fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, sky: String? = null): String = when (r) {
-    Readout.PWR -> if (charging) Lucide.BATTERY_CHARGING else Lucide.BATTERY
+/** The badge icon on a readout's line; charging, the battery saver look, new signals and the sky change it. */
+fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, sky: String? = null, saver: Boolean = false): String = when (r) {
+    Readout.PWR -> if (saver) Lucide.LEAF else if (charging) Lucide.BATTERY_CHARGING else Lucide.BATTERY
     Readout.TEMP -> Lucide.THERMOMETER
     Readout.RAM -> Lucide.MEMORY
     Readout.SCREEN -> Lucide.PHONE

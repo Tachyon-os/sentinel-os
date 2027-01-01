@@ -23,13 +23,26 @@ import kotlin.math.sqrt
 /** The 1.3 set: still pictures with depth, one part of each moving with the music. */
 val NewWallpapers = setOf(Wallpaper.ARCH, Wallpaper.DUNES, Wallpaper.BLOCKS, Wallpaper.PRISM, Wallpaper.CORNERS, Wallpaper.DISC, Wallpaper.DOT, Wallpaper.LINE)
 
+/** The 1.3.3 set: still pictures drawn from the palette, with no part moving to music. */
+val LatestWallpapers = setOf(Wallpaper.ECLIPSE, Wallpaper.BEACON, Wallpaper.FIELD, Wallpaper.ASCII, Wallpaper.RIDGE)
+
 /** Wallpapers with too much detail to draw every frame: painted once into a bitmap, then shown as an image. */
 val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE,
-    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
+    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers + LatestWallpapers
 
 
 /** Wallpapers with a part that can take the accent color. */
-val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
+val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers + LatestWallpapers
+
+/** The app's own serif and mono for the wallpapers that draw text, loaded once at start; Android's own until then. */
+object WallFonts {
+    var serif: Typeface = Typeface.SERIF; private set
+    var mono: Typeface = Typeface.MONOSPACE; private set
+    fun load(context: android.content.Context) {
+        runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, dev.tachyon.sentinel.R.font.instrument_serif) }.getOrNull()?.let { serif = it }
+        runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, dev.tachyon.sentinel.R.font.geist_mono) }.getOrNull()?.let { mono = it }
+    }
+}
 
 private const val W = 360f
 private const val H = 780f
@@ -64,6 +77,11 @@ fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg
             Wallpaper.DISC -> disc()
             Wallpaper.DOT -> dot()
             Wallpaper.LINE -> fineLine()
+            Wallpaper.ECLIPSE -> eclipse()
+            Wallpaper.BEACON -> beacon()
+            Wallpaper.FIELD -> field()
+            Wallpaper.ASCII -> ascii()
+            Wallpaper.RIDGE -> ridge()
             else -> Unit
         }
     }
@@ -372,6 +390,99 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
         c.drawLine(0f, y, W, y, stroke(.55f, 1.5f))
         val seg = if (tint) accent else fg
         c.drawLine(W / 2 - 30, y, W / 2 + 30, y, fill(seg).apply { strokeWidth = 2.5f; strokeCap = Paint.Cap.ROUND })
+    }
+
+    private val light get() = ColorUtils.calculateLuminance(bg) > .5
+    // a paint for a shader: opaque, since the paint's own alpha fades whatever the shader draws
+    private fun shaded() = fill(android.graphics.Color.BLACK)
+    private fun blurred(color: Int, radius: Float) = fill(color).apply { maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) }
+    private fun alpha(color: Int, a: Float) = ColorUtils.setAlphaComponent(color, (a * 255).toInt().coerceIn(0, 255))
+    private fun across(x0: Float, x1: Float, color: Int, a: Float) =
+        LinearGradient(x0, 0f, x1, 0f, intArrayOf(alpha(color, 0f), alpha(color, a), alpha(color, 0f)), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP)
+
+    /** Two dark orbs meeting in the middle, lit only on the edges that face each other; the rim light takes the accent. */
+    fun eclipse() {
+        val r = W * .66f; val cx = W / 2; val gap = H * .085f
+        c.drawRect(0f, 0f, W, H * .22f, Paint().apply { shader = LinearGradient(0f, 0f, 0f, H * .22f, mix(.07f), mix(0f), Shader.TileMode.CLAMP) })
+        c.drawRect(0f, H * .78f, W, H, Paint().apply { shader = LinearGradient(0f, H, 0f, H * .78f, mix(.07f), mix(0f), Shader.TileMode.CLAMP) })
+        val rim = if (tint) accent else mix(.55f)
+        val core = if (light) bg else ColorUtils.blendARGB(bg, android.graphics.Color.BLACK, .6f)
+        for ((cy, down) in listOf(H / 2 - gap / 2 - r to true, H / 2 + gap / 2 + r to false)) {
+            c.drawCircle(cx, cy, r, blurred(mix(.16f), 30f).apply { style = Paint.Style.STROKE; strokeWidth = 50f })
+            c.drawCircle(cx, cy, r, fill(bg).apply { shader = android.graphics.RadialGradient(cx, cy + if (down) -r * .2f else r * .2f, r, core, bg, Shader.TileMode.CLAMP) })
+            val start = if (down) 21.6f else 201.6f
+            fun arc(radius: Float, from: Float, sweep: Float, paint: Paint) = c.drawArc(RectF(cx - radius, cy - radius, cx + radius, cy + radius), from, sweep, false, paint)
+            val lit = across(cx - r, cx + r, rim, if (tint) .9f else .75f)
+            arc(r - 2, start, 136.8f, shaded().apply { style = Paint.Style.STROKE; strokeWidth = 7f; shader = lit; maskFilter = BlurMaskFilter(5f, BlurMaskFilter.Blur.NORMAL) })
+            arc(r - 1, start, 136.8f, shaded().apply { style = Paint.Style.STROKE; strokeWidth = 1.6f; shader = lit })
+            arc(r + 16, start + 5.7f, 125.4f, shaded().apply { style = Paint.Style.STROKE; strokeWidth = 1f; shader = across(cx - r, cx + r, fg, .12f) })
+        }
+    }
+
+    /** Two soft matte orbs, the lower one ridged with fine rings and carrying one blurred glow in the accent. */
+    fun beacon() {
+        c.drawRect(0f, 0f, W, H, Paint().apply { shader = LinearGradient(0f, 0f, W * .4f, H, intArrayOf(mix(.05f), mix(.16f), mix(.24f)), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP) })
+        val shade = { a: Float -> alpha(android.graphics.Color.BLACK, if (light) a * .22f else a) }
+        c.drawCircle(W * .6f, H * .27f + 24, W * .5f, blurred(shade(.55f), 30f))
+        c.drawCircle(W * .6f, H * .27f, W * .5f, shaded().apply { shader = android.graphics.RadialGradient(W * .5f, H * .2f, W * .62f, intArrayOf(mix(.42f), mix(.3f), mix(.18f)), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP) })
+        c.save(); c.translate(W * .12f, H * .66f); c.rotate(-10.3f)
+        val disc = RectF(-W * .56f, -H * .16f, W * .56f, H * .16f)
+        c.drawOval(RectF(disc).apply { offset(10f, 26f) }, blurred(shade(.45f), 24f))
+        c.drawOval(disc, shaded().apply { shader = LinearGradient(0f, -H * .16f, 0f, H * .16f, mix(.4f), mix(.26f), Shader.TileMode.CLAMP) })
+        c.save(); c.clipPath(Path().apply { addOval(disc, Path.Direction.CW) })
+        val ox = -W * .18f; val oy = -H * .02f; var r = 8f
+        while (r < W * .9f) { c.drawOval(RectF(ox - r, oy - r * .42f, ox + r, oy + r * .42f), stroke(.045f, .8f)); r += 4.2f }
+        c.translate(W * .22f, -H * .035f); c.rotate(-20f)
+        c.drawOval(RectF(-46f, -22f, 46f, 22f), blurred(if (tint) accent else mix(.85f), 14f))
+        c.restore(); c.restore()
+        c.drawRect(0f, 0f, W, H, Paint().apply { shader = android.graphics.RadialGradient(W * .95f, H * .62f, W * .5f, alpha(bg, .55f), alpha(bg, 0f), Shader.TileMode.CLAMP) })
+    }
+
+    /** Blurred light bands under a HUD grid of crosses, two fine lines through it and one serif line; the field takes the accent. */
+    fun field() {
+        val base = if (!tint) mix(.06f) else if (light) ColorUtils.blendARGB(accent, bg, .12f) else ColorUtils.blendARGB(accent, android.graphics.Color.BLACK, .42f)
+        val hi = if (tint) accent else mix(.16f)
+        c.drawColor(base)
+        c.save(); c.translate(W / 2, H / 2); c.rotate(35.5f)
+        for ((x, wd, a) in listOf(Triple(-260f, 110f, .75f), Triple(-60f, 150f, .9f), Triple(150f, 120f, .7f), Triple(330f, 90f, .6f))) c.drawRect(x, -H, x + wd, H, blurred(alpha(hi, a), 34f))
+        c.restore()
+        val mark = if (tint) android.graphics.Color.WHITE else fg
+        fun pen(a: Float, w: Float) = fill(alpha(mark, a)).apply { style = Paint.Style.STROKE; strokeWidth = w }
+        val step = 33f; val ox = (W - step * (W / step).toInt()) / 2 + step / 2 - 16
+        val cross = pen(.5f, 1f); val rule = pen(.08f, .6f)
+        var x = ox
+        while (x < W) { c.drawLine(x, 0f, x, H, rule); x += step }
+        var y = 16f
+        while (y < H) { x = ox; while (x < W) { c.drawLine(x - 3.5f, y, x + 3.5f, y, cross); c.drawLine(x, y - 3.5f, x, y + 3.5f, cross); x += step }; y += step }
+        c.drawLine(12f, H, W, H * .46f, pen(.7f, .8f))
+        c.drawLine(60f, H, W, H * .63f, pen(.22f, .8f))
+        c.drawLine(W * .58f, 0f, W * .12f, H * .55f, pen(.22f, .8f))
+        c.drawText("Stay on signal.", W / 2, H * .49f, fill(alpha(mark, .95f)).apply { textSize = 26f; typeface = WallFonts.serif; textAlign = Paint.Align.CENTER })
+    }
+
+    /** A planet in characters rising from the bottom; its lit rim takes the accent. */
+    fun ascii() {
+        val p = fill(0).apply { textSize = Ascii.CW * 1.62f; typeface = WallFonts.mono; textAlign = Paint.Align.CENTER }
+        val lift = p.textSize * .35f
+        for (j in 0 until Ascii.ROWS) for (i in 0 until Ascii.COLS) {
+            val g = Ascii.glyph(i, j) ?: continue
+            p.color = if (g.rim) (if (tint) accent else mix(.9f)) else mix(g.light)
+            c.drawText(g.ch.toString(), (i + .5f) * Ascii.CW, (j + .5f) * Ascii.CH + lift, p)
+        }
+    }
+
+    /** Flat hills low on the screen with one pale ribbon winding down through them; the bright strip below takes the accent. */
+    fun ridge() {
+        c.drawColor(mix(.04f))
+        fun shape(color: Int, build: Path.() -> Unit) = c.drawPath(Path().apply(build), fill(color))
+        fun Path.at(x: Float, y: Float) = moveTo(x * W, y * H)
+        fun Path.to(x: Float, y: Float) = lineTo(x * W, y * H)
+        fun Path.curve(a: Float, b: Float, c2: Float, d: Float, e: Float, f: Float) = cubicTo(a * W, b * H, c2 * W, d * H, e * W, f * H)
+        shape(mix(.12f)) { at(0f, .70f); curve(.15f, .64f, .28f, .56f, .36f, .55f); curve(.42f, .545f, .44f, .57f, .52f, .57f); curve(.65f, .56f, .8f, .55f, 1f, .65f); to(1f, 1f); to(0f, 1f); close() }
+        shape(mix(.085f)) { at(.26f, .80f); curve(.24f, .75f, .3f, .72f, .4f, .69f); curve(.5f, .62f, .6f, .56f, .72f, .56f); curve(.85f, .56f, .95f, .6f, 1f, .64f); to(1f, 1f); to(.26f, 1f); close() }
+        shape(mix(.24f)) { at(0f, .825f); curve(.12f, .80f, .2f, .805f, .27f, .805f); curve(.45f, .805f, .62f, .82f, .70f, .848f); curve(.75f, .868f, .71f, .885f, .63f, .88f); curve(.45f, .872f, .2f, .878f, 0f, .905f); close() }
+        shape(mix(.085f)) { at(0f, .905f); curve(.2f, .878f, .45f, .872f, .63f, .88f); to(.63f, 1f); to(0f, 1f); close() }
+        shape(if (tint) accent else mix(.42f)) { at(0f, .95f); curve(.09f, .925f, .18f, .905f, .27f, .893f); curve(.19f, .915f, .12f, .955f, .09f, 1f); to(0f, 1f); close() }
     }
 
     /** Film grain: a tile of random specks of the drawing color, repeated over the frame. */

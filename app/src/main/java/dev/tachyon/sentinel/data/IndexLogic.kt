@@ -5,6 +5,27 @@ const val MAX_DOCK = 5
 const val AUTO_LAUNCH_MIN = 2
 /** How long the INDEX waits after the last keystroke before opening a unique match. */
 const val AUTO_LAUNCH_DELAY_MS = 400L
+/** How long a query must be before a match in the middle of a name counts. */
+const val AUTO_LAUNCH_ANYWHERE = 3
+
+/** Text as search compares it: lower case, accents gone, so "camera" finds Câmera and "musica" Música. */
+fun String.folded(): String = java.text.Normalizer.normalize(this, java.text.Normalizer.Form.NFD).replace(marks, "").lowercase()
+private val marks = Regex("\\p{Mn}+")
+
+/** How well [name] matches the folded query [q]: 0 the whole name, 1 its start, 2 the start of a later word, 3 anywhere; null not at all. */
+fun matchRank(name: String, q: String): Int? {
+    val n = name.folded()
+    return when {
+        n == q -> 0
+        n.startsWith(q) -> 1
+        n.split(' ', '-', '_', '.').drop(1).any { it.startsWith(q) } -> 2
+        q in n -> 3
+        else -> null
+    }
+}
+
+/** The best of an app's label and its own name. */
+private fun AppEntry.rank(s: Settings, q: String) = listOfNotNull(matchRank(label(s), q), matchRank(name, q)).minOrNull()
 
 fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
     val q = query.trim()
@@ -14,25 +35,33 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
         Sort.ZA -> byLabel.reversed()
         Sort.USAGE -> compareByDescending<AppEntry> { uses[it.key] ?: 0 }.then(byLabel)
         Sort.TYPE -> compareBy<AppEntry> { it.type(s).ordinal }.then(byLabel)
-        Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
+        Sort.CUSTOM -> s.order.withIndex().associate { it.value to it.index }.let { at -> compareBy<AppEntry> { at[it.key] ?: Int.MAX_VALUE }.then(byLabel) }
     }
-    return apps.filter { a ->
-        val shown = a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch))))
-        shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
-            (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
-    }.sortedWith(order)
+    val shown = apps.filter { a ->
+        a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch)))) &&
+            (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter)
+    }
+    if (q.isEmpty()) return shown.sortedWith(order)
+    // searching, the best matches come first; each app is ranked once, not on every comparison
+    val f = q.folded()
+    return shown.mapNotNull { a -> a.rank(s, f)?.let { a to it } }.sortedWith(compareBy<Pair<AppEntry, Int>> { it.second }.thenBy(order) { it.first }).map { it.first }
 }
 
 /**
- * The app a typed query opens by itself: a prefix match on its label, never a private or hidden one, and only when the
- * match is unique. A unique exact label match beats longer prefix matches, so "chrome" picks Chrome over Chrome Beta.
+ * The app a typed query opens by itself, never a private or hidden one. The best kind of match decides ([matchRank]): an exact
+ * label, then one starting with the query, then (from three letters) a later word or anywhere, so "gpt" opens ChatGPT.
+ * Accents don't count: "camera" opens Câmera.
+ * Two apps matching equally well open neither, so "chrome" picks Chrome over Chrome Beta but "gram" opens nothing
+ * when both Instagram and Telegram are there.
  */
 fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry? {
     val q = query.trim()
     if (q.length < AUTO_LAUNCH_MIN) return null
-    val matches = apps.filter { it.key !in s.hidden && it.key !in s.privateApps && it.label(s).startsWith(q, ignoreCase = true) }
-    val exact = matches.filter { it.label(s).equals(q, ignoreCase = true) }
-    return exact.singleOrNull() ?: matches.singleOrNull()
+    val f = q.folded()
+    val ranked = apps.filter { it.key !in s.hidden && it.key !in s.privateApps }.mapNotNull { a -> matchRank(a.label(s), f)?.let { a to it } }
+        .filter { (_, r) -> r < 2 || q.length >= AUTO_LAUNCH_ANYWHERE }
+    val best = ranked.minOfOrNull { it.second } ?: return null
+    return ranked.filter { it.second == best }.singleOrNull()?.first
 }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
@@ -100,3 +129,19 @@ fun Settings.togglePrivate(key: String) = copy(privateApps = if (key in privateA
 
 /** The private units, in name order. */
 fun privateUnits(apps: List<AppEntry>, s: Settings) = apps.filter { it.key in s.privateApps }.sortedBy { it.label(s) }
+
+/**
+ * The INDEX's apps split into runs, each with the header over it (null for none): by kind when sorted by TYPE, by first letter
+ * with LETTER HEADERS on an A–Z or Z–A sort, otherwise one run with no header.
+ */
+fun runsOf(apps: List<AppEntry>, s: Settings): List<Pair<String?, List<AppEntry>>> = when {
+    s.sort == Sort.TYPE -> apps.groupConsecutive { "// ${it.type(s).title}" }
+    s.idx.letterHeads && (s.sort == Sort.AZ || s.sort == Sort.ZA) -> apps.groupConsecutive { "${letterOf(it.label(s))}" }
+    else -> listOf(null to apps)
+}
+
+private fun List<AppEntry>.groupConsecutive(head: (AppEntry) -> String): List<Pair<String?, List<AppEntry>>> {
+    val out = mutableListOf<Pair<String?, MutableList<AppEntry>>>()
+    for (a in this) { val h = head(a); if (out.lastOrNull()?.first != h) out += h to mutableListOf(); out.last().second += a }
+    return out
+}

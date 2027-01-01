@@ -223,13 +223,13 @@ private fun StepBody(step: TourStep, s: Settings, access: Access, g: Grants, onU
         }
         TourStep.ACCESS -> {
             title("WHAT SENTINEL MAY SEE")
-            body("ALLOW WHAT YOU WANT NOW. THE REST WAITS IN ACCESS (20), AND EVERYTHING ELSE WORKS WITHOUT IT.")
+            body("ALLOW WHAT YOU WANT NOW. THE REST WAITS IN ACCESS (22), AND EVERYTHING ELSE WORKS WITHOUT IT.")
             Column {
                 listOf(
                     Triple("HOME APP", "MAKES SENTINEL YOUR HOME SCREEN", g.isHome to g.home),
                     Triple("NOTIFICATIONS", "SIGNALS, THE NOTIF COUNT AND BADGES", access.notifications to g.notifications),
                     Triple("CALENDAR", "YOUR NEXT EVENT ON HOME", access.calendar to g.calendar),
-                    Triple("LOCATION", "WEATHER WHERE YOU ARE · ROUGH AREA ONLY", access.location to g.location),
+                    Triple("LOCATION", "WEATHER WHERE YOU ARE · TO ABOUT 1 KM", access.location to g.location),
                 ).forEachIndexed { i, (name, why, grant) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

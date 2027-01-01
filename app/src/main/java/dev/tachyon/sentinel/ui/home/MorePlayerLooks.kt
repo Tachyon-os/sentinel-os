@@ -85,7 +85,7 @@ import kotlin.math.sin
 // fixed colours for the real-world objects: a record is black and a cassette label is paper, whatever the palette
 private val Vinyl = Color(0xFF0B0B0C)
 private val Shell = Color(0xFF14161A)
-private val Paper = Color(0xFFF3F2EC)
+internal val Paper = Color(0xFFF3F2EC)
 private val Ink = Color(0xFF0A0A0A)
 
 /** VINYL: the cover is the label of a record that spins while music plays, a tonearm that follows the song, and a waveform to seek on. */
@@ -285,16 +285,23 @@ private fun Modifier.turnToSeek(onPick: ((Float) -> Unit)?, onDrag: (Float?) -> 
 
 /** TILES: big soft tiles; the cover on top, play the biggest, and seek and volume tiles that fill as you drag across. */
 @Composable
-internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean) {
+internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean, video: Boolean = false) {
     val t = LocalTokens.current
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
     val tile = RoundedCornerShape(22.dp); val fill = t.fg.copy(alpha = .08f)
     LookHeader(track, onClose)
-    Box(Modifier.fillMaxWidth().height(200.dp).clip(tile)) {
+    Box(Modifier.fillMaxWidth().then(if (video) Modifier.aspectRatio(16 / 10f) else Modifier.height(200.dp)).clip(tile)) {
         Cover(art, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .75f))))
-        if (s?.viz == true) Viz(s, track.playing, Modifier.padding(16.dp).size(76.dp, 30.dp), preview, bands = 8)
+        if (video) {
+            // a VIDEO tag that blinks while it plays, and the timecode
+            val pulse = dev.tachyon.sentinel.ui.blink()
+            Row(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).graphicsLayer { alpha = if (track.playing) pulse else 1f }.clip(CircleShape).background(LocalAccent.current)); Caption("VIDEO", color = Paper)
+            }
+            Caption(timecode(at), Modifier.align(Alignment.TopEnd).padding(16.dp), color = Paper)
+        } else if (s?.viz == true) Viz(s, track.playing, Modifier.padding(16.dp).size(76.dp, 30.dp), preview, bands = 8)
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 21.sp, display = true, color = Paper, spacing = 0.02.em, maxLines = 2, raw = true)
             if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = Paper.copy(alpha = .7f), spacing = 0.15.em, maxLines = 1, raw = true)
@@ -345,7 +352,7 @@ private const val VOLUME = "M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 
 
 /** A 56 dp tile whose background fills from the left to [value]. */
 @Composable
-private fun FillTile(value: Float, fill: Color, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun FillTile(value: Float, fill: Color, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val t = LocalTokens.current; val tile = RoundedCornerShape(22.dp)
     Box(modifier.height(56.dp).clip(tile).background(t.panel).border(1.dp, t.line(.1f), tile)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(value.coerceIn(0f, 1f)).background(fill))
@@ -356,7 +363,7 @@ private fun FillTile(value: Float, fill: Color, modifier: Modifier, content: @Co
 // ---- shared by the four looks ----
 
 @Composable
-private fun LookHeader(track: Track, onClose: () -> Unit) {
+internal fun LookHeader(track: Track, onClose: () -> Unit) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
@@ -368,18 +375,18 @@ private fun LookHeader(track: Track, onClose: () -> Unit) {
 }
 
 @Composable
-private fun Title(track: Track) = Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+internal fun Title(track: Track) = Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
     HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 20.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true)
     if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = LocalTokens.current.dim, spacing = 0.15.em, maxLines = 1, raw = true)
 }
 
 @Composable
-private fun Times(track: Track, at: Long) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+internal fun Times(track: Track, at: Long) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
     Caption(clockText(at)); if (track.duration > 0) Caption(clockText(track.duration))
 }
 
 @Composable
-private fun Transport(track: Track, onMedia: (MediaAction) -> Unit) =
+internal fun Transport(track: Track, onMedia: (MediaAction) -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.L, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         Control(MediaAction.PREV, track.playing, 52.dp, onMedia, round = true)
         Control(MediaAction.TOGGLE, track.playing, 64.dp, onMedia, filled = true, round = true)
@@ -387,12 +394,12 @@ private fun Transport(track: Track, onMedia: (MediaAction) -> Unit) =
     }
 
 @Composable
-private fun OpenApp(track: Track, onOpen: () -> Unit) =
+internal fun OpenApp(track: Track, onOpen: () -> Unit) =
     HudButton(onOpen, Modifier.fillMaxWidth().height(44.dp)) { HudText("OPEN ${track.app.uppercase()} →", size = 10.sp, color = LocalTokens.current.soft, spacing = 0.25.em) }
 
 /** The album cover, or soft rings when the song has none. */
 @Composable
-private fun Cover(art: ImageBitmap?, modifier: Modifier) {
+internal fun Cover(art: ImageBitmap?, modifier: Modifier) {
     val t = LocalTokens.current
     if (art != null) Image(art, "Album art", modifier, contentScale = ContentScale.Crop)
     else Canvas(modifier.background(t.panel)) {
@@ -404,7 +411,7 @@ private fun Cover(art: ImageBitmap?, modifier: Modifier) {
 
 /** An angle that goes round once per [periodMs] while [running], holding where it stopped; still when motion is off. */
 @Composable
-private fun rememberTurn(running: Boolean, periodMs: Int): State<Float> {
+internal fun rememberTurn(running: Boolean, periodMs: Int): State<Float> {
     val angle = remember { mutableFloatStateOf(0f) }
     val go = running && LocalMotion.current
     LaunchedEffect(go) {

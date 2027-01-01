@@ -12,17 +12,27 @@ import androidx.core.app.NotificationManagerCompat
 /** What special access the launcher has right now. */
 data class Access(
     val notifications: Boolean = false, val lock: Boolean = false, val calendar: Boolean = false, val phone: Boolean = false, val location: Boolean = false, val microphone: Boolean = false,
+    /** Precise location: Android's APPROXIMATE can be a few kilometres off, enough to show another neighbourhood's weather. */
+    val precise: Boolean = false,
     val usage: Boolean = false, val alerts: Boolean = false, val steps: Boolean = false, val contacts: Boolean = false, val bluetooth: Boolean = false,
 )
 
-enum class AccessCard { SIGNALS, LOCK }
+enum class AccessCard { SIGNALS, LOCK, SHIZUKU, ON_DEMAND }
+
+/** The card that explains what a lock way still needs. */
+val dev.tachyon.sentinel.data.LockWay.card get() = when (this) {
+    dev.tachyon.sentinel.data.LockWay.ACCESSIBILITY -> AccessCard.LOCK
+    dev.tachyon.sentinel.data.LockWay.SHIZUKU -> AccessCard.SHIZUKU
+    dev.tachyon.sentinel.data.LockWay.ON_DEMAND -> AccessCard.ON_DEMAND
+}
 
 fun readAccess(ctx: Context) = Access(
     notifications = ctx.packageName in NotificationManagerCompat.getEnabledListenerPackages(ctx),
-    lock = LockService.enabled,
+    lock = LockService.enabled || ScreenLock.shizukuReady() || ScreenLock.canWriteSecure(ctx),
     calendar = ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
     phone = ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED,
     location = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED,
+    precise = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED,
     microphone = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
     usage = usageAllowed(ctx),
     alerts = Alerts.allowed(ctx),

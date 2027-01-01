@@ -46,4 +46,9 @@ class Later13Test {
         assertEquals("content://theirs", back.backupFolder); assertTrue(back.quickNotes.isEmpty())
         assertNull(fromLoadout("SN3-abc", Settings()))
     }
+
+    @Test fun theSaverBatteryDrainsToWhatIsLeftAndFillsBackUp() {
+        assertEquals(listOf(100, 59, 18), listOf(0f, .5f, 1f).map { saverLevelAt(18, it, filling = false) })
+        assertEquals(listOf(18, 59, 100), listOf(0f, .5f, 1f).map { saverLevelAt(18, it, filling = true) })
+    }
 }

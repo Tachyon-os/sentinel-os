@@ -159,6 +159,14 @@ fun blink(): Float {
     return a
 }
 
+/** The status square's blink as a layer: only the square redraws, twice a second, not the line around it. */
+@Composable
+fun Modifier.blinking(): Modifier {
+    if (!LocalMotion.current) return this
+    val a = rememberInfiniteTransition("blink").animateFloat(1f, .15f, infiniteRepeatable(keyframes { durationMillis = 1000; 1f at 0; 1f at 499; .15f at 500; .15f at 999 }), "blink")
+    return graphicsLayer { alpha = a.value }
+}
+
 /** How many signals an app has waiting: a small accent circle with the count, "99" at most. */
 @Composable
 fun Badge(count: Int, modifier: Modifier = Modifier) {

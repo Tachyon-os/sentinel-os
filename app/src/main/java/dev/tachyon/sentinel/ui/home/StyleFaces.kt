@@ -116,6 +116,8 @@ private const val FaceScale = 1.3f
 @Composable
 fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false, scale: Float = FaceScale) {
     val c = kit.clock.value; val d = LocalDensity.current
+    // SPLIT's faces are drawn at their own size for its card
+    if (face.home == HomeStyle.SPLIT) return Box(modifier.fillMaxWidth()) { SplitFace(kit, face, c) }
     Box(if (wrap) modifier else modifier.fillMaxWidth()) { CompositionLocalProvider(LocalDensity provides Density(d.density * scale, d.fontScale)) {
         when (face) {
             StyleFace.STACKED -> Stacked(c)
@@ -155,6 +157,7 @@ fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wra
             StyleFace.ROWS -> Rows(c)
             StyleFace.TIMELINE -> Timeline(kit, c)
             StyleFace.ACCENT_BAND -> AccentBand(kit, c)
+            StyleFace.FLAP, StyleFace.PILLS, StyleFace.RINGS, StyleFace.CARDS, StyleFace.HORIZON, StyleFace.STICKER -> Unit
         }
     } }
 }
@@ -536,7 +539,8 @@ private fun Words(kit: HomeKit, c: ClockState) = Column(Modifier.padding(horizon
 @Composable
 private fun Outline(c: ClockState) = BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
     val size = fill(maxWidth, .92f, 200f)
-    Box(Modifier.fillMaxWidth()) {
+    // the minutes hang below the hours: keep their room so they never sit on what comes next
+    Box(Modifier.fillMaxWidth().padding(bottom = size.value.dp * .32f)) {
         Big(c.hh, size, spacing = (-0.04).em, stroke = true)
         Big(c.mm, size * .58f, Modifier.align(Alignment.BottomEnd).offset(y = size.value.dp * .32f), LocalAccent.current)
     }

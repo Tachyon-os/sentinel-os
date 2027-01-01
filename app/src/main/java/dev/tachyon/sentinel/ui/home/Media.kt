@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.BarStyle
 import dev.tachyon.sentinel.data.PlayerLook
+import dev.tachyon.sentinel.data.VideoLook
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
@@ -318,19 +319,25 @@ fun PlayerSheet(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, on
 /** What the player shows, inside the sheet or in a settings preview; [preview] plays the demo beat instead of the sound. */
 @Composable
 fun ColumnScope.PlayerBody(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean = false) =
-    when (if (video) PlayerLook.CLASSIC else s?.playerLook ?: PlayerLook.CLASSIC) {
-        PlayerLook.CLASSIC -> ClassicPlayer(track, video, onMedia, onOpen, onClose, s, preview)
+    if (video) VideoBody(track, onMedia, onOpen, onClose, s, preview, s?.videoLook ?: VideoLook.CLASSIC)
+    else when (s?.playerLook ?: PlayerLook.CLASSIC) {
+        PlayerLook.CLASSIC -> ClassicPlayer(track, false, onMedia, onOpen, onClose, s, preview)
         PlayerLook.IMMERSE -> ImmersePlayer(track, onMedia, onOpen, onClose, s, preview)
         PlayerLook.CONSOLE -> ConsolePlayer(track, onMedia, onOpen, onClose, s, preview)
         PlayerLook.VINYL -> VinylPlayer(track, onMedia, onOpen, onClose, preview)
         PlayerLook.TAPE -> TapePlayer(track, onMedia, onOpen, onClose, preview)
         PlayerLook.ORBIT -> OrbitPlayer(track, onMedia, onOpen, onClose, s, preview)
         PlayerLook.TILES -> TilesPlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.ORRERY -> OrreryPlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.TICKET -> TicketPlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.WATERFALL -> WaterfallPlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.TYPE -> TypePlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.VIAL -> VialPlayer(track, onMedia, onOpen, onClose, s, preview)
     }
 
 /** The original player: album art, or a 16:9 preview for video apps, then the full controls. */
 @Composable
-private fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean) {
+internal fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (MediaAction) -> Unit, onOpen: () -> Unit, onClose: () -> Unit, s: Settings?, preview: Boolean) {
     val t = LocalTokens.current; val accent = fill2()
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }

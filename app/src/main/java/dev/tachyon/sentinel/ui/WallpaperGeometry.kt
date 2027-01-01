@@ -92,3 +92,38 @@ internal fun nextAccent(prev: Int, parts: Int, beat: Int): Int {
 
 /** The same seeded random as the previews, so each pattern always comes out the same. */
 internal class Seeded(private var seed: Long) { fun next(): Float { seed = seed * 16807 % 2147483647; return seed / 2147483647f } }
+
+/** ASCII: a planet rising from the bottom, in characters denser where the light hits it, under a sky of dots and crosses. */
+internal object Ascii {
+    const val COLS = 46
+    const val CW = 360f / COLS
+    const val CH = CW * 1.75f
+    val ROWS = kotlin.math.ceil(780f / CH).toInt()
+    private const val RAMP = " .:-=+*#%@"
+    private const val CX = 180f
+    private const val CY = 780f * 1.04f
+    private const val R = 360f * .92f
+    private val light = floatArrayOf(-.55f, -.72f, .42f).let { v -> val n = hypot(hypot(v[0], v[1]), v[2]); FloatArray(3) { v[it] / n } }
+
+    /** A character, how lit it is (0 to 1), and whether it sits on the lit rim, which takes the accent. */
+    data class Glyph(val ch: Char, val light: Float, val rim: Boolean)
+
+    /** What cell [i], [j] holds, or null for empty sky. */
+    fun glyph(i: Int, j: Int): Glyph? {
+        val n = noise(i, j)
+        val dx = ((i + .5f) * CW - CX) / R; val dy = ((j + .5f) * CH - CY) / R; val r2 = dx * dx + dy * dy
+        if (r2 >= 1) return when { n > .99f -> Glyph('+', .55f, false); n > .93f -> Glyph('.', .22f, false); else -> null }
+        val b = (dx * light[0] + dy * light[1] + kotlin.math.sqrt(1 - r2) * light[2]).coerceAtLeast(0f)
+        if (1 - kotlin.math.sqrt(r2) < .035f && b > .25f) return Glyph(if (n < .5f) '#' else '%', .9f, true)
+        val k = (b * b * (RAMP.length - 1) + n * .9f).toInt().coerceAtMost(RAMP.length - 1)
+        return if (k > 0) Glyph(RAMP[k], .12f + .6f * b, false) else null
+    }
+
+    /** A fixed speck per cell, so the picture never changes between draws. */
+    private fun noise(i: Int, j: Int): Float {
+        var h = i * 374761393 + j * 668265263
+        h = (h xor (h ushr 13)) * 1274126177
+        h = h xor (h ushr 16)
+        return (h and 0xFFFFFF) / 16777216f
+    }
+}

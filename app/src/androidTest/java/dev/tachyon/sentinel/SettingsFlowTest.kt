@@ -41,6 +41,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.RowSize
 import dev.tachyon.sentinel.data.UiIcons
 import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.data.SettingsStore
@@ -216,6 +217,19 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(setOf("ANA"), current.vips) }
     }
 
+    @Test fun theSignalsSampleIsThePanelInThePickedStyle() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SIGNALS")
+        rule.onNodeWithTag("signalsSample").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("panel_TABS"))
+        rule.onNodeWithTag("panel_TABS").performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.PanelStyle.TABS, current.panelStyle) }
+        rule.onNodeWithText("SAMPLE · TABS · IT FOLLOWS EVERYTHING BELOW").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("toggle_PREVIEWS"))
+        rule.onNodeWithTag("toggle_PREVIEWS").performClick()
+        rule.runOnIdle { assertEquals(false, current.previews) }
+    }
+
     @Test fun resetAllNeedsAHold() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
         open("IDENTITY")
@@ -289,6 +303,14 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_HUGE"))
         rule.onNodeWithTag("icons_HUGE").performClick()
         rule.runOnIdle { assertEquals(UiIcons.HUGE, current.uiIcons) }
+        // Solar and Tabler open to their styles like Keyline
+        for ((set, style) in listOf("SOLAR" to UiIcons.SOLAR_BROKEN, "TABLER" to UiIcons.TABLER_FILLED)) {
+            rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconSet_$set"))
+            rule.onNodeWithTag("iconSet_$set").performClick()
+            rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_${style.name}"))
+            rule.onNodeWithTag("icons_${style.name}").performClick()
+            rule.runOnIdle { assertEquals(style, current.uiIcons) }
+        }
     }
 
     @Test fun cornersAndLineSitAtTheFootOfTheLittleHome() {
@@ -388,6 +410,18 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(DateFmt.ISO, current.date) }
     }
 
+    @Test fun aStartUpStyleIsPickedFromItsTile() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SYSTEM")
+        // the tiles sit in sideways rows inside the page: bring the row on screen first, then the tile within it
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasTestTag("start_LASER"))
+        rule.onNodeWithTag("start_LASER").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.StartStyle.LASER, current.startStyle) }
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasTestTag("start_RANDOM"))
+        rule.onNodeWithTag("start_RANDOM").performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.StartStyle.RANDOM, current.startStyle) }
+    }
+
     @Test fun theStartUpCanBeReplayed() {
         var closed = false
         val before = dev.tachyon.sentinel.ui.launch.Boot.replays.intValue
@@ -404,8 +438,10 @@ class SettingsFlowTest {
         open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NEBULA"))
         rule.onNode(hasTestTag("palette_NEBULA") and hasText("NEW")).assertDoesNotExist()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_CORAL"))
+        rule.onNode(hasTestTag("palette_CORAL") and hasText("NEW")).assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_POIMANDRES"))
-        rule.onNode(hasTestTag("palette_POIMANDRES") and hasText("NEW")).assertExists()
+        rule.onNode(hasTestTag("palette_POIMANDRES") and hasText("NEW")).assertDoesNotExist()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
         rule.onNode(hasTestTag("palette_NORD") and hasText("NEW")).assertDoesNotExist()
     }
@@ -430,5 +466,35 @@ class SettingsFlowTest {
         rule.onNodeWithTag("grant_LOCATION").performClick()
         rule.runOnIdle { assertTrue(asked) }
         rule.onNodeWithTag("grant_CALENDAR").assertDoesNotExist()
+    }
+
+    // approximate location still asks: it can be kilometres off, so a tap asks Android for precise
+    @Test fun approximateLocationOffersPrecise() {
+        var asked = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, access = Access(location = true), grants = Grants(location = { asked = true })) }
+        open("ACCESS")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
+        rule.onNodeWithText("GRANT FOR PRECISE", substring = true).assertExists()
+        rule.onNodeWithTag("grant_LOCATION").performClick()
+        rule.runOnIdle { assertTrue(asked) }
+    }
+
+    @Test fun theIndexPageShowsItsStyleOptionsAndIconsOnly() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("INDEX")
+        rule.onNodeWithTag("miniIndex").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconsOnly"))
+        rule.onNodeWithTag("iconsOnly").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("ROOMY"))
+        rule.onNodeWithText("ROOMY").performClick()
+        rule.runOnIdle { assertTrue(current.iconsOnly); assertEquals(RowSize.ROOMY, current.idx.rowSize) }
+        rule.onNodeWithTag("searchPlace").assertDoesNotExist()
+    }
+
+    @Test fun searchHasItsOwnSection() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SEARCH")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("searchPlace"))
+        rule.onNodeWithTag("searchPlace").assertExists()
     }
 }

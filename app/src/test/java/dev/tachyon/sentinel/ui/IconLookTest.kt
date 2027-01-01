@@ -49,4 +49,36 @@ class IconLookTest {
         assertTrue(UiIcons.HUGE.ownCorners)
         assertEquals("HUGEICONS", UiIcons.HUGE.label)
     }
+
+    private val solar = IconPack.parse(File("src/main/assets/icons/solar.json").readText())
+    private val tabler = IconPack.parse(File("src/main/assets/icons/tabler.json").readText())
+
+    @Test fun solarAndTablerHaveEveryMappedIconInEachOfTheirStyles() {
+        val styles = UiIcons.entries.filter { it.folder.startsWith("solar") || it.folder.startsWith("tabler") }
+        assertEquals(8, styles.size)
+        for (name in keylineNames.values.toSet()) for (style in styles) {
+            val set = if (style.folder.startsWith("solar")) solar else tabler
+            assertTrue(set.art(name, style, sharp = true)?.isNotEmpty() == true, "$name ${style.folder}")
+        }
+        assertTrue(styles.all { it.ownCorners })
+        assertEquals("SOLAR LINE-DUOTONE", UiIcons.SOLAR_LINE_DUOTONE.label)
+        assertEquals("TABLER FILLED", UiIcons.TABLER_FILLED.label)
+    }
+
+    @Test fun solarsDuotoneLinesAreHalfStrengthAndItsBoldIsSolid() {
+        val bell = IconLook(UiIcons.SOLAR_LINE_DUOTONE, pack = solar).art(Lucide.BELL)!!
+        assertTrue(bell.any { it.s && it.a == .5f } && bell.any { it.s && it.a == 1f })
+        assertTrue(IconLook(UiIcons.SOLAR_BOLD, pack = solar).art(Lucide.BELL)!!.all { it.f == 1f && !it.s })
+        assertTrue(IconLook(UiIcons.TABLER_OUTLINE, pack = tabler).art(Lucide.BELL)!!.all { it.s && it.w == 2f })
+    }
+
+    @Test fun aStarredMarkFillsInItsOwnSet() {
+        assertEquals(UiIcons.SOLAR_BOLD, UiIcons.SOLAR_LINE_DUOTONE.solid)
+        assertEquals(UiIcons.SOLAR_BOLD, UiIcons.SOLAR_BOLD_DUOTONE.solid)
+        assertEquals(UiIcons.TABLER_FILLED, UiIcons.TABLER_OUTLINE.solid)
+        assertEquals(UiIcons.CORE_SOLID, UiIcons.CORE_LINE.solid)
+        assertEquals(UiIcons.FILL, UiIcons.TWO_TONE.solid)
+        assertTrue(IconLook(UiIcons.SOLAR_BOLD, pack = solar).art(Lucide.STAR)!!.all { it.f == 1f })
+        assertTrue(IconLook(UiIcons.TABLER_FILLED, pack = tabler).art(Lucide.STAR)!!.any { it.f == 1f })
+    }
 }

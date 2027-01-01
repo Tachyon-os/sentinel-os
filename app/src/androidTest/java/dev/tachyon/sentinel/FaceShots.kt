@@ -1,5 +1,13 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.WeatherLook
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.SheetColor
+import dev.tachyon.sentinel.data.NameSize
+import dev.tachyon.sentinel.data.DeckLine
+import dev.tachyon.sentinel.data.Unused
+import dev.tachyon.sentinel.data.RowSize
+import dev.tachyon.sentinel.data.IndexKnobs
 import dev.tachyon.sentinel.ui.launch.BootSequence
 import dev.tachyon.sentinel.ui.launch.WelcomeTour
 import dev.tachyon.sentinel.ui.settings.Grants
@@ -12,6 +20,7 @@ import dev.tachyon.sentinel.data.Pic
 import dev.tachyon.sentinel.data.Detail
 import androidx.compose.foundation.layout.height
 import dev.tachyon.sentinel.data.Theme
+import dev.tachyon.sentinel.data.PanelStyle
 import dev.tachyon.sentinel.data.Readout
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
@@ -33,6 +42,8 @@ import dev.tachyon.sentinel.ui.settings.FontPicker
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.Wallpaper
+import dev.tachyon.sentinel.data.ScreenFilter
+import dev.tachyon.sentinel.ui.screenFilter
 import dev.tachyon.sentinel.ui.Backdrop
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.settings.SystemConfig
@@ -110,6 +121,15 @@ class FaceShots {
         s = base.copy(indexIcons = true)
         rule.waitForIdle()
         save(dir, "screen_INDEX_ICONS", "index")
+        // every style as it ships, then with ICONS ONLY and its own options turned
+        val turned = IndexKnobs(rowSize = RowSize.COMPACT, letterHeads = true, classicCols = 5, byKind = true, rankNumbers = true, unused = Unused.FOLD,
+            pins = 6, deckLine = DeckLine.NONE, twoColumns = false, columnsSize = NameSize.L, caps = false, greeting = true, mostUsed = 8, round = false,
+            bandsSize = NameSize.S, sheet = SheetColor.ACCENT, alignRight = true, bandsIcons = true)
+        for (style in IndexStyle.entries) for ((tag, look) in listOf("" to base, "_ICONS_ONLY" to base.copy(iconsOnly = true), "_TURNED" to base.copy(idx = turned))) {
+            s = look.copy(matchIndex = false, indexStyle = style)
+            rule.waitForIdle()
+            save(dir, "index_${style.name}$tag", "index")
+        }
         s = base
         showIndex = null
         for ((name, settings) in shots) {
@@ -147,17 +167,23 @@ class FaceShots {
             sig("c3", "pkg.chat", "Chat", "Leo", "sent a photo", 12), sig("p1", "pkg.parcel", "Parcel", "Out for delivery", "Arriving today, 14:00 to 18:00", 25),
             sig("m1", "pkg.mail", "Mail", "Ko-fi", "Someone bought you a coffee", 80))
         val pinned = base.copy(pins = listOf(list[5].pin(), Pin("w1", "pkg.weather", 0, "Rain from 16:00", "80% · take the long coat", now - 7_200_000, "Weather")))
-        var screen by mutableStateOf("signals")
+        var screen by mutableStateOf("signals"); var style by mutableStateOf(PanelStyle.ORIGINAL); var light by mutableStateOf(false)
+        val withCode = list + sig("b1", "pkg.bank", "Bank", "Bank", "Your login code is 482913", 1).copy(code = "482913")
         rule.setContent {
-            HudTheme(base, 12, null) {
+            val ss = base.copy(panelStyle = style, theme = if (light) Theme.LIGHT else base.theme)
+            HudTheme(ss, 12, null) {
                 Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) {
-                    if (screen == "signals") SignalsPanel(list, emptyList(), pinned, { _, _ -> icon }, {}, {}, {}, now = now)
+                    if (screen == "signals") SignalsPanel(if (style.triaged) withCode else list, emptyList(), pinned.copy(panelStyle = style, theme = ss.theme), { _, _ -> icon }, {}, {}, {}, now = now)
                     else WelcomeTour(base.copy(toured = false), Access(), Grants(), {}) {}
                 }
             }
         }
         rule.waitForIdle()
         save(dir, "screen_SIGNALS_PINS", "screen")
+        // TRIAGE, on the same signals, then light
+        for (st in PanelStyle.entries.filter { it.triaged }) { style = st; rule.waitForIdle(); save(dir, "screen_SIGNALS_${st.name}", "screen") }
+        style = PanelStyle.TRIAGE; light = true; rule.waitForIdle(); save(dir, "screen_SIGNALS_TRIAGE_LIGHT", "screen")
+        style = PanelStyle.ORIGINAL; light = false
         screen = "tour"
         rule.waitForIdle()
         save(dir, "screen_TOUR", "screen")
@@ -166,14 +192,14 @@ class FaceShots {
         save(dir, "screen_TOUR_SUPPORT", "screen")
     }
 
-    // the start-up at three moments: the ring and band drawing, the star landing, the unit online
+    // the start-up at three moments: sparks flying in, the mark solid, the unit online
     @Test fun bootDraws() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             HudTheme(base, 12, null) { Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) { BootSequence("TACHY-01", 9) {} } }
         }
-        for ((name, step) in listOf("850" to 850L, "1300" to 450L, "2200" to 900L)) {
+        for ((name, step) in listOf("900" to 900L, "1700" to 800L, "3000" to 1300L)) {
             rule.mainClock.advanceTimeBy(step)
             save(dir, "boot_$name", "screen")
         }
@@ -190,7 +216,7 @@ class FaceShots {
             }
         }
         IconPack.keyline(InstrumentationRegistry.getInstrumentation().targetContext) // ICONS draws every style on its first frame
-        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "READOUTS", "SIGNALS", "IDENTITY")) {
+        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "FILTERS", "READOUTS", "INDEX", "SEARCH", "SIGNALS", "IDENTITY")) {
             rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
             rule.onNodeWithTag("section_$title").performClick()
             rule.waitForIdle()
@@ -237,14 +263,19 @@ class FaceShots {
         val art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawColor(0xFF6A3A2E.toInt()) }
         val track = Track("The Long Way Back Through the Static", "Mira K.", art, playing = true, app = "Mochy", duration = 344_000, position = 102_000, updatedAt = android.os.SystemClock.elapsedRealtime())
         var s by mutableStateOf(base.copy(viz = true, vizStyle = VizStyle.LEVEL))
-        var picker by mutableStateOf(false)
+        var picker by mutableStateOf(false); var video by mutableStateOf(false)
+        val clip = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888).apply { android.graphics.Canvas(this).drawColor(0xFF8A5A6A.toInt()) }
+        val film = track.copy(title = "Sunset Drive Through the Hills", artist = "Channel Name", art = clip, app = "YouTube", duration = 634_000, position = 192_000)
         rule.mainClock.autoAdvance = false // the track plays forever, so the test moves the clock itself
         rule.setContent { HudTheme(s, 12, null) {
             if (picker) Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("looks")) { VisualizerPicker(s, {}, true, {}, {}) }
-            else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(track, false, {}, {}, {}, s) }
+            else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(if (video) film else track, video, {}, {}, {}, s) }
         } }
         for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "player_${look.name}", "player") }
+        video = true
+        for (look in dev.tachyon.sentinel.data.VideoLook.entries) { s = s.copy(videoLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "video_${look.name}", "player") }
         picker = true; rule.mainClock.advanceTimeBy(800); save(dir, "settings_PLAYER", "looks")
+        rule.onNodeWithTag("looks_VIDEO").performClick(); rule.mainClock.advanceTimeBy(800); save(dir, "settings_VIDEO_PLAYER", "looks")
     }
 
     @Test fun readoutIconsDraw() {
@@ -261,7 +292,27 @@ class FaceShots {
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.waitForIdle(); save(dir, "readouts_${theme.name}", "readouts") }
     }
 
-    @Test fun indexHeaderDraws() {
+    // every mapped icon in each of Solar's and Tabler's styles, one sheet per style
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    @Test fun solarAndTablerIconsDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val pack = IconPack.keyline(InstrumentationRegistry.getInstrumentation().targetContext)
+        val styles = dev.tachyon.sentinel.data.UiIcons.entries.filter { it.folder.startsWith("solar") || it.folder.startsWith("tabler") }
+        var style by mutableStateOf(styles.first())
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                androidx.compose.runtime.CompositionLocalProvider(dev.tachyon.sentinel.ui.LocalIconLook provides dev.tachyon.sentinel.ui.IconLook(style, pack = pack)) {
+                    androidx.compose.foundation.layout.FlowRow(Modifier.testTag("iconSheet").width(360.dp).background(LocalTokens.current.bg).padding(16.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
+                        dev.tachyon.sentinel.ui.keylineNames.keys.forEach { dev.tachyon.sentinel.ui.LineIcon(it, size = 26.dp, stroke = 2f) }
+                    }
+                }
+            }
+        }
+        for (st in styles) { style = st; rule.waitForIdle(); save(dir, "icons_${st.name}", "iconSheet") }
+    }
+
+        @Test fun indexHeaderDraws() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         var s by mutableStateOf(base)
         val apps = listOf("Calculator", "Calendar", "Camera", "Discord", "Gmail", "Maps", "Spotify", "WhatsApp").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
@@ -357,11 +408,121 @@ class FaceShots {
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something
+    // each filter over a wallpaper and some text: the shader must compile on a real phone, and the picture shows the look
+    @Test fun filmFilterDraws() = filterDraws(ScreenFilter.FILM)
+    @Test fun cineFilterDraws() = filterDraws(ScreenFilter.CINE)
+    @Test fun crtFilterDraws() = filterDraws(ScreenFilter.CRT)
+
+    // a filter turned off and on again must leave the wallpaper drawn: a painted one, a blurred one and a plain pattern
+    @Test fun theWallpaperOutlivesTheFilterGoingOff() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val plain = Wallpaper.entries.first { it !in dev.tachyon.sentinel.ui.PaintedWallpapers && it != Wallpaper.NONE && it != Wallpaper.CUSTOM }
+        val walls = listOf(base.copy(wallpaper = Wallpaper.BEACON), base.copy(wallpaper = Wallpaper.BEACON, wpBlur = 8), base.copy(wallpaper = plain))
+        var f by mutableStateOf(ScreenFilter.FILM)
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                androidx.compose.foundation.layout.Row(Modifier.testTag("walls")) {
+                    for (s in walls) Box(Modifier.size(120.dp, 260.dp).screenFilter(f, 1f)) { Backdrop(s.copy(wpDim = 0f), null, 0) }
+                }
+            }
+        }
+        for ((i, step) in listOf(ScreenFilter.FILM, ScreenFilter.NONE, ScreenFilter.FILM, ScreenFilter.NONE).withIndex()) {
+            f = step; rule.waitForIdle(); save(dir, "walls_${i}_${step.name}", "walls")
+        }
+    }
+
+    // which painted wallpaper survives FILM: plain, with ACCENT, with a clock over it, and without the filter
+    @Test fun paintedWallpaperUnderFilm() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val b = base.copy(wallpaper = Wallpaper.BEACON, wpDim = 0f)
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                androidx.compose.foundation.layout.Row(Modifier.testTag("film4")) {
+                    Box(Modifier.size(100.dp, 220.dp).screenFilter(ScreenFilter.FILM, 1f)) { Backdrop(b, null, 0) }
+                    Box(Modifier.size(100.dp, 220.dp).screenFilter(ScreenFilter.FILM, 1f)) { Backdrop(b.copy(wpAccent = true), null, 0) }
+                    Box(Modifier.size(100.dp, 220.dp).screenFilter(ScreenFilter.FILM, 1f)) { Backdrop(b, null, 0); ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 14, 42, 27), b), b, {}) }
+                    Box(Modifier.size(100.dp, 220.dp)) { Backdrop(b, null, 0) }
+                }
+            }
+        }
+        rule.waitForIdle(); save(dir, "film4_now", "film4")
+        Thread.sleep(1500); rule.waitForIdle(); save(dir, "film4_later", "film4")
+    }
+
+    // the battery's moments, each part way through and settled
+    @Test fun batteryMomentsDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        rule.mainClock.autoAdvance = false
+        var m by mutableStateOf(dev.tachyon.sentinel.ui.launch.BatteryMoment.SAVER)
+        rule.setContent { HudTheme(base.copy(twoAccents = true), 12, null) { Box(Modifier.size(360.dp, 640.dp).testTag("battery")) {
+            androidx.compose.runtime.key(m) { dev.tachyon.sentinel.ui.launch.BatteryScene(m, if (m == dev.tachyon.sentinel.ui.launch.BatteryMoment.CHARGING) 50 else 18, 72) {} } } } }
+        for (moment in dev.tachyon.sentinel.ui.launch.BatteryMoment.entries) {
+            m = moment; rule.mainClock.advanceTimeBy(1200); save(dir, "battery_${moment.name}_mid", "battery")
+            rule.mainClock.advanceTimeBy(1900); save(dir, "battery_${moment.name}_end", "battery")
+        }
+    }
+
+    private fun filterDraws(f: ScreenFilter) {
+        android.graphics.RuntimeShader(dev.tachyon.sentinel.ui.RECIPE)
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val s = base.copy(wallpaper = Wallpaper.BEACON, wpAccent = true)
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                Box(Modifier.size(196.dp, 424.dp).testTag("filter").screenFilter(f, 1f)) {
+                    Backdrop(s.copy(wpDim = 0f), null, 0)
+                    ClockFace(clockState(LocalDateTime.of(2026, 12, 11, 14, 42, 27), s), s, {})
+                }
+            }
+        }
+        rule.waitForIdle()
+        save(dir, "filter_${f.name}", "filter")
+    }
+
     private val icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also {
         android.graphics.Canvas(it).drawCircle(48f, 48f, 36f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3DDC84.toInt() })
     }.asImageBitmap()
 
     private var showIndex by mutableStateOf<List<AppEntry>?>(null)
+
+    @Test fun everyWeatherLookDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val now = System.currentTimeMillis()
+        fun sky(cond: String) = dev.tachyon.sentinel.system.Atmos(
+            dev.tachyon.sentinel.data.Weather(21, cond, 14, 24, 16, 60, now - 3_600_000, now + 3_600_000, List(12) { now + it * 900_000L to it * 8 },
+                List(24) { 16 + (8 * (1 + kotlin.math.cos((it - 15) / 24.0 * 2 * Math.PI)) / 2).toInt() }, List(24) { if (it in 13..19) 70 else 10 }, uv = 4,
+                days = List(7) { dev.tachyon.sentinel.data.Day(15 + it % 3, 24 - it % 2, it * 10, cond) }, feels = 20, humidity = 70, windFrom = 200), "HALCYON 9", air = null)
+        var s by mutableStateOf(base); var atmos by mutableStateOf(sky("RAIN"))
+        rule.setContent { HudTheme(s, 12, null) { Box(Modifier.size(392.dp, 820.dp).testTag("wx")) { dev.tachyon.sentinel.ui.home.WeatherPage(atmos, s, {}, {}, {}) } } }
+        val looks = WeatherLook.entries.drop(2)
+        for ((look, cond) in looks.zip(listOf("CLEAR", "RAIN", "SNOW", "CLOUDY", "STORM", "FOG", "CLEAR"))) {
+            atmos = sky(cond); s = base.copy(weatherLook = look)
+            rule.waitForIdle(); save(dir, "wx_${look.name}_$cond", "wx")
+            s = base.copy(weatherLook = look, theme = dev.tachyon.sentinel.data.Theme.LIGHT, palette = "NORD")
+            rule.waitForIdle(); save(dir, "wx_${look.name}_${cond}_NORD_LIGHT", "wx")
+        }
+    }
+
+    @Test fun splitHomeDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val apps = listOf("Camera", "Chat", "Clock", "Maps", "Music", "Phone").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        val split = base.copy(homeStyle = dev.tachyon.sentinel.data.HomeStyle.SPLIT)
+        var s by mutableStateOf(split)
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                Box(Modifier.size(392.dp, 820.dp).background(LocalTokens.current.bg).testTag("split")) { dev.tachyon.sentinel.ui.home.StyledHome(dev.tachyon.sentinel.ui.home.previewKit(s, apps) { null }) }
+            }
+        }
+        for (face in dev.tachyon.sentinel.data.facesFor(dev.tachyon.sentinel.data.HomeStyle.SPLIT)) {
+            s = split.copy(homeFaces = mapOf(dev.tachyon.sentinel.data.HomeStyle.SPLIT to face))
+            rule.mainClock.advanceTimeBy(2500)
+            rule.waitForIdle()
+            save(dir, "split_${face.name}", "split")
+        }
+        s = split.copy(theme = Theme.LIGHT, palette = "NORD")
+        rule.mainClock.advanceTimeBy(2500)
+        rule.waitForIdle()
+        save(dir, "split_FLAP_NORD_LIGHT", "split")
+    }
 
     private fun save(dir: File, name: String, tag: String) {
         val image = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()

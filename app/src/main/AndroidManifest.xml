@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- only to tell 5G from LTE in the NET readout; asked from the ACCESS section, never on its own -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- LIVE visualizer only: Android reads the output levels through the microphone permission; nothing is recorded -->
@@ -39,6 +40,9 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
+
+    <!-- granted only by adb or Shizuku, for the lock that turns its service on just while it locks -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <application
         android:icon="@mipmap/ic_launcher"
@@ -72,6 +76,14 @@
             </intent-filter>
         </service>
 
+        <!-- lets Shizuku hand Sentinel its binder; the permission keeps ordinary apps out -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <service
             android:name=".system.LockService"
             android:exported="true"

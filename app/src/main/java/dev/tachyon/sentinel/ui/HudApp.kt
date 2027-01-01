@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.data.indexNow
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.usesIn
 import dev.tachyon.sentinel.data.awayFrom
 import dev.tachyon.sentinel.data.inBedtime
 import dev.tachyon.sentinel.data.shownAt
@@ -93,6 +96,7 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.ScreenLock
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.system.SilentRun
 import dev.tachyon.sentinel.system.UpdateCheck
@@ -111,6 +115,8 @@ import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import androidx.compose.runtime.SideEffect
 import dev.tachyon.sentinel.ui.launch.BootSequence
+import dev.tachyon.sentinel.ui.launch.BatteryMoment
+import dev.tachyon.sentinel.ui.launch.BatteryScene
 import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.launch.WelcomeTour
 import dev.tachyon.sentinel.ui.launch.WhatsNewTour
@@ -151,9 +157,34 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // only the level and charging: temperature and voltage change every few seconds and would redraw the whole app
     val battery0 by remember { dev.tachyon.sentinel.system.Battery.state.map { b -> b?.let { it.level to it.charging } }.distinctUntilChanged() }.collectAsState(null)
     val ctx0 = LocalContext.current
-    val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
+    // Android's own battery saver, the moment it switches, not up to a minute later
+    val androidSaver by produceState(false) {
+        val pm = ctx0.getSystemService(android.os.PowerManager::class.java)
+        value = pm?.isPowerSaveMode == true
+        val r = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context?, i: android.content.Intent?) { value = pm?.isPowerSaveMode == true } }
+        ctx0.registerReceiver(r, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+        awaitDispose { ctx0.unregisterReceiver(r) }
+    }
     val saving = saverActive(state.settings.saverLook, battery0?.first, battery0?.second == true, androidSaver)
     val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
+    // the battery's moments: the stripped-down look starting (so a black home is never a mystery) and ended by charging,
+    // plugging in, and reaching 100% on the charger
+    LaunchedEffect(saving) { dev.tachyon.sentinel.ui.home.SaverOn.value = saving }
+    var batteryScene by remember { mutableStateOf<BatteryMoment?>(null) }
+    var lastPower by remember { mutableStateOf<Triple<Boolean, Boolean, Int>?>(null) }
+    LaunchedEffect(saving, battery0) {
+        val (level, charging) = battery0 ?: return@LaunchedEffect
+        val was = lastPower; lastPower = Triple(saving, charging, level)
+        val plug = state.settings.plugAnim
+        batteryScene = when {
+            was == null -> if (saving) BatteryMoment.SAVER else batteryScene
+            saving && !was.first -> BatteryMoment.SAVER
+            !saving && was.first && charging -> BatteryMoment.SAVER_OFF
+            plug && charging && !was.second -> BatteryMoment.CHARGING
+            plug && charging && level >= 100 && was.third < 100 -> BatteryMoment.FULL
+            else -> batteryScene
+        }
+    }
     // FOCUS MODE: the locked apps' signals wait until it ends
     val focusOn = shown.focusUntil > System.currentTimeMillis()
     LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
@@ -176,6 +207,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val view = LocalView.current
     // a sheet opening over the INDEX search closes the keyboard; the window-level call works even after focus moved
     val sheetOpen = ui.nav.iconFor != null || ui.nav.menuKey != null || ui.nav.quick != null || ui.nav.card != null || ui.nav.player
+    // an app uninstalled from its own menu takes the menu with it, so nothing stays blurred behind a sheet that is gone
+    LaunchedEffect(ui.apps, ui.nav.menuKey, ui.nav.iconFor) {
+        val gone = listOfNotNull(ui.nav.menuKey, ui.nav.iconFor).any { key -> ui.apps.none { it.key == key } }
+        if (gone && ui.apps.isNotEmpty()) vm.close()
+    }
     LaunchedEffect(sheetOpen) {
         val window = (view.context as? Activity)?.window
         if (sheetOpen && window != null) WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.ime())
@@ -237,10 +273,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     LaunchedEffect(wantsCalendar) {
         if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
-    // weather by location asks for rough location once it is turned on without a city
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    // weather by location asks for location once it is turned on without a city; Android lets you pick precise or approximate
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.refreshAccess() }
+    val locate = { askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     LaunchedEffect(s.needsWeather, s.wxCity.isBlank()) {
-        if (s.needsWeather && s.wxCity.isBlank() && !ui.access.location) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (s.needsWeather && s.wxCity.isBlank() && !ui.access.location) locate()
     }
     // backups: a folder picked once, and any zip to restore from
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setBackupFolder) }
@@ -258,7 +295,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
         calendar = { askCalendar.launch(Manifest.permission.READ_CALENDAR) },
         phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
-        location = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+        location = locate,
         microphone = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
         usage = { dev.tachyon.sentinel.system.openUsageAccess(ctx) },
         alerts = { if (android.os.Build.VERSION.SDK_INT >= 33) askAlerts.launch(Manifest.permission.POST_NOTIFICATIONS) },
@@ -295,7 +332,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             seen = now
         }
-        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        Box(Modifier.fillMaxSize().screenFilter(s.filter, s.filterStrength).pointerInput(Unit) {
             // OPEN FROM THE ICON: every finger that comes down is noted, so an app can grow out of where it was tapped
             awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && !it.previousPressed }?.let { LastTouch.x = it.position.x; LastTouch.y = it.position.y } }
         }) {
@@ -347,7 +384,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 // round while it rises, square once it's open
                 shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
             }) {
-                IndexScreen(ui.apps, s, ui.uses, iconOf, vm::launch, vm::openMenu, vm::update, vm::close,
+                IndexScreen(ui.apps, s, if (s.indexNow == IndexStyle.SIGNAL) usesIn(s.idx.useRange, ui.uses, ui.useLog, java.time.LocalDate.now().toEpochDay()) else ui.uses, iconOf, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
                     unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) })
             }
@@ -435,7 +472,16 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 }, { vm.openUrl(r.url) }, { UpdateCheck.dismiss(ctx, r.tag); available = null; updateOpen = false }) { updateOpen = false }
             }
             Appear(ui.nav.card, sheetIn) { card ->
-                AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
+                AccessSheet(card, {
+                    when (card) {
+                        AccessCard.SIGNALS -> openNotificationAccess(ctx)
+                        AccessCard.LOCK -> openAccessibility(ctx)
+                        AccessCard.SHIZUKU -> if (!ScreenLock.askShizuku()) vm.openUrl("https://shizuku.rikka.app/download/")
+                        AccessCard.ON_DEMAND -> if (ScreenLock.shizukuReady()) ScreenLock.grantWithShizuku(ctx) {}
+                            else { copyText(ctx, "Sentinel lock command", ScreenLock.GRANT); vm.toast("COPIED · RUN IT ON A COMPUTER WITH THE PHONE PLUGGED IN") }
+                    }
+                    vm.showCard(null)
+                }, { openOwnAppInfo(ctx) }, vm::close)
             }
             Appear(ui.nav.quick, sheetIn) { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             Appear(ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app ->
@@ -476,8 +522,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // SEE WHAT'S NEW, or its replay in IDENTITY: each 1.3 feature played on its own, over everything; watched to the end, the notice is read
             var news by NewsTour.open
             if (news && !booting) WhatsNewTour(s, vm::openChangelog) { watched -> news = false; if (watched && unread) vm.markUpdateRead() }
+            batteryScene?.let { m ->
+                androidx.compose.runtime.key(m) { BatteryScene(m, battery0?.first ?: 0, dev.tachyon.sentinel.system.Battery.state.value?.minutes, animate = state.settings.motion) { batteryScene = null } }
+            }
             if (booting) {
-                BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
+                BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent, style = s.startStyle) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
         }
     }

@@ -242,6 +242,43 @@ class IndexLogicTest {
         assertEquals(null, autoLaunchTarget(listOf(personal, work), Settings(), "gmail"))
     }
 
+    @Test fun autoLaunchFindsTheQueryAnywhereInAName() {
+        val gpt = app("ChatGPT"); val yt = app("YouTube"); val insta = app("Instagram"); val tele = app("Telegram")
+        assertEquals(gpt, autoLaunchTarget(listOf(gpt, yt, insta), Settings(), "gpt"))
+        assertEquals(yt, autoLaunchTarget(listOf(gpt, yt, insta), Settings(), "TUBE"))
+        assertEquals(insta, autoLaunchTarget(listOf(gpt, yt, insta), Settings(), "gram"))
+        // two names with it in the middle: show the results instead
+        assertEquals(null, autoLaunchTarget(listOf(insta, tele), Settings(), "gram"))
+        // in the middle of a name needs three letters
+        assertEquals(null, autoLaunchTarget(listOf(gpt, yt), Settings(), "gp"))
+    }
+
+    @Test fun autoLaunchPrefersAStartOverAMiddle() {
+        val tele = app("Telegram"); val hotel = app("Hotels")
+        assertEquals(tele, autoLaunchTarget(listOf(hotel, tele), Settings(), "tel"))
+    }
+
+    @Test fun searchIgnoresAccents() {
+        val cam = app("Câmera"); val mus = app("Música")
+        assertEquals(listOf("Câmera"), names(visibleApps(listOf(cam, mus), Settings(), "camera", true, emptyMap())))
+        assertEquals(mus, autoLaunchTarget(listOf(cam, mus), Settings(), "MUSI"))
+    }
+
+    @Test fun searchPutsTheBestMatchesFirst() {
+        val list = listOf(app("Local"), app("Google Calendar"), app("Calculator"))
+        assertEquals(listOf("Calculator", "Google Calendar", "Local"), names(visibleApps(list, Settings(), "cal", true, emptyMap())))
+        // no query keeps the sort as it is
+        assertEquals(listOf("Calculator", "Google Calendar", "Local"), names(visibleApps(list, Settings(), "", true, emptyMap())))
+        assertEquals(listOf("Local", "Google Calendar", "Calculator"), names(visibleApps(list, Settings(sort = Sort.ZA), "", true, emptyMap())))
+    }
+
+    @Test fun autoLaunchPrefersAWordStartOverTheMiddle() {
+        val maps = app("Google Maps"); val roadmaps = app("Roadmapsy")
+        assertEquals(maps, autoLaunchTarget(listOf(roadmaps, maps), Settings(), "maps"))
+    }
+
+    @Test fun autoLaunchWaitsByDefault() = assertEquals(true, Settings().autoLaunchWait)
+
     @Test fun autoLaunchNeedsAtLeastTwoCharacters() {
         assertEquals(null, autoLaunchTarget(all, Settings(), "c"))
         assertEquals(null, autoLaunchTarget(all, Settings(), ""))
@@ -258,11 +295,13 @@ class IndexLogicTest {
         assertEquals(null, autoLaunchTarget(all, secret, "gm"))
     }
 
-    @Test fun autoLaunchMatchesCustomLabelNotSubstringAndIgnoresCase() {
+    @Test fun autoLaunchMatchesTheCustomLabelAnywhereAndIgnoresCase() {
         val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
         assertEquals(gmail, autoLaunchTarget(all, s, "wor"))
         assertEquals(gmail, autoLaunchTarget(all, s, "WoRk"))
-        assertEquals(null, autoLaunchTarget(all, s, "mail"))
+        assertEquals(gmail, autoLaunchTarget(all, s, "mail"))
+        // the app's own name no longer counts once it has a label of its own
+        assertEquals(null, autoLaunchTarget(all, s, "gmail"))
     }
 
     @Test fun autoLaunchOnEmptyListIsNull() {
@@ -274,5 +313,42 @@ class IndexLogicTest {
         val cached = listOf("|null|pkg.maps/.Main#0", "pack.x|null|pkg.maps/.Main#10", "|pkg.maps/ic_a|pkg.phone/.Main#0", "pkg.maps|null|pkg.phone/.Main#0",
             "mono|pkg.maps/.Main#0", "#pkg.maps", "@pkg.maps/ic_a", "|null|pkg.phone/.Main#0", "|null|pkg.mapsplus/.Main#0", "#pkg.mapsplus", "mono|pkg.phone/.Main#0")
         assertEquals(cached.take(7), cached.filter { namesPackage(it, "pkg.maps") })
+    }
+
+    @Test fun usesCountAllTimeTodayOrTheWeek() {
+        val all = mapOf("a" to 9, "b" to 4)
+        val log = mapOf(dayKey(100, "a") to 2, dayKey(97, "a") to 3, dayKey(90, "a") to 4, dayKey(100, "b") to 1)
+        assertEquals(all, usesIn(UseRange.ALL, all, log, 100))
+        assertEquals(mapOf("a" to 2, "b" to 1), usesIn(UseRange.TODAY, all, log, 100))
+        assertEquals(mapOf("a" to 5, "b" to 1), usesIn(UseRange.WEEK, all, log, 100))
+    }
+
+    @Test fun runsSplitByLetterOnlyWhenAskedAndByKindWhenSorted() {
+        val sorted = visibleApps(all, Settings(), "", true, emptyMap())
+        assertEquals(listOf<String?>(null), runsOf(sorted, Settings()).map { it.first })
+        assertEquals(listOf<String?>("C", "G", "M", "P"), runsOf(sorted, Settings(idx = IndexKnobs(letterHeads = true))).map { it.first })
+        assertEquals(sorted, runsOf(sorted, Settings(idx = IndexKnobs(letterHeads = true))).flatMap { it.second })
+    }
+
+    @Test fun newIndexOptionsKeepTodaysLook() {
+        val s = Settings()
+        assertEquals(false, s.iconsOnly)
+        assertEquals(RowSize.NORMAL, s.idx.rowSize)
+        assertEquals("Gmail", gmail.written(s))
+    }
+
+    @Test fun sidewaysGridsGetAboutSevenQuartersTheColumns() {
+        assertEquals(5, dev.tachyon.sentinel.ui.index.across(5, false))
+        assertEquals(8, dev.tachyon.sentinel.ui.index.across(5, true))
+        assertEquals(1, dev.tachyon.sentinel.ui.index.across(1, true))
+    }
+
+    @Test fun appIconsBelongToEachStyle() {
+        val s = Settings()
+        assertEquals(false, s.appIcons(IndexStyle.SENTINEL))
+        assertEquals(true, s.appIcons(IndexStyle.CLASSIC))
+        assertEquals(false, s.withAppIcons(IndexStyle.CLASSIC, false).appIcons(IndexStyle.DECK))
+        assertEquals(true, s.withAppIcons(IndexStyle.SENTINEL, true).indexIcons)
+        assertEquals(false, s.withAppIcons(IndexStyle.COLUMNS, false).idx.columnsIcons)
     }
 }

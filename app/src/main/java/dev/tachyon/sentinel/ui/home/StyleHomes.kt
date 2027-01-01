@@ -143,7 +143,8 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
         // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
         val bands = kit.s.homeStyle == HomeStyle.BANDS
         val insets = if (bands) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier.safeDrawingPadding()
-        Column(Modifier.fillMaxSize().then(insets).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
+        // SPLIT runs its card and sheet to the screen's edges and takes the insets itself
+        if (kit.s.homeStyle == HomeStyle.SPLIT) SplitHome(kit) else Column(Modifier.fillMaxSize().then(insets).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
             when (kit.s.homeStyle) {
                 HomeStyle.SENTINEL -> SentinelPreview(kit)
                 HomeStyle.CLASSIC -> ClassicHome(kit)
@@ -152,6 +153,7 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
                 HomeStyle.POSTER -> PosterHome(kit)
                 HomeStyle.BRIEF -> BriefHome(kit)
                 HomeStyle.BANDS -> BandsHome(kit)
+                HomeStyle.SPLIT -> Unit
             }
         }
     }
@@ -436,7 +438,7 @@ private fun DeckWeather(kit: HomeKit, roomy: Boolean, modifier: Modifier, fill: 
                 HudText("WEATHER · ${kit.atmos?.place?.uppercase() ?: "--"}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
                 wx?.let { Chip("RAIN ${it.rain}%", Lucide.UMBRELLA) }
             }
-            if (wx == null) return@Column HudText("TURN ATMOS ON FOR THE WEATHER (08)", size = 8.sp, color = t.dim, spacing = 0.14.em)
+            if (wx == null) return@Column HudText("TURN ATMOS ON FOR THE WEATHER (09)", size = 8.sp, color = t.dim, spacing = 0.14.em)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 HudText("${wx.temp}°", size = if (roomy) 64.sp else 48.sp, display = true, spacing = 0.em, raw = true)
                 Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

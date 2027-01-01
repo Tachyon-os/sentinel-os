@@ -1,5 +1,20 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.runtime.LaunchedEffect
+import dev.tachyon.sentinel.ui.onColor
+import dev.tachyon.sentinel.ui.theme.LocalMotion
+import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
+import kotlin.math.sin
+import kotlin.math.PI
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathMeasure
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -43,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.layout.layout
@@ -220,15 +236,27 @@ fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) =
 @Composable
 fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
-    // an unhurried slide, so the knob is seen travelling across
+    // one unhurried slide drives everything: the knob travels and stretches mid-way, the track recolors, and the cross turns into a check
     val x by animateFloatAsState(if (on) 1f else 0f, motion(380), label = "switch")
     val track by animateColorAsState(if (on) picked() else t.line(.16f).compositeOver(t.bg), motion(380), label = "track")
-    Canvas(modifier.size(50.dp, 28.dp)) {
-        val pad = 3.dp.toPx(); val knob = size.height - 2 * pad
-        drawRoundRect(track, cornerRadius = CornerRadius(6.dp.toPx()))
-        if (!on) drawRoundRect(t.line(.15f), cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(1.dp.toPx()))
-        // the knob takes whichever of text or background stands out on the track
-        drawRoundRect(switchRing(track, t.fg, t.bg), Offset(pad + (size.width - 2 * pad - knob) * x, pad), Size(knob, knob), CornerRadius(4.dp.toPx()))
+    val path = remember { Path() }; val measure = remember { PathMeasure() }
+    Canvas(modifier.size(54.dp, 30.dp)) {
+        val pad = 3.dp.toPx(); val d = size.height - 2 * pad; val r = CornerRadius(d / 2)
+        drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
+        val knob = switchRing(track, t.fg, t.bg); val w = d * (1f + .3f * sin(x * PI.toFloat()))
+        val left = pad + (size.width - 2 * pad - w) * x
+        drawRoundRect(knob, Offset(left, pad), Size(w, d), r)
+        // the mark, drawn in the track's color: a cross fading out as it leaves off, a check drawing itself in as it reaches on
+        val c = Offset(left + w / 2, size.height / 2); val u = d / 24f; val stroke = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        if (x > .5f) {
+            path.reset(); path.moveTo(c.x - 5 * u, c.y + .5f * u); path.lineTo(c.x - 2 * u, c.y + 3.5f * u); path.lineTo(c.x + 5 * u, c.y - 3.5f * u)
+            measure.setPath(path, false); val part = Path(); measure.getSegment(0f, measure.length * ((x - .5f) * 2), part, true)
+            drawPath(part, track, style = stroke)
+        } else {
+            val k = (.5f - x) * 2 * 4 * u
+            drawLine(track, c + Offset(-k, -k), c + Offset(k, k), stroke.width, StrokeCap.Round)
+            drawLine(track, c + Offset(k, -k), c + Offset(-k, k), stroke.width, StrokeCap.Round)
+        }
     }
 }
 
@@ -284,16 +312,16 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
 
 /** The groups the sections sit in, in order; each group is one card in the list. */
 val sectionGroups = linkedMapOf(
-    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "APPEARANCE"),
+    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "FILTERS", "APPEARANCE"),
     "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
-    "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
+    "APPS" to listOf("GESTURES", "INDEX", "SEARCH", "HIDDEN UNITS", "SIGNALS"),
     "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS", "LANGUAGE"),
 )
 
 internal val sectionIcons = mapOf(
-    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "APPEARANCE" to Lucide.GRID,
+    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "FILTERS" to Lucide.APERTURE, "APPEARANCE" to Lucide.GRID,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
-    "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
+    "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "SEARCH" to Lucide.SEARCH, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
     "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD, "LANGUAGE" to Lucide.LANGUAGES,
 )
 
@@ -368,7 +396,8 @@ private val sectionWords = mapOf(
     "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage",
     "DOCK" to "favorites favourites dock style brackets rail minimal tray slots labels names",
     "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick swipe left swipe right side page weather page month",
-    "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match",
+    "INDEX" to "app list all apps folders folder group app icons list apps drawer sort packages alphabet letters scroll strip focus search letter icons only names labels columns rows tiles pinned cards greeting sheet",
+    "SEARCH" to "search find bar top bottom thumb keyboard enter launch first filters remember auto launch open automatically unique match wait typing",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet",
     "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",
@@ -386,13 +415,25 @@ private val sectionWords = mapOf(
 fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
 
-/** A stepped slider: a thin track, the filled part in ink and a solid handle with grip lines. Drag or tap anywhere on it. */
+/**
+ * A stepped slider: a thick rounded bar that fills with the accent, the value written at the end of the fill.
+ * Drag it and the fill follows the finger as the bar swells a little; tap it and the fill glides to the new value.
+ */
 @Composable
 fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: String = "", hint: String? = null, onChange: (Int) -> Unit) {
-    val t = LocalTokens.current
+    val t = LocalTokens.current; val accent = picked(); val ink = onColor(accent); val font = LocalDisplayFont.current
     val change by rememberUpdatedState(onChange)
     val span = (range.last - range.first).toFloat()
     fun at(x: Float, width: Int) = (range.first + (x / width).coerceIn(0f, 1f) * span).let { (it / step).roundToInt() * step }.coerceIn(range)
+    // while dragging the fill follows the finger itself, not the steps; let go and it eases onto the step
+    var finger by remember { mutableStateOf<Float?>(null) }; val held = finger != null
+    val current by rememberUpdatedState(value)
+    fun send(x: Float, width: Int) { at(x, width).let { if (it != current) change(it) } }
+    val motionOn = LocalMotion.current; val frac = (value - range.first) / span
+    val pos = remember { androidx.compose.animation.core.Animatable(frac) }
+    LaunchedEffect(frac, finger) { finger?.let { pos.snapTo(it) } ?: if (motionOn) pos.animateTo(frac, spring(.7f, 220f)) else pos.snapTo(frac) }
+    val swell by animateFloatAsState(if (held) 1f else 0f, motion(180), label = "swell")
+    val measurer = rememberTextMeasurer()
     SettingRow(hint, gap = 2.dp) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RowLabel(label, Modifier.weight(1f))
@@ -404,17 +445,20 @@ fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: Strin
                     progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat(), range.count() / step - 1)
                     setProgress { v -> change(((v / step).roundToInt() * step).coerceIn(range)); true }
                 }
-                .pointerInput(range, step) { detectTapGestures { change(at(it.x, size.width)) } }
-                .pointerInput(range, step) { detectHorizontalDragGestures { c, _ -> c.consume(); change(at(c.position.x, size.width)) } }
+                .pointerInput(range, step) { detectTapGestures { send(it.x, size.width) } }
+                .pointerInput(range, step) {
+                    detectHorizontalDragGestures(onDragStart = { finger = (it.x / size.width).coerceIn(0f, 1f); send(it.x, size.width) }, onDragEnd = { finger = null }, onDragCancel = { finger = null }) { c, _ ->
+                        c.consume(); finger = (c.position.x / size.width).coerceIn(0f, 1f); send(c.position.x, size.width)
+                    }
+                }
                 .drawBehind {
-                    val y = size.height / 2; val x = (value - range.first) / span * size.width
-                    drawLine(t.line(.3f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
-                    drawLine(t.fg, Offset(0f, y), Offset(x, y), 2.dp.toPx())
-                    // the handle stays inside the track's ends
-                    val w = 9.dp.toPx(); val h = 13.dp.toPx(); val cx = x.coerceIn(w, size.width - w)
-                    drawRoundRect(t.fg, Offset(cx - w, y - h), Size(2 * w, 2 * h), CornerRadius(4.dp.toPx()))
-                    val g = 2.dp.toPx(); val l = 5.dp.toPx()
-                    for (dx in listOf(-g, g)) drawLine(t.bg, Offset(cx + dx, y - l), Offset(cx + dx, y + l), 1.5.dp.toPx())
+                    val h = (34 + 6 * swell).dp.toPx(); val top = (size.height - h) / 2; val r = CornerRadius(h / 2)
+                    drawRoundRect(t.line(.1f), Offset(0f, top), Size(size.width, h), r)
+                    val text = measurer.measure("$value$unit", TextStyle(fontFamily = font, fontSize = 11.sp, color = ink))
+                    // never narrower than the value written in it
+                    val fill = (pos.value * size.width).coerceIn(maxOf(h, text.size.width + 24.dp.toPx()), size.width)
+                    drawRoundRect(accent, Offset(0f, top), Size(fill, h), r)
+                    drawText(text, topLeft = Offset(maxOf(fill - 12.dp.toPx() - text.size.width, (h - text.size.width) / 2), size.height / 2 - text.size.height / 2))
                 },
         )
     }

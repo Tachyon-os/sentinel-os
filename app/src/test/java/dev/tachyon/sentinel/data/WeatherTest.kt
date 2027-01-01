@@ -85,4 +85,11 @@ class WeatherTest {
     @Test fun windComesFromACompassPoint() {
         assertEquals("N", compass(0)); assertEquals("N", compass(350)); assertEquals("SW", compass(225)); assertEquals("E", compass(95))
     }
+
+    // only about a kilometre of precision leaves the phone with a weather request
+    @Test fun theLocationSentIsRoundedToAKilometre() {
+        assertEquals(-23.55, nearby(-23.550520), 1e-9)
+        assertEquals(-46.63, nearby(-46.633308), 1e-9)
+        assertTrue(forecastUrl(nearby(-23.550520), nearby(-46.633308), WxUnit.C).contains("latitude=-23.55&longitude=-46.63&"))
+    }
 }

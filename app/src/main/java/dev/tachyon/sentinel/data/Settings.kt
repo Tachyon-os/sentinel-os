@@ -37,18 +37,33 @@ enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
 
 /** How the SIGNALS panel lays its signals out. */
-enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
+enum class PanelStyle(val about: String) {
+    ORIGINAL("NEWEST FIRST, UNDER LAST HOUR AND EARLIER"), CARDS("A BIG COUNT ON TOP, THEN SOFT CARDS"),
+    TIMELINE("ONE LINE DOWN THE SIDE, A DOT FOR EACH SIGNAL"), STACKS("ONE STACK FOR EACH APP, THE NEWEST ON TOP"),
+    TRIAGE("WHAT NEEDS YOU FIRST WITH ITS BUTTON, GOOD TO KNOW ON ONE LINE EACH, THE REST ON ONE QUIET LINE"),
+    TABS("TRIAGE'S THREE BANDS AS TABS · TAP ONE TO SEE ONLY IT"), SPLIT("TWO COLUMNS: FOR YOU AND FROM APPS"),
+    SHELF("WHAT NEEDS YOU ON BIG CARDS YOU SWIPE ACROSS"), FOLDERS("LIKE TRIAGE, WITH THE QUIET ONES FOLDED BY APP"),
+    LADDER("LIKE TRIAGE, AS A NUMBERED LADDER");
+    /** TRIAGE and the styles built on it: sorted by what each signal asks of you. */
+    val triaged get() = ordinal >= TRIAGE.ordinal
+}
 /** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, or the lines and brackets from before. */
 enum class AppLook { SOFT, CLASSIC }
+
+/** SCREEN FILTER: a look laid over everything Sentinel draws. New ones go at the end: theme codes count on the order. */
+enum class ScreenFilter { NONE, FILM, CINE, CRT }
+
+/** How the LOCK gesture locks: the accessibility service, Shizuku pressing the power key, or the service turned on only while it locks. */
+enum class LockWay { ACCESSIBILITY, SHIZUKU, ON_DEMAND }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
 enum class StandbyLook { CLOCK, TILES, DIAL }
 /** The weather page swiped in from home: the temperature on a card, or a big centred sky first. */
-enum class WeatherLook { CARDS, BIG_SKY }
+enum class WeatherLook { CARDS, BIG_SKY, SPEAK, MOOD, SCENE, DIAL, CHAT, STACK, POSTER }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
 enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES,
-    ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, CUSTOM }
+    ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, ECLIPSE, BEACON, FIELD, ASCII, RIDGE, CUSTOM }
 /** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -69,7 +84,7 @@ enum class FocusLook { TILES, ROWS }
 /** How big app icons are: the dock and the homes take one, the INDEX its own. NORMAL is Android's own size. */
 enum class IconSize(val dp: Int) { S(38), M(46), N(48), L(52), XL(56) }
 /** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS, FILTER }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 /** How every sheet and page moves: quick and tight, as it was, or slow and calm. */
 enum class MotionFeel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.45f) }
@@ -125,6 +140,12 @@ data class Settings(
     val accent2: Long? = null,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
+    /** SCREEN FILTER and how much of it shows; Android 13 and up, where a layer can be filtered. */
+    val filter: ScreenFilter = ScreenFilter.NONE,
+    val filterStrength: Float = 1f,
+    /** The filter a gesture turns back on after turning it off. */
+    val lastFilter: ScreenFilter = ScreenFilter.FILM,
+    val lockWith: LockWay = LockWay.ACCESSIBILITY,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
@@ -217,6 +238,8 @@ data class Settings(
     val enterLaunch: Boolean = true,
     /** Typing a name that uniquely prefixes one installed app opens it after a short pause. Off by default. */
     val autoLaunch: Boolean = false,
+    /** AUTO LAUNCH waits a moment before opening, so you can keep typing; off, it opens the moment one app matches. */
+    val autoLaunchWait: Boolean = true,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
@@ -282,6 +305,8 @@ data class Settings(
     val mediaExpand: Boolean = true,
     val barStyle: BarStyle = BarStyle.CLASSIC,
     val playerLook: PlayerLook = PlayerLook.CLASSIC,
+    /** The player for video apps, apart from the music one. */
+    val videoLook: VideoLook = VideoLook.CLASSIC,
     // visualizer in the music player
     val viz: Boolean = true,
     val vizStyle: VizStyle = VizStyle.BARS,
@@ -301,6 +326,10 @@ data class Settings(
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,
     val matchIndex: Boolean = true,
+    /** ICONS ONLY: every INDEX style shows its apps as icons alone, no names; COLUMNS and BANDS turn into grids of icons. */
+    val iconsOnly: Boolean = false,
+    /** Each INDEX style's own options. */
+    val idx: IndexKnobs = IndexKnobs(),
     /** Each home's own readouts, changed by holding one ([slotsOf]); SENTINEL's stay in [slots]. */
     val homeSlots: Map<HomeStyle, List<Readout?>> = emptyMap(),
     /** What SIGNAL's hourly card shows; hold it to change. */
@@ -324,6 +353,8 @@ data class Settings(
     val recentSearches: List<String> = emptyList(),
     /** Swiping right on home opens the weather page. */
     val weatherLook: WeatherLook = WeatherLook.CARDS,
+    /** How Sentinel talks on the weather page, and STACK's six tiles. */
+    val wxVoice: WxVoice = WxVoice.DRY, val wxTiles: List<String> = WxTiles.take(6),
     /** More places on the weather page after HERE, by name, at most four. */
     val wxPlaces: List<String> = emptyList(),
     /** QUIET HOURS: SILENT RUN on its own from [quietFrom] until [quietTo] (hours, may wrap past midnight). */
@@ -348,6 +379,8 @@ data class Settings(
     val sound: Boolean = true,
     /** A short start-up sequence when Sentinel starts fresh. */
     val boot: Boolean = true,
+    /** Which start-up plays; RANDOM picks one each time. */
+    val startStyle: StartStyle = StartStyle.GATHER,
     /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
     val updates: UpdateChannel = UpdateChannel.STABLE,
     val hideStatusBar: Boolean = false,
@@ -364,10 +397,8 @@ private val renamedAccents = mapOf(0xFFE8E8E8 to WHITE_ACCENT, 0xFFE5322D to SEN
 fun decodeSettings(text: String?): Settings =
     // nothing saved yet is a fresh install: it gets the welcome tour; updates keep their settings and skip it
     if (text == null) Settings(toured = false)
-    // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
-    // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
+    // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one
     else try { json.decodeFromString<Settings>(withoutGone(text)).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
-        doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
@@ -430,3 +461,8 @@ fun Settings.toggleFontFav(id: FontId) = copy(fontFavs = if (id in fontFavs) fon
 fun Settings.savePair() = copy(fontPairs = (listOf(font to body) + fontPairs).distinct())
 
 fun Settings.dropPair(pair: Pair<FontId, FontId>) = copy(fontPairs = fontPairs - pair)
+
+/** The FILTER ON/OFF gesture: turns the screen filter off, remembering it, or back on to the one last used. */
+fun Settings.toggleFilter(): Settings =
+    if (filter != ScreenFilter.NONE) copy(filter = ScreenFilter.NONE, lastFilter = filter)
+    else copy(filter = lastFilter.takeIf { it != ScreenFilter.NONE } ?: ScreenFilter.FILM)

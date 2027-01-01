@@ -126,6 +126,19 @@ class PaletteThemeTest {
         }
     }
 
+    // the true-white palettes: pure white and pure black behind, and every accent still shows on both
+    @Test fun trueWhitePalettesAreWhiteAndBlack() {
+        for (name in listOf("CORAL", "OWL", "NOTEBOOK", "CHECKBOX", "TRANSIT", "MONO")) {
+            val p = Palettes.first { it.name == name }
+            for ((_, hex) in p.colors) for (light in listOf(false, true)) {
+                val s = Settings(palette = p.name, accent = hex); val t = tokensFor(s, light)
+                assertEquals(if (light) Color.White else Color.Black, t.bg, "$name light=$light")
+                assertTrue(contrast(paletteAccent(s, light)!!, t.bg) >= 1.6, "$name ${hex.toString(16)} light=$light")
+                assertTrue(contrast(t.fg, t.bg) >= 4.5 && contrast(t.dim, t.bg) >= 3.0, "$name text light=$light")
+            }
+        }
+    }
+
     @Test fun limelightShowsOnBothSides() {
         val p = Palettes.first { it.name == "LIMELIGHT" }
         for ((_, hex) in p.colors) for (light in listOf(false, true)) {

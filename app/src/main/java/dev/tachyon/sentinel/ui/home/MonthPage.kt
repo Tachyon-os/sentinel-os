@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,7 @@ import dev.tachyon.sentinel.data.calendarsIn
 import dev.tachyon.sentinel.data.monthDates
 import dev.tachyon.sentinel.data.nowIndex
 import dev.tachyon.sentinel.data.planTime
+import dev.tachyon.sentinel.data.weekAhead
 import dev.tachyon.sentinel.ui.Hatch
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -110,6 +112,20 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
                             week.forEach { d -> DayTile(d, YearMonth.from(d) == month, today, d == picked, days[d].orEmpty(), Modifier.weight(1f)) { picked = d; view = MonthView.DAY } }
                         }
                     }
+                    // the space under the grid: the next seven days of plans, from today in this month, else from the 1st
+                    val from = if (YearMonth.from(today) == month) today else month.atDay(1)
+                    val ahead = remember(days, from) { weekAhead(days, from) }
+                    Box(Modifier.padding(top = Gap.S).fillMaxWidth().height(1.dp).background(t.line(.12f)))
+                    HudText(if (from == today) "NEXT 7 DAYS" else "FIRST 7 DAYS", Modifier.padding(top = Gap.S), size = 9.sp, color = t.mute, spacing = 0.22.em)
+                    if (ahead.isEmpty()) HudText("NOTHING PLANNED", Modifier.padding(vertical = Gap.M), size = 9.sp, color = t.mute, spacing = 0.22.em)
+                    ahead.forEach { (d, plans) ->
+                        Row(Modifier.padding(top = Gap.S, bottom = 2.dp), Arrangement.spacedBy(Gap.S), Alignment.Bottom) {
+                            HudText("${d.dayOfMonth}", size = 15.sp, display = true, spacing = 0.em, color = if (d == today) LocalAccent.current else t.fg)
+                            HudText(weekNames[d.dayOfWeek.value - 1] + if (d == today) " · TODAY" else "", size = 9.sp, color = t.dim, spacing = 0.22.em)
+                        }
+                        plans.forEach { PlanCard(it, false) }
+                    }
+                    Spacer(Modifier.height(Gap.M))
                 }
                 MonthView.LIST -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Gap.L).testTag("monthList")) {
                     val shown = days.filterKeys { YearMonth.from(it) == month }.toSortedMap()
@@ -124,7 +140,7 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
                 }
             }
         }
-        if (events == null) HudText("PLANS NEED CALENDAR ACCESS (20)", Modifier.padding(horizontal = Gap.L), size = 9.sp, color = t.mute, spacing = 0.2.em)
+        if (events == null) HudText("PLANS NEED CALENDAR ACCESS (22)", Modifier.padding(horizontal = Gap.L), size = 9.sp, color = t.mute, spacing = 0.2.em)
         else {
             val cals = remember(events, month) { calendarsIn(events, month) }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Gap.M, vertical = Gap.S), Arrangement.spacedBy(Gap.Xs)) {

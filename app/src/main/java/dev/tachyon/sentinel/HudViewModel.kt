@@ -29,7 +29,8 @@ import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.relevant
 import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.system.AccessCard
-import dev.tachyon.sentinel.system.LockService
+import dev.tachyon.sentinel.system.ScreenLock
+import dev.tachyon.sentinel.system.card
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Track
 import androidx.compose.runtime.getValue
@@ -59,6 +60,7 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.tachyon.sentinel.data.Action
+import dev.tachyon.sentinel.data.toggleFilter
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppsRepository
 import dev.tachyon.sentinel.data.FontId
@@ -93,6 +95,8 @@ data class Nav(
 data class UiState(
     val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
     val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null,
+    /** Opens per app per day for the last month, for SIGNAL's TODAY and WEEK. */
+    val useLog: Map<String, Int> = emptyMap(),
 )
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
@@ -112,8 +116,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val atmos = MutableStateFlow<Atmos?>(null)
 
     val ui: StateFlow<UiState> = combine(
-        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
-    ) { (s, apps, uses), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx) }
+        combine(store.settings, repo.apps, combine(usage.uses, usage.log, ::Pair), ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
+    ) { (s, apps, use), n, sig, acc, (track, wx) -> UiState(s, apps, use.first, n, sig, acc, track, wx, useLog = use.second) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {
@@ -413,11 +417,12 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.FULL -> open(View.SETTINGS)
         // an unread update opens SIGNALS even before notification access, so it can be read
         Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
-        Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
+        Action.LOCK -> ui.value.settings.lockWith.let { if (ScreenLock.lock(getApplication(), it)) Unit else showCard(it.card) }
         Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.SEARCH -> open(View.SEARCH)
         Action.NOTE -> openNote()
         Action.FOCUS -> focusOpen.value = true
+        Action.FILTER -> update { it.toggleFilter() }
         // side pages slide in on home itself
         Action.NONE, Action.WEATHER, Action.MONTH -> Unit
     }

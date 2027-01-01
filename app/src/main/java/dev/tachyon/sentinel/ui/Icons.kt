@@ -59,7 +59,7 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
             for ((part, p) in parts) {
                 if (part.f > 0f) drawPath(p, color.copy(alpha = color.alpha * part.f))
                 // a set with its own line width (Core) keeps it, still scaled by THIN / REGULAR / BOLD
-                if (part.s) drawPath(p, color, style = if (part.w > 0f) line(part.w * look.weight / 2f) else line)
+                if (part.s) drawPath(p, if (part.a < 1f) color.copy(alpha = color.alpha * part.a) else color, style = if (part.w > 0f) line(part.w * look.weight / 2f) else line)
             }
         }
     }
@@ -70,6 +70,6 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
 fun FavMark(on: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = if (on) LocalAccent.current else LocalTokens.current.line(.4f)) {
     val look = LocalIconLook.current
     // Hugeicons has no filled style, so its star fills the way SENTINEL's does
-    if (on && look.style != UiIcons.SENTINEL && look.style != UiIcons.HUGE) CompositionLocalProvider(LocalIconLook provides look.copy(style = if (look.style.core) UiIcons.CORE_SOLID else UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
+    if (on && look.style != UiIcons.SENTINEL && look.style != UiIcons.HUGE) CompositionLocalProvider(LocalIconLook provides look.copy(style = look.style.solid)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
     else LineIcon(Lucide.STAR, modifier, size, color, 2f, fill = on)
 }

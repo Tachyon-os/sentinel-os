@@ -54,6 +54,9 @@ fun condition(code: Int): String = when (code) {
     in 61..67, in 80..82 -> "RAIN"; in 71..77, 85, 86 -> "SNOW"; in 95..99 -> "STORM"; else -> "--"
 }
 
+/** Where you are, to two decimals (about 1 km): all a forecast needs, and no more than that leaves the phone. */
+fun nearby(degrees: Double) = kotlin.math.round(degrees * 100) / 100
+
 fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSource.BEST) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
     "&current=temperature_2m,weather_code,wind_speed_10m,uv_index,apparent_temperature,relative_humidity_2m,wind_direction_10m" +
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,weather_code" +

@@ -6,9 +6,9 @@ import dev.tachyon.sentinel.data.UiIcons
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One path of an icon: its fill (0 none, 0.4 the soft two-tone layer, 1 solid), whether it is stroked, its fill rule, and its own line width when it has one. */
+/** One path of an icon: its fill (0 none, 0.4 the soft two-tone layer, 1 solid), whether it is stroked, its fill rule, its own line width when it has one, and how strong its line is (Solar's duotone lines are half strength). */
 @Serializable
-data class IconPart(val d: String, val f: Float = 0f, val s: Boolean = true, val e: Boolean = false, val w: Float = 0f)
+data class IconPart(val d: String, val f: Float = 0f, val s: Boolean = true, val e: Boolean = false, val w: Float = 0f, val a: Float = 1f)
 
 /** An icon set kept as data, by icon name, then style ("stroke", "fill-sharp"…). Custom sets can come in later in the same shape. */
 class IconPack(private val art: Map<String, Map<String, List<IconPart>>>) {
@@ -23,8 +23,8 @@ class IconPack(private val art: Map<String, Map<String, List<IconPart>>>) {
         /** Keyline's art if it has been read already, without reading it. */
         val loaded get() = keyline
         fun keyline(ctx: Context): IconPack = keyline ?: IconPack(
-            // Keyline's styles, Streamline Core's and Hugeicons' sit side by side under the same icon names
-            listOf("icons/keyline.json", "icons/core.json", "icons/huge.json").map { f -> json.decodeFromString<Map<String, Map<String, List<IconPart>>>>(ctx.assets.open(f).bufferedReader().use { it.readText() }) }
+            // every set's styles sit side by side under the same icon names
+            listOf("icons/keyline.json", "icons/core.json", "icons/huge.json", "icons/solar.json", "icons/tabler.json").map { f -> json.decodeFromString<Map<String, Map<String, List<IconPart>>>>(ctx.assets.open(f).bufferedReader().use { it.readText() }) }
                 .reduce { a, b -> (a.keys + b.keys).associateWith { k -> a[k].orEmpty() + b[k].orEmpty() } },
         ).also { keyline = it }
     }

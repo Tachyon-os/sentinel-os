@@ -1,5 +1,28 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.withAppIcons
+import dev.tachyon.sentinel.data.appIcons
+import dev.tachyon.sentinel.data.WxVoice
+import dev.tachyon.sentinel.ui.index.IndexScreen
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.SheetColor
+import dev.tachyon.sentinel.data.NameSize
+import dev.tachyon.sentinel.data.DeckLine
+import dev.tachyon.sentinel.data.Unused
+import dev.tachyon.sentinel.data.UseRange
+import dev.tachyon.sentinel.data.RowSize
+import dev.tachyon.sentinel.data.IndexKnobs
+import dev.tachyon.sentinel.data.folded
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.data.isAutoBackup
 import dev.tachyon.sentinel.data.AutoBackup
 import dev.tachyon.sentinel.data.MotionFeel
@@ -133,6 +156,7 @@ import dev.tachyon.sentinel.data.MAX_CITIES
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.ScreenFilter
 import dev.tachyon.sentinel.data.Theme
 import dev.tachyon.sentinel.data.UpdateChannel
 import dev.tachyon.sentinel.data.WordsStyle
@@ -145,6 +169,10 @@ import dev.tachyon.sentinel.data.themeCode
 import dev.tachyon.sentinel.data.toggleCity
 import dev.tachyon.sentinel.system.UpdateCheck
 import dev.tachyon.sentinel.ui.launch.Boot
+import dev.tachyon.sentinel.ui.launch.StartArt
+import dev.tachyon.sentinel.data.StartStyle
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Hatch
@@ -258,6 +286,23 @@ private fun DemoRow(label: String, hint: String, on: Boolean, onChange: (Boolean
                 }
                 HudSwitch(on)
             }
+        }
+    }
+}
+
+/** START-UP STYLE: the fifteen start-ups in their three families, each a tile with a still from it, and RANDOM. The picked one plays on a loop. */
+@Composable
+private fun StartPicker(s: Settings, onUpdate: Update) {
+    SettingRow(s.startStyle.about) {
+        RowLabel("START-UP STYLE")
+        for ((family, styles) in StartStyle.families) {
+            Caption(family)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+                for (st in styles) LiftTile(st.name, s.startStyle == st, { onUpdate { it.copy(startStyle = st) } }, Modifier.width(84.dp), height = 120.dp, tag = "start_${st.name}") { StartArt(st, s.startStyle == st) }
+            }
+        }
+        LiftTile("RANDOM", s.startStyle == StartStyle.RANDOM, { onUpdate { it.copy(startStyle = StartStyle.RANDOM) } }, Modifier.fillMaxWidth(), height = 64.dp, tag = "start_RANDOM") {
+            StartArt(StartStyle.RANDOM, s.startStyle == StartStyle.RANDOM)
         }
     }
 }
@@ -379,6 +424,22 @@ private fun WeatherLookArt(look: WeatherLook) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Canvas(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
         val w = size.width; val h = size.height; val r = CornerRadius(h * .08f)
+        val tint = accent.copy(alpha = .3f)
+        when (look) {
+            WeatherLook.SPEAK -> { drawCircle(accent, h * .17f, Offset(w * .2f, h * .22f)); drawRoundRect(t.fg, Offset(w * .45f, h * .1f), Size(w * .4f, h * .26f), r); drawRoundRect(t.line(.14f), Offset(0f, h * .56f), Size(w, h * .44f), CornerRadius(h * .14f)); return@Canvas }
+            WeatherLook.MOOD -> { drawRoundRect(tint, size = size, cornerRadius = CornerRadius(h * .14f)); drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .7f, h * .3f), r); drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .56f), Size(w * .3f, h * .18f), r); return@Canvas }
+            WeatherLook.SCENE -> {
+                drawRoundRect(tint, size = Size(w, h * .7f), cornerRadius = CornerRadius(h * .14f))
+                drawArc(t.fg.copy(alpha = .35f), 180f, 180f, false, Offset(w * .12f, h * .12f), Size(w * .76f, h * .9f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+                drawCircle(accent, h * .09f, Offset(w * .32f, h * .2f)); drawRoundRect(t.line(.14f), Offset(0f, h * .78f), Size(w, h * .22f), CornerRadius(h * .1f)); return@Canvas
+            }
+            WeatherLook.DIAL -> { for (i in 0 until 24) { val a = i / 24f * 6.283f; val c = Offset(w / 2, h / 2); val r1 = h * .32f; val r2 = h * .48f
+                drawLine(if (i == 14) accent else t.fg.copy(alpha = .35f + i / 60f), Offset(c.x + r1 * kotlin.math.cos(a), c.y + r1 * kotlin.math.sin(a)), Offset(c.x + r2 * kotlin.math.cos(a), c.y + r2 * kotlin.math.sin(a)), 3f) }; return@Canvas }
+            WeatherLook.CHAT -> { drawRoundRect(t.line(.16f), Offset(0f, 0f), Size(w * .66f, h * .26f), CornerRadius(h * .13f)); drawRoundRect(accent, Offset(w * .4f, h * .36f), Size(w * .6f, h * .24f), CornerRadius(h * .12f)); drawRoundRect(t.line(.16f), Offset(0f, h * .7f), Size(w * .72f, h * .3f), CornerRadius(h * .13f)); return@Canvas }
+            WeatherLook.STACK -> { drawRoundRect(tint, size = Size(w, h * .36f), cornerRadius = CornerRadius(h * .12f)); for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.14f), Offset(i * w * .52f, h * .44f + j * h * .3f), Size(w * .48f, h * .26f), CornerRadius(h * .08f)); return@Canvas }
+            WeatherLook.POSTER -> { drawRoundRect(tint, size = size, cornerRadius = CornerRadius(h * .14f)); drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .62f, h * .52f), r); drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .76f), Size(w * .5f, h * .1f), r); return@Canvas }
+            else -> {}
+        }
         if (look == WeatherLook.CARDS) {
             drawRoundRect(t.line(.12f), size = Size(w, h * .58f), cornerRadius = CornerRadius(h * .14f))
             drawRoundRect(t.fg, Offset(w * .08f, h * .2f), Size(w * .34f, h * .24f), r)
@@ -647,11 +708,17 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
                 drawPath(path, t.fg, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(len * drawn, len))))
             } }
         }
-        DemoRow("POWER LINK", "A LINE ROUND THE EDGE WHEN YOU PLUG IN", s.plugAnim, { v -> onUpdate { it.copy(plugAnim = v) } }) {
-            val p = loop(s.plugAnim, 2400)
+        StartPicker(s, onUpdate)
+        DemoRow("POWER LINK", "A SHORT SCENE WHEN YOU PLUG IN AND WHEN IT IS FULL", s.plugAnim, { v -> onUpdate { it.copy(plugAnim = v) } }) {
+            val p = loop(s.plugAnim, 2400); val accent = LocalAccent.current
             MiniPhone { Canvas(Modifier.fillMaxSize()) {
-                if (s.plugAnim) drawRoundRect(Color(0xFF58D68D), Offset(2.dp.toPx(), 2.dp.toPx()), Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()), CornerRadius(8.dp.toPx()),
-                    style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(40.dp.toPx(), 160.dp.toPx()), -p * 200.dp.toPx())))
+                // a tiny battery on black, filling up like the charging scene
+                if (s.plugAnim) {
+                    val w = 22.dp.toPx(); val h = 11.dp.toPx(); val o = Offset((size.width - w) / 2, (size.height - h) / 2)
+                    drawRect(Color.Black)
+                    drawRoundRect(t.fg, o, Size(w, h), CornerRadius(3.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+                    drawRoundRect(accent, o + Offset(2.5.dp.toPx(), 2.5.dp.toPx()), Size((w - 5.dp.toPx()) * (p * 1.4f).coerceAtMost(1f), h - 5.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+                }
             } }
         }
         DemoRow("ROTATE", "CLOCK AND DOCK SIDE BY SIDE WHEN TURNED", s.rotate, { v -> onUpdate { it.copy(rotate = v) } }) {
@@ -868,32 +935,29 @@ private fun LookCode(s: Settings, onUpdate: Update) {
 
 @Composable
 fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
     val hour = remember { java.time.LocalTime.now().hour }
     SignalsSample(s, s.silentAt(hour))
-    Caption("MADE-UP SIGNALS · THEY FOLLOW EVERY SWITCH BELOW", Modifier.align(Alignment.CenterHorizontally))
+    Caption("SAMPLE · ${s.panelStyle.name} · IT FOLLOWS EVERYTHING BELOW", Modifier.align(Alignment.CenterHorizontally))
     Group("PANEL STYLE") {
-        SettingRow("HOW THE PANEL THAT DROPS OVER HOME LAYS THEM OUT") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for (style in PanelStyle.entries)
-                    LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
+        SettingRow(s.panelStyle.about) {
+            // sorted by time, then the styles sorted by what each signal asks of you
+            for ((family, styles) in PanelStyle.entries.partition { !it.triaged }.let { (time, todo) -> listOf("BY TIME" to time, "BY WHAT TO DO" to todo) }) {
+                Caption(family)
+                // four by time in a row, the six by what to do in two rows of three: no row scrolls, so every name shows whole
+                for (row in styles.chunked(if (styles.size > 4) 3 else 4)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    for (style in row) LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
+                }
             }
         }
     }
     Group("SHOWING THEM") {
-        SettingRow {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                SwitchTile("BADGES", s.badges, Modifier.weight(1f), Lucide.BELL_DOT) { onUpdate { it.copy(badges = !it.badges) } }
-                SwitchTile("PREVIEWS", s.previews, Modifier.weight(1f), Lucide.EYE_OFF.takeIf { !s.previews } ?: Lucide.LIST) { onUpdate { it.copy(previews = !it.previews) } }
-                SwitchTile("GROUP", s.groupSignals, Modifier.weight(1f), Lucide.GRID) { onUpdate { it.copy(groupSignals = !it.groupSignals) } }
-            }
-        }
+        IconSwitch(Lucide.BELL_DOT, "BADGES", "A DOT ON APPS THAT HAVE SIGNALS", s.badges) { v -> onUpdate { it.copy(badges = v) } }
+        IconSwitch(if (s.previews) Lucide.LIST else Lucide.EYE_OFF, "PREVIEWS", "THE MESSAGE ITSELF, NOT ONLY WHO SENT IT", s.previews) { v -> onUpdate { it.copy(previews = v) } }
+        IconSwitch(Lucide.GRID, "GROUP", "ONE ROW FOR EACH APP OR PERSON, WITH A COUNT", s.groupSignals) { v -> onUpdate { it.copy(groupSignals = v) } }
     }
     Group("QUIET") {
-        DemoRow("SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (13)", s.silent, { v -> onUpdate { it.copy(silent = v) } }) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (s.silent) accent.copy(alpha = .2f) else t.line(.08f)), Alignment.Center) { LineIcon(Lucide.MOON, size = 16.dp, color = if (s.silent) accent else t.fg) }
-        }
-        ToggleRow("QUIET HOURS", s.quietHours, hint = "SILENT RUN ON ITS OWN AT NIGHT · NO DO NOT DISTURB") { v -> onUpdate { it.copy(quietHours = v) } }
+        IconSwitch(Lucide.MOON, "SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (14)", s.silent) { v -> onUpdate { it.copy(silent = v) } }
+        IconSwitch(Lucide.CLOCK, "QUIET HOURS", "SILENT RUN ON ITS OWN AT NIGHT · NO DO NOT DISTURB", s.quietHours) { v -> onUpdate { it.copy(quietHours = v) } }
         if (s.quietHours) SettingRow {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                 HourChip("FROM", s.quietFrom, Modifier.weight(1f)) { onUpdate { it.copy(quietFrom = (it.quietFrom + 1) % 24) } }
@@ -906,28 +970,62 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
     LaterSignals(s, onUpdate)
 }
 
-/** A few made-up signals with a dock under them, following the switches; silent run or quiet hours dims them. */
+/** A switch row led by its icon in a small tile, which takes the accent when on. */
+@Composable
+private fun IconSwitch(icon: String, label: String, hint: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    DemoRow(label, hint, on, onChange) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (on) accent.copy(alpha = .2f) else t.line(.08f)), Alignment.Center) { LineIcon(icon, size = 16.dp, color = if (on) accent else t.fg) }
+    }
+}
+
+/** Made-up signals for the sample: something for every band, so each style has something to show. */
+private fun sampleSignals(now: Long) = listOf(
+    Signal("s1", "sample.chat", 0, "SAM", "Are we still on for tonight?", now - 2 * 60_000, false, false, app = "CHAT", replies = emptyList()),
+    Signal("s2", "sample.chat", 0, "MOM", "Call me when you can", now - 9 * 60_000, false, false, app = "CHAT", count = 2, replies = emptyList()),
+    Signal("s3", "sample.phone", 0, "DAD", "Missed call", now - 25 * 60_000, false, false, app = "PHONE", missed = true),
+    Signal("s4", "sample.bank", 0, "BANK", "Your code is 482 913", now - 40 * 60_000, false, false, app = "BANK", code = "482913"),
+    Signal("s5", "sample.shop", 0, "SHOP", "Your order is out for delivery", now - 2 * 3_600_000, false, false, app = "SHOP", parcel = 3),
+    Signal("s6", "sample.mail", 0, "GITHUB", "CI passed on v1.4", now - 3 * 3_600_000, false, false, app = "MAIL"),
+    Signal("s7", "sample.news", 0, "NEWS", "Your morning briefing is ready", now - 5 * 3_600_000, false, false, app = "NEWS"),
+)
+
+/** A made-up app icon: the app's first letter on a gray tile. */
+private fun letterIcon(letter: String): ImageBitmap {
+    val px = 96; val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(bmp)
+    c.drawRoundRect(0f, 0f, px.toFloat(), px.toFloat(), 26f, 26f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8A8A8A.toInt() })
+    val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 50f; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true }
+    c.drawText(letter, px / 2f, px / 2f - (ink.ascent() + ink.descent()) / 2, ink)
+    return bmp.asImageBitmap()
+}
+
+/** Lays its content out 1/[k] as big as the space it gets, then shrinks it to fit: a small copy of a full-size screen. */
+private fun Modifier.shrunk(k: Float) = clipToBounds().layout { m, c ->
+    val p = m.measure(Constraints.fixed((c.maxWidth / k).roundToInt(), (c.maxHeight / k).roundToInt()))
+    layout(c.maxWidth, c.maxHeight) { p.placeWithLayer(0, 0) { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) } }
+}
+
+/**
+ * The SIGNALS panel itself, small, in the style picked and following every switch, with made-up signals and a dock under it.
+ * Its buttons work: cleared signals come back a moment after the last one goes. Silent run or quiet hours dims it.
+ */
 @Composable
 private fun SignalsSample(s: Settings, quiet: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val all = listOf(Triple("CHAT", "ANA", "are we still on for tonight?"), Triple("CHAT", "LEO", "sent a photo"), Triple("MAIL", "GITHUB", "CI passed on v1.3"))
-    val sorted = all.sortedBy { it.second !in s.vips }
-    val shown = if (!s.groupSignals) sorted else sorted.groupBy { it.first }.map { (app, g) ->
-        Triple(app, if (g.size > 1) "$app · ${g.size}" else g[0].second, g.joinToString(" · ") { "${it.second}: ${it.third}" })
-    }
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(16.dp).testTag("signalsSample")) {
-        Column(Modifier.graphicsLayer { alpha = if (quiet) .15f else 1f }, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            shown.forEach { (app, who, what) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(t.line(.12f)), Alignment.Center) { HudText(app.take(1), size = 12.sp, display = true) }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HudText(who, size = 10.sp, spacing = 0.16.em); if (who in s.vips) FavMark(true, size = 11.dp) }
-                        HudText(if (s.previews) what else "NEW · OPEN TO READ", size = 9.sp, color = t.dim, spacing = 0.06.em)
-                    }
-                    HudText("2M", size = 9.sp, color = t.mute)
-                }
+    val t = LocalTokens.current
+    val now = remember { System.currentTimeMillis() }
+    val all = remember(now) { sampleSignals(now) }
+    val icons = remember { all.associate { it.pkg to letterIcon(it.app.take(1)) } }
+    var cleared by remember(s.panelStyle) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(cleared) { if (cleared.size == all.size) { delay(1200); cleared = emptySet() } }
+    // one description for screen readers; the panel's own lists inside stay out of the page's semantics, so the page has one scroll
+    Box(Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("signalsSample")
+        .clearAndSetSemantics { contentDescription = "A sample of the SIGNALS panel" }) {
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = if (quiet) .15f else 1f }) {
+            Box(Modifier.fillMaxWidth().weight(1f).shrunk(.74f)) {
+                SignalsPanel(all.filter { it.key !in cleared }, emptyList(), s, { _, pkg -> icons[pkg] }, onOpen = {}, onClear = { cleared = all.map { it.key }.toSet() }, onClose = {},
+                    onDismiss = { sig -> cleared = cleared + sig.key }, now = now, sample = true)
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.line(.07f)).padding(10.dp), Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(16.dp)).background(t.line(.07f)).padding(10.dp), Arrangement.SpaceBetween) {
                 listOf("C", "M", "P", "S", "B").forEachIndexed { i, l ->
                     Box(Modifier.size(32.dp)) {
                         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(t.line(.14f)), Alignment.Center) { HudText(l, size = 11.sp, display = true) }
@@ -957,6 +1055,30 @@ private fun PanelArt(style: PanelStyle) {
                 for (k in n downTo 1) drawRoundRect(dim.copy(alpha = dim.alpha * (1f - k * .3f)), Offset(k * 5.dp.toPx(), top + 8.dp.toPx() + k * 4.dp.toPx()), Size(w - k * 10.dp.toPx(), 10.dp.toPx()), CornerRadius(5.dp.toPx()))
                 drawRoundRect(dim, Offset(0f, top), Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), top + 8.dp.toPx()))
             }
+            // a filled row with its button, two thin lines, then one outlined line for the rest
+            PanelStyle.TRIAGE -> {
+                drawRoundRect(dim, Offset.Zero, Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawRoundRect(c, Offset(w - 16.dp.toPx(), 4.dp.toPx()), Size(12.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
+                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 22.dp.toPx() + i * 7.dp.toPx()), Size(w * (.85f - i * .2f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
+                drawRoundRect(dim, Offset(0f, 38.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+            }
+            PanelStyle.TABS -> {
+                repeat(3) { i -> drawRoundRect(if (i == 0) c else dim, Offset(i * (w + 4.dp.toPx()) / 3, 0f), Size(w / 3 - 3.dp.toPx(), 14.dp.toPx()), CornerRadius(4.dp.toPx())) }
+                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 20.dp.toPx() + i * 16.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx())) }
+            }
+            PanelStyle.SPLIT -> repeat(3) { i -> for (k in 0..1) drawRoundRect(dim.copy(alpha = dim.alpha * (if (k == 0) 1f else .6f)), Offset(k * (w / 2 + 2.dp.toPx()), i * 18.dp.toPx()), Size(w / 2 - 2.dp.toPx(), 14.dp.toPx()), CornerRadius(5.dp.toPx())) }
+            PanelStyle.SHELF -> {
+                drawRoundRect(dim, Offset.Zero, Size(w * .62f, 26.dp.toPx()), CornerRadius(7.dp.toPx())); drawRoundRect(dim.copy(alpha = dim.alpha * .6f), Offset(w * .66f, 0f), Size(w * .34f, 26.dp.toPx()), CornerRadius(7.dp.toPx()))
+                drawRoundRect(c, Offset(4.dp.toPx(), 18.dp.toPx()), Size(12.dp.toPx(), 5.dp.toPx()), CornerRadius(2.dp.toPx()))
+                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 34.dp.toPx() + i * 8.dp.toPx()), Size(w * (.9f - i * .25f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
+            }
+            PanelStyle.FOLDERS -> {
+                drawRoundRect(dim, Offset.Zero, Size(w, 14.dp.toPx()), CornerRadius(5.dp.toPx())); drawRoundRect(c, Offset(w - 14.dp.toPx(), 3.dp.toPx()), Size(10.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
+                repeat(2) { r -> repeat(2) { k -> drawRoundRect(dim, Offset(k * (w / 2 + 2.dp.toPx()), 20.dp.toPx() + r * 16.dp.toPx()), Size(w / 2 - 2.dp.toPx(), 12.dp.toPx()), CornerRadius(4.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) } }
+            }
+            PanelStyle.LADDER -> {
+                drawRect(dim, Offset(5.dp.toPx(), 4.dp.toPx()), Size(1.5.dp.toPx(), size.height - 8.dp.toPx()))
+                repeat(3) { i -> val y = i * 18.dp.toPx(); drawRoundRect(if (i == 0) c else dim, Offset(0f, y), Size(11.dp.toPx(), 11.dp.toPx()), CornerRadius(3.dp.toPx())); drawRoundRect(dim, Offset(16.dp.toPx(), y + 1.dp.toPx()), Size(w - 16.dp.toPx(), 9.dp.toPx()), CornerRadius(4.dp.toPx())) }
+            }
             PanelStyle.TIMELINE -> {
                 drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
                 repeat(3) { i -> val y = i * 18.dp.toPx() + 7.dp.toPx(); drawCircle(c, 4.dp.toPx(), Offset(10.75.dp.toPx(), y)); drawRoundRect(dim, Offset(20.dp.toPx(), y - 2.dp.toPx()), Size(w - 20.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }
@@ -983,7 +1105,7 @@ private fun QuietApps(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     if (!adding) return
     TextBox(query, "SEARCH APPS", "quietSearch") { query = it }
     if (query.isBlank()) return
-    apps.filter { it.pkg !in s.quietApps && it.label(s).contains(query.trim(), ignoreCase = true) }.distinctBy { it.pkg }.sortedBy { it.label(s) }.take(6).forEach { a ->
+    apps.filter { it.pkg !in s.quietApps && it.label(s).folded().contains(query.trim().folded()) }.distinctBy { it.pkg }.sortedBy { it.label(s) }.take(6).forEach { a ->
         HudButton({ onUpdate { it.copy(quietApps = it.quietApps + a.pkg) }; query = ""; adding = false }, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)), label = "Quiet ${a.label(s)}") {
             Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { HudText(a.label(s), size = 10.sp, spacing = 0.12.em, raw = true); LineIcon(Lucide.PLUS, size = 14.dp) }
         }
@@ -1044,7 +1166,7 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
         val a = atmos
         when {
             s.weather == WxMode.OFF -> Caption("NO WEATHER ON HOME")
-            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (20) OR A CITY BELOW" else "LOOKING…")
+            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (22) OR A CITY BELOW" else "LOOKING…")
             s.weather == WxMode.LINE -> WeatherLine(a, {})
             else -> WeatherPanel(a, s.wxUnit, {})
         }
@@ -1080,11 +1202,17 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
     Group("WEATHER PAGE") {
         run {
             SettingRow(if (Action.WEATHER in listOf(s.swipeLeft, s.swipeRight)) "A SIDE SWIPE ON HOME OPENS IT, THE WX READOUT TOO · GESTURES PICKS THE SWIPE" else "NO SWIPE OPENS IT · PICK ONE IN GESTURES") {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                    for ((look, name) in listOf(WeatherLook.CARDS to "CARDS", WeatherLook.BIG_SKY to "BIG SKY"))
-                        LiftTile(name, s.weatherLook == look, { onUpdate { it.copy(weatherLook = look) } }, Modifier.weight(1f), height = 70.dp, tag = "wxLook_${look.name}") { WeatherLookArt(look) }
+                WeatherLook.entries.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        for (look in row)
+                            LiftTile(look.name.replace('_', ' '), s.weatherLook == look, { onUpdate { it.copy(weatherLook = look) } }, Modifier.weight(1f), height = 70.dp, tag = "wxLook_${look.name}") { WeatherLookArt(look) }
+                        repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
+            if (s.weatherLook != WeatherLook.CARDS && s.weatherLook != WeatherLook.BIG_SKY)
+                OptionGroup("VOICE", choices(s.wxVoice, WxVoice.OFF to "OFF", WxVoice.DRY to "DRY", WxVoice.SNARKY to "SNARKY") { v -> onUpdate { it.copy(wxVoice = v) } }, 3,
+                    hint = when (s.wxVoice) { WxVoice.OFF -> "JUST THE FORECAST IN PLAIN WORDS"; WxVoice.DRY -> "SENTINEL COMMENTS ON THE SKY, DRILY"; WxVoice.SNARKY -> "SENTINEL TEASES YOU ABOUT THE WEATHER, KINDLY" })
             SettingRow("MORE PLACES AFTER HERE · UP TO 4") { WeatherPlaces(s, onUpdate) }
         }
     }
@@ -1142,51 +1270,20 @@ private fun SourceCard(src: WxSource, s: Settings, temps: Map<WxSource, Int>, mo
 @Composable
 fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val t = LocalTokens.current
-    var query by remember { mutableStateOf("") }
-    var touching by remember { mutableStateOf(false) }
-    val list = remember(apps, s, query) { visibleApps(apps, s, query, true, emptyMap()).take(6) }
-    val load = LocalAppIcon.current; val accent = LocalAccent.current
-    // a little INDEX that follows every option; type to search it
-    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("miniIndex")) {
-        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 26.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            val bar = @Composable { TextBox(query, "SEARCH ${apps.size} APPS", "miniSearch") { query = it } }
-            if (!s.searchBottom) bar()
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                var last: Any? = null
-                list.forEachIndexed { i, a ->
-                    if (s.sort == Sort.TYPE && a.category != last) { last = a.category; HudText(a.category.name, size = 7.sp, color = t.dim, spacing = 0.24.em) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                        if (s.indexIcons) AppIcon(a.key, s, { load(it, s) }, 26.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            HudText(a.label(s), size = 11.sp, spacing = 0.12.em, raw = true)
-                            if (s.showPkg) HudText(a.pkg, size = 7.sp, color = t.dim, spacing = 0.02.em)
-                        }
-                        if (i == 0 && s.enterLaunch && query.isNotBlank()) HudText("ENTER ↵", size = 7.sp, color = accent, spacing = 0.16.em)
-                        if (s.sort == Sort.CUSTOM) HudText("≡", size = 12.sp, color = t.dim)
-                    }
-                }
-                if (list.isEmpty()) HudText("NO MATCH", size = 9.sp, color = t.dim, spacing = 0.2.em)
-            }
-            if (s.searchBottom) bar()
-        }
-        if (s.alphabet == AlphaMode.ALWAYS || s.alphabet == AlphaMode.TOUCH && touching)
-            Column(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).height(200.dp), Arrangement.SpaceBetween) {
-                "ACDMSW".forEach { HudText("$it", size = 7.sp, color = t.dim) }
-            }
-        if (s.alphabet == AlphaMode.TOUCH) Box(Modifier.align(Alignment.CenterEnd).size(26.dp, 200.dp).pointerInput(Unit) {
-            detectTapGestures(onPress = { touching = true; tryAwaitRelease(); delay(800); touching = false })
-        })
-    }
-    Caption(if (s.alphabet == AlphaMode.TOUCH) "TYPE TO SEARCH · TOUCH THE RIGHT EDGE FOR THE STRIP" else "TYPE TO SEARCH · IT FOLLOWS EVERY OPTION BELOW", Modifier.align(Alignment.CenterHorizontally))
-    Group("LIST") {
-        ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
-        SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
-                SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
-            }
-        }
-        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (20)"; else -> null }) {
+    val style = s.indexNow
+    val knob = { f: (IndexKnobs) -> IndexKnobs -> onUpdate { it.copy(idx = f(it.idx)) } }
+    IndexSample(s, apps)
+    Caption("YOUR INDEX · ${style.name}", Modifier.align(Alignment.CenterHorizontally))
+    Group("ALL STYLES") {
+        // icons and names are two switches; one of them always stays on
+        ToggleRow("APP ICONS", s.appIcons(style) || s.iconsOnly, Modifier.testTag("appIcons"), hint = if (s.appIcons(style) || s.iconsOnly) "EACH APP'S ICON · PACK AND COLOR ARE SET IN ICONS (05)" else "NAMES ONLY") { v ->
+            onUpdate { it.withAppIcons(style, v).let { n -> if (!v) n.copy(iconsOnly = false) else n } } }
+        ToggleRow("APP NAMES", !s.iconsOnly, Modifier.testTag("iconsOnly"), hint = when {
+            !s.iconsOnly -> "EACH APP'S NAME · OFF LEAVES JUST THE ICONS"
+            style == IndexStyle.COLUMNS || style == IndexStyle.BANDS -> "${style.name} · NAMES BY DESIGN · OFF TURNS IT INTO A GRID OF ICONS"
+            else -> "JUST THE ICONS · HOLD AN APP TO SEE ITS NAME"
+        }) { v -> onUpdate { (if (!v) it.withAppIcons(style, true) else it).copy(iconsOnly = !v) } }
+        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (22)"; else -> null }) {
             RowLabel("SORT")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 for ((sort, name) in listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM"))
@@ -1209,21 +1306,100 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                     }
             }
         }
-        // FOCUS SEARCH: hold the strip for only that letter's apps, slide off onto one to open it
-        ToggleRow("FOCUS SEARCH", s.focusSearch, hint = when {
-            s.alphabet == AlphaMode.OFF -> "NEEDS THE ALPHABET STRIP · TURN IT ON ABOVE"
-            s.focusSearch -> "HOLD THE STRIP TO SEE ONLY THAT LETTER'S APPS · SLIDE OFF IT ONTO ONE TO OPEN IT"
-            else -> "OFF · THE STRIP SCROLLS THE LIST TO THE LETTER"
-        }) { v -> onUpdate { it.copy(focusSearch = v) } }
-        if (s.focusSearch) SettingRow {
-            RowLabel("FOCUS LOOK")
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for ((look, name) in listOf(FocusLook.TILES to "TILES", FocusLook.ROWS to "ROWS"))
-                    LiftTile(name, s.focusLook == look, { onUpdate { it.copy(focusLook = look) } }, Modifier.weight(1f), height = 64.dp, tag = "focusLook_${look.name}") { FocusLookArt(look) }
+    }
+    Group("STYLE · ${style.name}") {
+        when (style) {
+            IndexStyle.SENTINEL -> {
+                OptionGroup("ROW SIZE", choices(s.idx.rowSize, RowSize.COMPACT to "COMPACT", RowSize.NORMAL to "NORMAL", RowSize.ROOMY to "ROOMY") { v -> knob { it.copy(rowSize = v) } }, 3, hint = "HOW TALL EACH ROW IS")
+                ToggleRow("LETTER HEADERS", s.idx.letterHeads, hint = "A SMALL LETTER OVER EACH RUN OF APPS") { v -> knob { it.copy(letterHeads = v) } }
+                ToggleRow("DIVIDERS", s.idx.dividers, hint = "A THIN LINE BETWEEN ROWS") { v -> knob { it.copy(dividers = v) } }
+                ToggleRow("SIGNAL COUNTS", s.idx.signalCounts, hint = "HOW MANY SIGNALS AN APP HAS WAITING, AT THE END OF ITS ROW") { v -> knob { it.copy(signalCounts = v) } }
+                ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
+                ToggleRow("PACKAGES", s.showPkg, hint = "EACH APP'S PACKAGE NAME UNDER ITS NAME") { v -> onUpdate { it.copy(showPkg = v) } }
+                // FOCUS SEARCH: hold the strip for only that letter's apps, slide off onto one to open it
+                ToggleRow("FOCUS SEARCH", s.focusSearch, hint = when {
+                    s.alphabet == AlphaMode.OFF -> "NEEDS THE ALPHABET STRIP · TURN IT ON ABOVE"
+                    s.focusSearch -> "HOLD THE STRIP TO SEE ONLY THAT LETTER'S APPS · SLIDE OFF IT ONTO ONE TO OPEN IT"
+                    else -> "OFF · THE STRIP SCROLLS THE LIST TO THE LETTER"
+                }) { v -> onUpdate { it.copy(focusSearch = v) } }
+                if (s.focusSearch) SettingRow {
+                    RowLabel("FOCUS LOOK")
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        for ((look, name) in listOf(FocusLook.TILES to "TILES", FocusLook.ROWS to "ROWS"))
+                            LiftTile(name, s.focusLook == look, { onUpdate { it.copy(focusLook = look) } }, Modifier.weight(1f), height = 64.dp, tag = "focusLook_${look.name}") { FocusLookArt(look) }
+                    }
+                }
+            }
+            IndexStyle.CLASSIC -> {
+                OptionGroup("COLUMNS", choices(s.idx.classicCols, 3 to "3", 4 to "4", 5 to "5") { v -> knob { it.copy(classicCols = v) } }, 3, hint = "HOW MANY APPS ACROSS")
+                ToggleRow("TILES", s.idx.tiles, hint = "A SOFT SQUARE BEHIND EACH APP") { v -> knob { it.copy(tiles = v) } }
+                OptionGroup("NAME LINES", choices(s.idx.twoLines, false to "ONE", true to "TWO") { v -> knob { it.copy(twoLines = v) } }, 2, hint = "LONG NAMES ON ONE LINE OR WRAPPED ONTO TWO")
+                OptionGroup("GROUPS", choices(s.idx.byKind, false to "NONE", true to "BY KIND") { v -> knob { it.copy(byKind = v) } }, 2, hint = "ALL APPS IN ONE GRID, OR SPLIT BY KIND")
+                ToggleRow("NEW UNITS", s.idx.newUnits, hint = "APPS INSTALLED THIS WEEK, ON A CARD AT THE TOP") { v -> knob { it.copy(newUnits = v) } }
+            }
+            IndexStyle.SIGNAL -> {
+                OptionGroup("COUNTED OVER", choices(s.idx.useRange, UseRange.TODAY to "TODAY", UseRange.WEEK to "WEEK", UseRange.ALL to "ALL TIME") { v -> knob { it.copy(useRange = v) } }, 3,
+                    hint = if (s.idx.useRange == UseRange.ALL) "EVERY OPEN SINCE YOU STARTED USING SENTINEL" else "TODAY AND WEEK COUNT FROM THIS BETA ON")
+                ToggleRow("LETTER WHEEL", s.idx.letterWheel, hint = "SPIN IT TO SHOW ONE LETTER'S APPS") { v -> knob { it.copy(letterWheel = v) } }
+                ToggleRow("USE BARS", s.idx.useBars, hint = "A BAR AND A COUNT FOR HOW OFTEN YOU OPEN EACH") { v -> knob { it.copy(useBars = v) } }
+                OptionGroup("UNUSED APPS", choices(s.idx.unused, Unused.SHOW to "SHOW", Unused.FOLD to "FOLD", Unused.HIDE to "HIDE") { v -> knob { it.copy(unused = v) } }, 3, hint = "APPS YOU DIDN'T OPEN IN THAT TIME")
+                ToggleRow("RANK NUMBERS", s.idx.rankNumbers, hint = "01, 02, 03 IN FRONT OF THE TOP APPS") { v -> knob { it.copy(rankNumbers = v) } }
+            }
+            IndexStyle.DECK -> {
+                OptionGroup("PINNED CARDS", choices(s.idx.pins, 0 to "NONE", 3 to "3", 6 to "6") { v -> knob { it.copy(pins = v) } }, 3, hint = "YOUR FAVORITES ON BIG CARDS AT THE TOP")
+                OptionGroup("MOST USED CARD", choices(s.idx.deckLine, DeckLine.MOST_USED to "SHOW", DeckLine.NONE to "HIDE") { v -> knob { it.copy(deckLine = v) } }, 2, hint = "YOUR MOST USED APP IN THE HEADER, BY ITS COUNT")
+                ToggleRow("COLOR FILTER", s.idx.colorFilter, hint = "A DOT FOR EACH ICON COLOR · TAP ONE TO SHOW ONLY IT") { v -> knob { it.copy(colorFilter = v) } }
+                OptionGroup("COLUMNS", choices(s.idx.deckCols, 5 to "5", 6 to "6") { v -> knob { it.copy(deckCols = v) } }, 2, hint = "HOW MANY APPS ACROSS")
+                OptionGroup("GROUND", choices(s.idx.softGround, true to "SOFT", false to "PLAIN") { v -> knob { it.copy(softGround = v) } }, 2, hint = "THE COLOR UNDER THE CARDS")
+            }
+            IndexStyle.COLUMNS -> {
+                OptionGroup("COLUMNS", choices(s.idx.twoColumns, false to "ONE", true to "TWO") { v -> knob { it.copy(twoColumns = v) } }, 2, hint = "ONE LONG LIST OR TWO SIDE BY SIDE")
+                OptionGroup("NAME SIZE", choices(s.idx.columnsSize, NameSize.S to "S", NameSize.M to "M", NameSize.L to "L") { v -> knob { it.copy(columnsSize = v) } }, 3, hint = "HOW BIG THE NAMES ARE")
+                OptionGroup("CASE", choices(s.idx.caps, true to "CAPS", false to "AS WRITTEN") { v -> knob { it.copy(caps = v) } }, 2, hint = "NAMES IN CAPITALS OR AS THE APP WRITES THEM")
+                ToggleRow("LETTERS", s.idx.letters, hint = "A BIG LETTER OVER EACH RUN OF APPS") { v -> knob { it.copy(letters = v) } }
+                if (s.idx.letters) OptionGroup("LETTER COLOR", choices(s.idx.accentLetters, true to "ACCENT", false to "PLAIN") { v -> knob { it.copy(accentLetters = v) } }, 2)
+            }
+            IndexStyle.BRIEF -> {
+                ToggleRow("GREETING", s.idx.greeting, hint = "GOOD MORNING, AFTERNOON OR EVENING OVER THE SEARCH") { v -> knob { it.copy(greeting = v) } }
+                OptionGroup("MOST USED", choices(s.idx.mostUsed, 0 to "OFF", 4 to "4", 8 to "8") { v -> knob { it.copy(mostUsed = v) } }, 3, hint = "YOUR MOST USED APPS ON TOP")
+                ToggleRow("FILTER BY KIND", s.idx.kindFilter, hint = "PILLS FOR MEDIA, SOCIAL, WORK AND THE REST") { v -> knob { it.copy(kindFilter = v) } }
+                OptionGroup("COLUMNS", choices(s.idx.briefCols, 4 to "4", 5 to "5") { v -> knob { it.copy(briefCols = v) } }, 2, hint = "HOW MANY APPS ACROSS")
+                OptionGroup("CORNERS", choices(s.idx.round, false to "SOFT", true to "ROUND") { v -> knob { it.copy(round = v) } }, 2, hint = "HOW ROUND THE CARDS AND THE SEARCH ARE")
+            }
+            IndexStyle.BANDS -> {
+                OptionGroup("NAME SIZE", choices(s.idx.bandsSize, NameSize.S to "S", NameSize.M to "M", NameSize.L to "L") { v -> knob { it.copy(bandsSize = v) } }, 3, hint = "HOW BIG THE NAMES ARE")
+                OptionGroup("SHEET", choices(s.idx.sheet, SheetColor.SOFT to "SOFT", SheetColor.INK to "INK", SheetColor.ACCENT to "ACCENT") { v -> knob { it.copy(sheet = v) } }, 3, hint = "THE SHEET'S COLOR")
+                OptionGroup("ALIGN", choices(s.idx.alignRight, false to "LEFT", true to "RIGHT") { v -> knob { it.copy(alignRight = v) } }, 2, hint = "NAMES ON THE LEFT OR THE RIGHT")
+                ToggleRow("KINDS", s.idx.kinds, hint = "EACH APP'S KIND AT THE END OF ITS ROW") { v -> knob { it.copy(kinds = v) } }
+            }
+            IndexStyle.SPLIT -> {
+                ToggleRow("FILTER BY KIND", s.idx.kindFilter, hint = "PILLS FOR MEDIA, SOCIAL, WORK AND THE REST") { v -> knob { it.copy(kindFilter = v) } }
             }
         }
     }
-    Group("SEARCH") {
+}
+
+/** The INDEX in the style you use, drawn at phone size and shown small: its top half, following every option on the page. */
+@Composable
+private fun IndexSample(s: Settings, apps: List<AppEntry>) {
+    val t = LocalTokens.current; val load = LocalAppIcon.current
+    Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).border(1.dp, t.line(.12f), RoundedCornerShape(24.dp)).testTag("miniIndex")
+        .clearAndSetSemantics { contentDescription = "A sample of your INDEX" }) {
+        Box(Modifier.fillMaxSize().layout { m, c ->
+            val w = 360.dp.roundToPx(); val h = 780.dp.roundToPx(); val k = c.maxWidth / w.toFloat()
+            val p = m.measure(Constraints.fixed(w, h))
+            layout(c.maxWidth, c.maxHeight) { p.placeWithLayer(0, 0) { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) } }
+        }) { IndexScreen(apps, s, emptyMap(), { load(it, s) }, {}, {}, {}, {}, style = s.indexNow, preview = true) }
+        // a sample to look at: the touches stop here
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+    }
+}
+
+/** SEARCH: where the INDEX's search bar sits, what typing does, and how a match opens; the same for every INDEX style. */
+@Composable
+fun ColumnScope.SearchPage(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    Group("THE BAR") {
         SettingRow {
             RowLabel("SEARCH BAR")
             Row(Modifier.fillMaxWidth().testTag("searchPlace"), Arrangement.spacedBy(Gap.S)) {
@@ -1235,18 +1411,23 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                     }
             }
         }
+    }
+    Group("TYPING") {
         SettingRow(if (s.keepFilters) "THE LAST FILTERS STAY WHEN YOU COME BACK" else null) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 SwitchTile("OPEN KEYBOARD", s.autoFocus, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(autoFocus = !it.autoFocus) } }
-                SwitchTile("ENTER LAUNCHES 1ST", s.enterLaunch, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(enterLaunch = !it.enterLaunch) } }
+                SwitchTile("ENTER OPENS 1ST", s.enterLaunch, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(enterLaunch = !it.enterLaunch) } }
                 SwitchTile("REMEMBER FILTERS", s.keepFilters, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(keepFilters = !it.keepFilters) } }
             }
         }
+    }
+    Group("OPENING") {
         ToggleRow("AUTO LAUNCH", s.autoLaunch, hint = when {
-            s.autoLaunch -> "TYPING A UNIQUE APP NAME OPENS IT AFTER A SHORT PAUSE"
+            s.autoLaunch -> "TYPING A NAME ONLY ONE APP MATCHES OPENS IT · ANY PART OF THE NAME, LIKE GPT FOR CHATGPT"
             s.enterLaunch -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"
             else -> "OFF"
         }) { v -> onUpdate { it.copy(autoLaunch = v) } }
+        if (s.autoLaunch) ToggleRow("WAIT BEFORE OPENING", s.autoLaunchWait, hint = if (s.autoLaunchWait) "A SHORT PAUSE, SO YOU CAN KEEP TYPING" else "OPENS THE MOMENT ONE APP MATCHES") { v -> onUpdate { it.copy(autoLaunchWait = v) } }
     }
 }
 
@@ -1357,7 +1538,9 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
             Perm("NOTIFICATION ACCESS", Lucide.BELL_DOT, "SIGNALS PANEL, COUNTS AND RED DOTS", "SIGNALS · 3 NEW", "WHO SENT WHAT, TO SHOW IT ON HOME", "NEVER SENDS IT ANYWHERE", access.notifications, g.notifications)),
         "READOUTS" to listOf(
             Perm("CALENDAR", Lucide.CALENDAR, "NEXT EVENT IN THE NEXT READOUT", "NEXT · 14:00 STAND-UP", "YOUR UPCOMING EVENTS", "NEVER CHANGES THEM", access.calendar, g.calendar),
-            Perm("LOCATION", Lucide.PLACE, "WEATHER FOR WHERE YOU ARE", "ATMOS · 24° HERE", "A ROUGH AREA ONLY", "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location),
+            // approximate counts as off: it can be kilometres away, and a tap asks Android for precise
+            Perm("LOCATION", Lucide.PLACE, if (access.location && !access.precise) "APPROXIMATE NOW, A FEW KM OFF · GRANT FOR PRECISE" else "WEATHER FOR WHERE YOU ARE",
+                "ATMOS · 24° HERE", "WHERE YOU ARE, TO ABOUT 1 KM", "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.precise, g.location),
             Perm("MOBILE NETWORK", Lucide.PHONE, "5G / LTE IN THE NET READOUT", "NET · 5G", "THE KIND OF SIGNAL", "WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone),
             Perm("USAGE ACCESS", Lucide.DATA, "MOBILE DATA USED, IN THE DATA READOUT", "DATA · 1.2 GB", "HOW MUCH MOBILE DATA WAS USED", "NOTHING ELSE", access.usage, g.usage),
             Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps),
@@ -1428,3 +1611,57 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
         }
     }
 }
+
+/** FILTERS: a look laid over everything Sentinel draws, each shown as a small picture, and how strong it is. */
+@Composable
+fun FiltersPage(s: Settings, onUpdate: Update) {
+    Group("SCREEN FILTER") {
+        if (!dev.tachyon.sentinel.ui.screenFiltersWork) return@Group Caption("NEEDS ANDROID 13 OR NEWER")
+        SettingRow(when (s.filter) {
+            ScreenFilter.NONE -> null
+            ScreenFilter.FILM -> "A FILM PHOTO LOOK: SOFT BLACKS, GRAIN, COLOR FRINGES"
+            ScreenFilter.CINE -> "NIGHT FILM: COOL BLUES AND A RED GLOW AROUND BRIGHT THINGS"
+            ScreenFilter.CRT -> "A GENTLE TUBE SCREEN: FAINT SCANLINES AND DARKER EDGES"
+        }) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for (f in ScreenFilter.entries)
+                    LiftTile(f.name, s.filter == f, { onUpdate { it.copy(filter = f) } }, Modifier.weight(1f), tag = "filter_${f.name}") { FilterArt(f) }
+            }
+        }
+        if (s.filter != ScreenFilter.NONE) OptionGroup("STRENGTH", choices(s.filterStrength, .4f to "40%", .7f to "70%", 1f to "100%") { v -> onUpdate { it.copy(filterStrength = v) } }, 3)
+    }
+}
+
+/** A small picture of a filter: bright clean bands for NONE; faded, warm-cornered and grainy for FILM; night blues with a red halo
+ *  for CINE; scanlines and dark edges for CRT. */
+@Composable
+private fun FilterArt(f: ScreenFilter) = Canvas(Modifier.fillMaxSize()) {
+    val bands = when (f) {
+        ScreenFilter.FILM -> listOf(Color(0xFF6B4A40), Color(0xFF4A5068), Color(0xFF5F6A4A))
+        ScreenFilter.CINE -> listOf(Color(0xFF141C36), Color(0xFF22345E), Color(0xFF102A40))
+        else -> listOf(Color(0xFFFF5A60), Color(0xFF3D6BFF), Color(0xFF3DD6C6))
+    }
+    drawRect(androidx.compose.ui.graphics.Brush.linearGradient(bands))
+    val dot = 1.dp.toPx()
+    when (f) {
+        ScreenFilter.FILM -> {
+            drawCircle(Color(0x30FFDCA0), size.minDimension * .45f, Offset.Zero)
+            repeat(220) { i ->
+                val x = ((i * 7919) % 1000) / 1000f * size.width; val y = ((i * 104729) % 997) / 997f * size.height
+                drawRect(Color.White.copy(alpha = .08f + (i % 5) * .03f), Offset(x, y), androidx.compose.ui.geometry.Size(dot, dot))
+            }
+        }
+        ScreenFilter.CINE -> {
+            val r = size.minDimension * .42f
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x99FF4A36), Color.Transparent), center, r), r, center)
+            drawCircle(Color(0xFFF2F4FA), size.minDimension * .08f, center)
+        }
+        ScreenFilter.CRT -> {
+            var y = 0f
+            while (y < size.height) { drawRect(Color(0x38000000), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, dot)); y += 2 * dot }
+            drawRect(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.Transparent, Color(0x66000000)), center, size.maxDimension * .7f))
+        }
+        ScreenFilter.NONE -> Unit
+    }
+}
+

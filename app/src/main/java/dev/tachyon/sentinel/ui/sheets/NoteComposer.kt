@@ -62,10 +62,10 @@ fun NoteComposer(onSave: (String) -> Unit, onCancel: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 HudButton(onCancel, Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(t.line(.08f)).padding(vertical = 14.dp), label = "Cancel") {
-                    HudText("CANCEL", Modifier.fillMaxWidth(), size = 10.sp, spacing = 0.2.em)
+                    HudText("CANCEL", Modifier.align(Alignment.Center).padding(horizontal = 10.dp), size = 10.sp, spacing = 0.2.em)
                 }
                 HudButton({ onSave(text) }, Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (text.isBlank()) t.line(.08f) else accent).padding(vertical = 14.dp).testTag("saveNote"), label = "Save the note") {
-                    HudText("PIN IN SIGNALS", Modifier.fillMaxWidth(), size = 10.sp, color = if (text.isBlank()) t.dim else onColor(accent), spacing = 0.2.em)
+                    HudText("PIN IN SIGNALS", Modifier.align(Alignment.Center).padding(horizontal = 10.dp), size = 10.sp, color = if (text.isBlank()) t.dim else onColor(accent), spacing = 0.2.em)
                 }
             }
         }
