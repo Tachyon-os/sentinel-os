@@ -175,6 +175,8 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
                 Label(if (pt) "SINAIS RECENTES" else "RECENT SIGNALS")
                 kit.signals.sortedByDescending { it.time }.take(3).forEach { SignalRow(kit, it) }
             }
+            // nothing waiting: what's playing, or the rest of the day when nothing is
+            else Box(Modifier.dealt(900)) { kit.track?.let { NowPlaying(kit, it) } ?: Today(kit) }
         }
     }
 }
@@ -299,6 +301,60 @@ private fun ColumnScope.SignalRow(kit: HomeKit, sig: dev.tachyon.sentinel.data.S
                 HudText(sig.text, size = 10.5.sp, color = t.dim, spacing = 0.em, raw = true)
             }
             if (sig.count > 1) HudText("${sig.count}×", size = 8.sp, color = t.dim, spacing = 0.1.em, raw = true)
+        }
+    }
+}
+
+/** What's playing, with play and pause; a tap opens the player. */
+@Composable
+private fun NowPlaying(kit: HomeKit, track: dev.tachyon.sentinel.data.Track) {
+    val t = LocalTokens.current; val pt = LocalPt.current; val accent = splitAccent()
+    // where the song is now, moving on by itself while it plays
+    val now = kit.clock.value.let { System.currentTimeMillis() }
+    val at = track.position + if (track.playing && track.updatedAt > 0) ((now - track.updatedAt) * track.speed).toLong() else 0L
+    val k = if (track.duration > 0) (at.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
+    HudButton(kit.player, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitPlayer"), label = "Open the player") {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            TrackCover(track, 56.dp, Modifier.clip(RoundedCornerShape(16.dp)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText(if (track.playing) (if (pt) "TOCANDO AGORA" else "NOW PLAYING") else (if (pt) "PAUSADO" else "PAUSED"), size = 7.sp, color = t.dim, spacing = 0.2.em, raw = true)
+                HudText(track.title, size = 14.sp, display = true, spacing = 0.em, raw = true)
+                HudText(track.artist.uppercase(), size = 7.sp, color = t.dim, spacing = 0.18.em, raw = true)
+                Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(t.fg.copy(alpha = .08f))) {
+                    Box(Modifier.fillMaxWidth(k).fillMaxHeight().background(accent))
+                }
+            }
+            HudButton({ kit.media(dev.tachyon.sentinel.data.MediaAction.TOGGLE) }, Modifier.size(40.dp).clip(CircleShape).background(Chalk).testTag("splitToggle"), label = if (track.playing) "Pause" else "Play") {
+                Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(if (track.playing) dev.tachyon.sentinel.ui.Icons.PAUSE else dev.tachyon.sentinel.ui.Icons.PLAY, size = 14.dp, color = Night, fill = true) }
+            }
+        }
+    }
+}
+
+/** ALL CLEAR, your next event and how much of the day is left. */
+@Composable
+private fun Today(kit: HomeKit) {
+    val t = LocalTokens.current; val pt = LocalPt.current; val accent = splitAccent()
+    val c = kit.clock.value; val gone = (c.hour24 * 60 + c.minute) / 1440f; val left = 1440 - (c.hour24 * 60 + c.minute)
+    val next = kit.next?.takeIf { it.begin > System.currentTimeMillis() }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(card()).padding(14.dp).testTag("splitToday")) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            HudText(if (pt) "HOJE" else "TODAY", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
+            HudText(if (pt) "TUDO LIMPO" else "ALL CLEAR", size = 7.5.sp, color = accent, spacing = 0.24.em, raw = true)
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(next?.title ?: if (pt) "Nada mais hoje" else "Nothing else today", size = 15.sp, display = true, spacing = 0.em, raw = true)
+                next?.let { HudText(dev.tachyon.sentinel.system.clockOf(it.begin), size = 7.5.sp, color = t.dim, spacing = 0.2.em, raw = true) }
+            }
+            Box(Modifier.size(34.dp).clip(CircleShape).background(t.fg.copy(alpha = .08f)), Alignment.Center) { LineIcon(Lucide.CALENDAR, size = 15.dp, color = t.dim, stroke = 2f) }
+        }
+        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(8.dp).clip(CircleShape).background(t.fg.copy(alpha = .08f))) {
+            Box(Modifier.fillMaxWidth(gone).fillMaxHeight().clip(CircleShape).background(accent))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.SpaceBetween) {
+            HudText(if (pt) "${(gone * 100).toInt()}% DO DIA" else "${(gone * 100).toInt()}% OF THE DAY", size = 6.5.sp, color = t.dim, spacing = 0.2.em, raw = true)
+            HudText(if (pt) "RESTAM ${spanOf(left.toLong())}" else "${spanOf(left.toLong())} LEFT", size = 6.5.sp, color = t.dim, spacing = 0.2.em, raw = true)
         }
     }
 }
