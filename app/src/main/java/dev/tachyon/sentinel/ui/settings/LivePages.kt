@@ -1079,6 +1079,11 @@ private fun PanelArt(style: PanelStyle) {
                 drawRect(dim, Offset(5.dp.toPx(), 4.dp.toPx()), Size(1.5.dp.toPx(), size.height - 8.dp.toPx()))
                 repeat(3) { i -> val y = i * 18.dp.toPx(); drawRoundRect(if (i == 0) c else dim, Offset(0f, y), Size(11.dp.toPx(), 11.dp.toPx()), CornerRadius(3.dp.toPx())); drawRoundRect(dim, Offset(16.dp.toPx(), y + 1.dp.toPx()), Size(w - 16.dp.toPx(), 9.dp.toPx()), CornerRadius(4.dp.toPx())) }
             }
+            // the count on a card, a round button, then a card and a line on the sheet
+            PanelStyle.SHEET -> {
+                drawRoundRect(c, Offset.Zero, Size(w, 18.dp.toPx()), CornerRadius(8.dp.toPx())); drawCircle(c, 4.dp.toPx(), Offset(w / 2, 25.dp.toPx()))
+                drawRoundRect(dim, Offset(0f, 32.dp.toPx()), Size(w, 11.dp.toPx()), CornerRadius(5.dp.toPx())); drawRoundRect(dim, Offset(0f, 46.dp.toPx()), Size(w * .7f, 5.dp.toPx()), CornerRadius(2.5.dp.toPx()))
+            }
             PanelStyle.TIMELINE -> {
                 drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
                 repeat(3) { i -> val y = i * 18.dp.toPx() + 7.dp.toPx(); drawCircle(c, 4.dp.toPx(), Offset(10.75.dp.toPx(), y)); drawRoundRect(dim, Offset(20.dp.toPx(), y - 2.dp.toPx()), Size(w - 20.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }
