@@ -596,17 +596,18 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
         var light by remember(onLight) { mutableStateOf(onLight) }
         val p = paletteFor(s)
         // your home in the palette, on the side picked under it
-        Box(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
-            val side = tokensFor(s, light)
-            PaletteHome(side, effectiveAccent(s, light), secondAccent(s, light) ?: effectiveAccent(s, light))
-            HudButton({ light = !light }, Modifier.align(Alignment.BottomEnd).offset((-10).dp, 14.dp).clip(RoundedCornerShape(50)).background(t.fg).testTag("paletteSide"), label = "Show the other side") {
+        val side = tokensFor(s, light)
+        PaletteHome(side, effectiveAccent(s, light), secondAccent(s, light) ?: effectiveAccent(s, light))
+        val accentName = p?.colors?.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"
+        val secondName = p?.let { pp -> pp.colors.firstOrNull { it.second == (s.accent2 ?: pairFor(pp, s.accent)) }?.first }
+        // under the preview: what it wears, wrapping rather than cut off, and the chip that turns it to the other side
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            HudText(if (s.palette == MATERIAL_YOU) "THE HUD FOLLOWS YOUR WALLPAPER" else listOfNotNull(s.myPalettes.firstOrNull { it.key == s.palette }?.name ?: p?.name ?: s.palette, accentName, secondName?.takeIf { s.twoAccents }?.let { "+ $it" })
+                .joinToString(" · "), Modifier.weight(1f), size = 8.sp, color = t.dim, spacing = 0.16.em, maxLines = 2, scroll = false)
+            HudButton({ light = !light }, Modifier.clip(RoundedCornerShape(50)).background(t.fg).testTag("paletteSide"), label = "Show the other side") {
                 HudText(if (light) "☀ LIGHT SIDE" else "☾ DARK SIDE", Modifier.padding(12.dp, 7.dp), size = 8.sp, color = t.bg, spacing = 0.16.em)
             }
         }
-        val accentName = p?.colors?.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"
-        val secondName = p?.let { pp -> pp.colors.firstOrNull { it.second == (s.accent2 ?: pairFor(pp, s.accent)) }?.first }
-        Caption(if (s.palette == MATERIAL_YOU) "THE HUD FOLLOWS YOUR WALLPAPER" else listOfNotNull(s.myPalettes.firstOrNull { it.key == s.palette }?.name ?: p?.name ?: s.palette, accentName, secondName?.takeIf { s.twoAccents }?.let { "+ $it" })
-            .joinToString(" · ") + " · TAP THE CHIP FOR THE OTHER SIDE", Modifier.align(Alignment.CenterHorizontally))
         if (p != null && s.palette != MATERIAL_YOU) Group("ACCENT") {
             SettingRow(if (p.dark == null) "SENTINEL CHANGES ONLY THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT" else null) {
                 Dots(p.colors.map { (name, c) -> Triple("${p.name} $name", c, s.accent == c) }) { c -> onUpdate { pick(it, p, c) } }
@@ -689,7 +690,8 @@ private fun PaletteCard(p: Palette, s: Settings, light: Boolean, modifier: Modif
             HudText("Aa", size = 20.sp, color = side.fg, display = true, spacing = 0.em)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) { p.colors.take(6).forEach { (_, c) -> Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(3.dp)).background(Color(c or 0xFF000000))) } }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                HudText(p.name + if (inUse) " · IN USE" else "", Modifier.weight(1f, fill = false), size = 7.sp, color = side.fg, spacing = 0.14.em)
+                // long names (CATPPUCCIN · MACCHIATO) break at the dot onto a second line instead of being cut off
+                HudText(p.name.replace(" · ", "\n") + if (inUse) " · IN USE" else "", Modifier.weight(1f, fill = false), size = 7.sp, color = side.fg, spacing = 0.14.em, maxLines = 2, scroll = false)
                 if (p.name in FreshPalettes) HudText("NEW", Modifier.clip(RoundedCornerShape(4.dp)).background(LocalAccent.current).padding(3.dp, 1.dp), size = 6.sp, color = Color.White, spacing = 0.1.em)
             }
         }
