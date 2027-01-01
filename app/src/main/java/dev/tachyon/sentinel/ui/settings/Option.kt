@@ -431,7 +431,7 @@ fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: Strin
     fun send(x: Float, width: Int) { at(x, width).let { if (it != current) change(it) } }
     val motionOn = LocalMotion.current; val frac = (value - range.first) / span
     val pos = remember { androidx.compose.animation.core.Animatable(frac) }
-    LaunchedEffect(frac, finger) { finger?.let { pos.snapTo(it) } ?: if (motionOn) pos.animateTo(frac, spring(.9f, 500f)) else pos.snapTo(frac) }
+    LaunchedEffect(frac, finger) { finger?.let { pos.snapTo(it) } ?: if (motionOn) pos.animateTo(frac, spring(.7f, 220f)) else pos.snapTo(frac) }
     val swell by animateFloatAsState(if (held) 1f else 0f, motion(180), label = "swell")
     val measurer = rememberTextMeasurer()
     SettingRow(hint, gap = 2.dp) {
