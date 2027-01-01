@@ -290,7 +290,8 @@ private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, 
                 alerts[a.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp)) }
             }
             // a little room either side, so two long names never run into each other
-            if (!s.iconsOnly) HudText(a.label(s), Modifier.padding(horizontal = 4.dp), size = label.sp, color = t.fg, spacing = 0.1.em, style = TextStyle(textAlign = TextAlign.Center), maxLines = lines, raw = true, scroll = false)
+            // a name too long for one line slides along instead of being cut with "…"
+            if (!s.iconsOnly) HudText(a.label(s), Modifier.padding(horizontal = 4.dp), size = label.sp, color = t.fg, spacing = 0.1.em, style = TextStyle(textAlign = TextAlign.Center), maxLines = lines, raw = true, scroll = lines == 1)
         }
     }
 }

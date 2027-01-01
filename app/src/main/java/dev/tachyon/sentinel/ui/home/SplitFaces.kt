@@ -149,11 +149,13 @@ private fun Flap(d: Char, w: Dp, h: Dp, size: TextUnit, delay: Int) {
         was = d
     }
     // only the half that turns changes from frame to frame; which halves show changes twice a flip
-    val phase by remember { derivedStateOf { if (flip.value < .5f) 0 else if (flip.value < 1f) 1 else 2 } }
+    val turning by remember { derivedStateOf { if (flip.value < .5f) 0 else if (flip.value < 1f) 1 else 2 } }
+    // a new digit that hasn't started turning yet still shows the old one whole, so it never flashes the new one first
+    val phase = if (d != was && turning == 2) 0 else turning
     Box(Modifier.size(w, h)) {
         Half(d, true, w, h, size)
         Half(if (phase < 2) was else d, false, w, h, size)
-        if (phase == 0) Half(was, true, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); rotationX = -180f * flip.value; cameraDistance = 14f * density })
+        if (phase == 0) Half(was, true, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); rotationX = if (flip.value >= 1f) 0f else -180f * flip.value; cameraDistance = 14f * density })
         else if (phase == 1) Half(d, false, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 0f); rotationX = 180f * (1f - flip.value); cameraDistance = 14f * density })
     }
 }
