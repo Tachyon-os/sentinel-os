@@ -54,6 +54,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.BlockLayout
@@ -522,6 +523,18 @@ class FaceShots {
         rule.mainClock.advanceTimeBy(2500)
         rule.waitForIdle()
         save(dir, "split_FLAP_NORD_LIGHT", "split")
+    }
+
+    @Test fun flapTurnsCleanly() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var d by mutableStateOf('5')
+        rule.setContent { HudTheme(base, 12, null) { Box(Modifier.background(LocalTokens.current.bg).padding(8.dp).testTag("flap")) { dev.tachyon.sentinel.ui.home.Flap(d, 62.dp, 96.dp, 76.sp, 0) } } }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        d = '6'
+        // every frame of one flip, to check it never shows the new digit before turning
+        repeat(40) { i -> rule.mainClock.advanceTimeBy(16); save(dir, "flap_%02d".format(i), "flap") }
+        rule.mainClock.autoAdvance = true
     }
 
     private fun save(dir: File, name: String, tag: String) {

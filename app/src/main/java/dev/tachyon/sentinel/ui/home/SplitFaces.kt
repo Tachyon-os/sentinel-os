@@ -139,7 +139,7 @@ private fun Flaps(c: ClockState) = Column(Modifier.fillMaxWidth().padding(top = 
 
 /** One flap tile: on a change the old top half falls forward, then the new bottom half swings down over the old one. */
 @Composable
-private fun Flap(d: Char, w: Dp, h: Dp, size: TextUnit, delay: Int) {
+internal fun Flap(d: Char, w: Dp, h: Dp, size: TextUnit, delay: Int) {
     val motion = LocalMotion.current
     // [shown] is the digit the tile shows whole; while [busy] it turns from [shown] to [d]
     var shown by remember { mutableStateOf(d) }
