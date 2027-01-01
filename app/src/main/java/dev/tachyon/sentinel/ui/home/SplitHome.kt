@@ -24,6 +24,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.HomeStyle
 import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.slotsOf
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.LineIcon
@@ -64,21 +69,24 @@ import kotlin.math.ceil
 internal fun SplitHome(kit: HomeKit) {
     val accent = LocalAccent.current
     val drop = intro(0, 700); val band = intro(250, 500); val rise = intro(350, 750)
-    CompositionLocalProvider(LocalSplitAccent provides accent) {
+    // which widget is being changed: held, it opens the picker over the whole home
+    var picking by remember { mutableStateOf<Int?>(null) }
+    CompositionLocalProvider(LocalSplitAccent provides accent) { Box(Modifier.fillMaxSize()) {
         if (isWide()) Row(Modifier.fillMaxSize().testTag("home_SPLIT")) {
             TopCard(kit, Modifier.weight(.44f).fillMaxHeight().graphicsLayer { translationX = -(1f - drop.value) * size.width }, RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
             Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 BandButtons(kit, tall = true)
             }
-            Sheet(kit, Modifier.weight(.56f).fillMaxHeight().graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp))
+            Sheet(kit, Modifier.weight(.56f).fillMaxHeight().graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp)) { picking = it }
         } else Column(Modifier.fillMaxSize().testTag("home_SPLIT")) {
             TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop.value) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
             Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 BandButtons(kit, tall = false)
             }
-            Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)) { picking = it }
         }
-    }
+        picking?.let { slot -> WidgetPicker(kit, slot) { picking = null } }
+    } }
 }
 
 private fun greeting(pt: Boolean, hour: Int) = when {
@@ -155,7 +163,7 @@ private fun BandButtons(kit: HomeKit, tall: Boolean) {
 }
 
 @Composable
-private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
+private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, onEdit: (Int) -> Unit) {
     val t = LocalTokens.current; val pt = LocalPt.current
     val ground = t.fg.copy(alpha = .07f).compositeOver(t.bg)
     Box(modifier.clip(shape).background(ground)) {
@@ -165,8 +173,8 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
             Row(Modifier.fillMaxWidth().dealt(600), Arrangement.spacedBy(10.dp)) {
-                BatteryCells(kit, Modifier.weight(1f))
-                BigWeather(kit, Modifier.weight(1f))
+                // each widget is one of the home's two readouts; a hold picks another
+                kit.s.slotsOf(HomeStyle.SPLIT).forEachIndexed { i, r -> SplitWidget(kit, r, Modifier.weight(1f)) { onEdit(i) } }
             }
             Column(Modifier.dealt(750)) {
                 Label(if (pt) "FAVORITOS" else "FAVORITES")
@@ -193,18 +201,18 @@ private fun Modifier.dealt(delay: Int): Modifier {
 private fun Label(text: String) = HudText(text, Modifier.padding(bottom = 9.dp), size = 7.5.sp, color = LocalTokens.current.dim, spacing = 0.24.em, raw = true)
 
 @Composable
-private fun card() = LocalTokens.current.let { t -> t.fg.copy(alpha = .06f).compositeOver(t.fg.copy(alpha = .07f).compositeOver(t.bg)) }
+internal fun card() = LocalTokens.current.let { t -> t.fg.copy(alpha = .06f).compositeOver(t.fg.copy(alpha = .07f).compositeOver(t.bg)) }
 
 // ---------- the widgets
 
 /** The battery as a battery: five cells light up one by one; charging, a bolt in the accent flashes over them. */
 @Composable
-private fun BatteryCells(kit: HomeKit, modifier: Modifier) {
+internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? = null) {
     val t = LocalTokens.current; val pt = LocalPt.current; val accent = splitAccent()
     val p = kit.power; val level = p?.level ?: 0
     val lit = ceil(level / 20f).toInt().coerceIn(0, 5)
     val show = intro(900, 700)
-    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitBattery"), label = "Battery") {
+    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitBattery"), label = "Battery", onLongClick = onHold) {
         Box(Modifier.fillMaxSize().padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 HudText(if (pt) "BATERIA" else "BATTERY", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
@@ -239,7 +247,7 @@ private fun BatteryCells(kit: HomeKit, modifier: Modifier) {
     }
 }
 
-private fun spanOf(min: Long) = if (min >= 60) "${min / 60} H ${min % 60} MIN" else "$min MIN"
+internal fun spanOf(min: Long) = if (min >= 60) "${min / 60} H ${min % 60} MIN" else "$min MIN"
 
 /** The charging bolt: the accent, outlined in the card color so it stands clear of the lit cells, with a flash every few seconds. */
 @Composable
@@ -257,9 +265,9 @@ private fun ChargeBolt(modifier: Modifier) {
 
 /** The weather, big: the temperature huge, the sky floating behind it. */
 @Composable
-private fun BigWeather(kit: HomeKit, modifier: Modifier) {
+internal fun BigWeather(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? = null) {
     val t = LocalTokens.current; val w = kit.atmos?.weather
-    HudButton(kit.tapWeather, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitWeather"), label = "Weather") {
+    HudButton(kit.tapWeather, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitWeather"), label = "Weather", onLongClick = onHold) {
         Box(Modifier.fillMaxSize()) {
             if (w != null) WxArt(wxArt(w.cond, isNight(w)), 100.dp, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-8).dp))
             HudText(kit.atmos?.place?.uppercase() ?: "--", Modifier.padding(12.dp), size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)

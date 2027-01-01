@@ -202,7 +202,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, s.homeFaces, s.dayLine, minute) {
         if (s.dayLine || s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME) || s.faceOf(s.homeStyle) == StyleFace.TIMELINE) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
-    val charts = s.usesCard(HomeCard.CHART)
+    // SIGNAL's hourly card, or SPLIT's SCREEN TIME widget with its bars
+    val charts = s.usesCard(HomeCard.CHART) || s.homeStyle == HomeStyle.SPLIT && Readout.SCREEN in s.slotsOf(HomeStyle.SPLIT)
     val hours by produceState<List<Long>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
     // SIGNAL's hourly card: what each chart shows today, hour by hour; a chart missing its access is left out
     val unlocked by produceState<List<Int>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { unlocks(ctx) } }
