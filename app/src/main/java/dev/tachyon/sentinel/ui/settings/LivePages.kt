@@ -1372,6 +1372,9 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 OptionGroup("ALIGN", choices(s.idx.alignRight, false to "LEFT", true to "RIGHT") { v -> knob { it.copy(alignRight = v) } }, 2, hint = "NAMES ON THE LEFT OR THE RIGHT")
                 ToggleRow("KINDS", s.idx.kinds, hint = "EACH APP'S KIND AT THE END OF ITS ROW") { v -> knob { it.copy(kinds = v) } }
             }
+            IndexStyle.SPLIT -> {
+                ToggleRow("FILTER BY KIND", s.idx.kindFilter, hint = "PILLS FOR MEDIA, SOCIAL, WORK AND THE REST") { v -> knob { it.copy(kindFilter = v) } }
+            }
         }
     }
 }

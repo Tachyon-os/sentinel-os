@@ -193,6 +193,7 @@ fun StyledIndex(
             IndexStyle.COLUMNS -> ColumnsIndex(kit)
             IndexStyle.BRIEF -> BriefIndex(kit)
             IndexStyle.BANDS -> BandsIndex(kit)
+            IndexStyle.SPLIT -> SplitIndex(kit)
             IndexStyle.SENTINEL -> Unit
         }
     }
@@ -742,6 +743,92 @@ private fun NameRow(kit: IndexKit, a: AppEntry) {
                 kit.alerts[a.key]?.takeIf { it > 0 }?.let { HudText("%02d".format(it), size = 9.sp, color = fill2(), spacing = 0.1.em, raw = true) }
                 if (k.kinds) HudText(a.type(kit.s).title.substringBefore(' '), size = 7.5.sp, color = t.dim, spacing = 0.18.em, scroll = false)
             }
+        }
+    }
+}
+
+// ---------- SPLIT: the app count on a card in the accent, a band of buttons, and the apps on a dark sheet, like its home
+
+@Composable
+private fun SplitIndex(kit: IndexKit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
+    var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
+    var favs by rememberSaveable { mutableStateOf(false) }
+    val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
+    val shown = kit.list.filter { (kind == null || it.type(kit.s) == kind) && (!favs || it.key in kit.s.favs) }
+    val k = kit.s.idx
+    val fold = remember { FilterFold() }
+    val ground = t.fg.copy(alpha = .07f).compositeOver(t.bg); val chalk = Color(0xFFFBFAF2); val night = Color(0xFF0A0A0A)
+    val field = @Composable { kit.Field(if (pt) "BUSCAR" else "SEARCH", deco = Modifier.clip(RoundedCornerShape(20.dp)).background(t.fg.copy(alpha = .08f)), height = 44.dp) }
+    val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
+    val chips = @Composable {
+        val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
+        LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
+        val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(450), label = "pill")
+        val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(450), label = "pill")
+        Box(Modifier.fillMaxWidth().foldAway(fold).clip(RoundedCornerShape(20.dp)).background(t.fg.copy(alpha = .08f)).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
+            if (at != null) Box(Modifier.offset(x = x).width(w).height(32.dp).clip(RoundedCornerShape(16.dp)).background(chalk))
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                (listOf<AppCategory?>(null) + kinds).forEach { c ->
+                    HudButton({ kind = c }, Modifier.height(32.dp).onPlaced { spots[c] = it.positionInParent().x.roundToInt() to it.size.width }, label = c?.title ?: "ALL") {
+                        HudText(c?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 14.dp), size = 7.5.sp, color = if (kind == c) night else t.dim, spacing = 0.16.em)
+                    }
+                }
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        OnBlock(accent) {
+            val ink = LocalTokens.current
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)).background(accent).statusBarsPadding().padding(start = 20.dp, end = 14.dp, top = 10.dp, bottom = 20.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        HudText(if (pt) "Seus apps" else "Your apps", size = 13.sp, spacing = 0.em, raw = true, style = TextStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                        HudText(if (favs) (if (pt) "Só favoritos" else "Favorites only") else if (pt) "De A a Z" else "Sorted A–Z", size = 11.sp, color = ink.dim, spacing = 0.em, raw = true)
+                    }
+                    HudButton(kit.settings, Modifier.size(34.dp).clip(CircleShape).background(ink.fg.copy(alpha = .1f)).testTag("indexSettings"), label = "System settings") {
+                        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.GEAR, size = 15.dp, color = ink.fg, stroke = 2f) }
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    HudButton(kit.close, Modifier.size(34.dp).clip(CircleShape).background(ink.fg.copy(alpha = .1f)), label = "Close the INDEX") {
+                        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 15.dp, color = ink.fg, stroke = 2f) }
+                    }
+                }
+                HudText(if (pt) "INSTALADOS" else "INSTALLED", Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp), size = 7.5.sp, color = ink.dim, spacing = 0.2.em, raw = true)
+                Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {
+                    HudText("${kit.list.size}", size = 64.sp, display = true, spacing = (-0.05).em, raw = true)
+                    HudText(" APPS", Modifier.padding(bottom = 10.dp), size = 20.sp, color = ink.dim, display = true, spacing = 0.em, raw = true)
+                }
+            }
+        }
+        // ALL and FAVORITES either side of the search
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            @Composable fun Pill(text: String, icon: String, on: Boolean, onClick: () -> Unit) =
+                HudButton(onClick, Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (on) chalk else chalk.copy(alpha = .1f).compositeOver(night)), label = text) {
+                    Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        LineIcon(icon, size = 13.dp, color = if (on) night else chalk, stroke = 2f)
+                        HudText(text, size = 9.sp, color = if (on) night else chalk, spacing = 0.2.em, raw = true)
+                    }
+                }
+            Pill(if (pt) "TODOS" else "ALL", Lucide.GRID, !favs) { favs = false }
+            HudButton({ kit.focus.requestFocus() }, Modifier.size(44.dp).clip(CircleShape).background(accent), label = "Search") {
+                Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.SEARCH, size = 17.dp, color = onColor(accent), stroke = 2f) }
+            }
+            Pill(if (pt) "FAVORITOS" else "FAVORITES", Lucide.STAR, favs) { favs = !favs }
+        }
+        Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(ground).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
+            if (!kit.s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); if (k.kindFilter) chips() }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(if (k.kindFilter) listOf<AppCategory?>(null) + kinds else emptyList(), kind) { kind = it }.fadeEdges(bottom = 26.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+                item(key = "count") {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp), Arrangement.SpaceBetween) {
+                        HudText(kind?.title ?: if (favs) "FAVORITES" else "ALL", size = 7.5.sp, color = t.dim, spacing = 0.24.em)
+                        HudText("${shown.size}", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
+                    }
+                }
+                grid(kit, shown, 4, kit.s.indexIconSize.dp.dp, tile = true)
+                if (shown.isEmpty()) item { NoMatch(kit) }
+            }
+            if (kit.s.searchBottom) Column(Modifier.imePadding().padding(top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { if (k.kindFilter) chips(); field() }
         }
     }
 }

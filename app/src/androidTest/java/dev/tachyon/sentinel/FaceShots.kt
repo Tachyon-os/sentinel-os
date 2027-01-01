@@ -502,6 +502,28 @@ class FaceShots {
         }
     }
 
+    @Test fun splitHomeDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val apps = listOf("Camera", "Chat", "Clock", "Maps", "Music", "Phone").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        val split = base.copy(homeStyle = dev.tachyon.sentinel.data.HomeStyle.SPLIT)
+        var s by mutableStateOf(split)
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                Box(Modifier.size(392.dp, 820.dp).background(LocalTokens.current.bg).testTag("split")) { dev.tachyon.sentinel.ui.home.StyledHome(dev.tachyon.sentinel.ui.home.previewKit(s, apps) { null }) }
+            }
+        }
+        for (face in dev.tachyon.sentinel.data.facesFor(dev.tachyon.sentinel.data.HomeStyle.SPLIT)) {
+            s = split.copy(homeFaces = mapOf(dev.tachyon.sentinel.data.HomeStyle.SPLIT to face))
+            rule.mainClock.advanceTimeBy(2500)
+            rule.waitForIdle()
+            save(dir, "split_${face.name}", "split")
+        }
+        s = split.copy(theme = Theme.LIGHT, palette = "NORD")
+        rule.mainClock.advanceTimeBy(2500)
+        rule.waitForIdle()
+        save(dir, "split_FLAP_NORD_LIGHT", "split")
+    }
+
     private fun save(dir: File, name: String, tag: String) {
         val image = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
         File(dir, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }

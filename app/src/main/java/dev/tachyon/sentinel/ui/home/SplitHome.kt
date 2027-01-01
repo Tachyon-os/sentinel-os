@@ -1,0 +1,297 @@
+package dev.tachyon.sentinel.ui.home
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.HomeStyle
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.OnBlock
+import dev.tachyon.sentinel.ui.isWide
+import dev.tachyon.sentinel.ui.onColor
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalMotion
+import dev.tachyon.sentinel.ui.theme.LocalPt
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+import kotlin.math.ceil
+
+/**
+ * SPLIT: the clock on a card in the accent, a band of three buttons under it, and a dark sheet of widgets and favorites.
+ * They come in one after the other: the card drops, the band grows in, the sheet rises. Sideways the three stand in a row.
+ */
+@Composable
+internal fun SplitHome(kit: HomeKit) {
+    val accent = LocalAccent.current
+    val drop = intro(0, 700); val band = intro(250, 500); val rise = intro(350, 750)
+    CompositionLocalProvider(LocalSplitAccent provides accent) {
+        if (isWide()) Row(Modifier.fillMaxSize().testTag("home_SPLIT")) {
+            TopCard(kit, Modifier.weight(.44f).fillMaxHeight().graphicsLayer { translationX = -(1f - drop) * size.width }, RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
+            Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band; scaleX = .9f + .1f * band; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                BandButtons(kit, tall = true)
+            }
+            Sheet(kit, Modifier.weight(.56f).fillMaxHeight().graphicsLayer { translationY = (1f - rise) * size.height }, RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp))
+        } else Column(Modifier.fillMaxSize().testTag("home_SPLIT")) {
+            TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band; scaleX = .9f + .1f * band; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                BandButtons(kit, tall = false)
+            }
+            Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+        }
+    }
+}
+
+private fun greeting(pt: Boolean, hour: Int) = when {
+    hour < 5 || hour >= 18 -> if (pt) "Boa noite" else "Good evening"
+    hour < 12 -> if (pt) "Bom dia" else "Good morning"
+    else -> if (pt) "Boa tarde" else "Good afternoon"
+}
+
+@Composable
+private fun TopCard(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
+    val accent = LocalAccent.current; val pt = LocalPt.current
+    Box(modifier) {
+        OnBlock(accent) {
+            val t = LocalTokens.current
+            Column(Modifier.fillMaxWidth().clip(shape).background(accent).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 26.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        HudText("${greeting(pt, kit.clock.value.hour24)}, ${kit.s.unitId}", size = 13.sp, spacing = 0.em, raw = true, style = androidx.compose.ui.text.TextStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                        Ticking(kit.clock, size = 11.sp, color = t.dim, spacing = 0.em) { it.date ?: it.dateShort }
+                    }
+                    RoundIcon(Lucide.GRID, "Open the INDEX") { kit.index(false) }
+                    Spacer(Modifier.width(6.dp))
+                    RoundIcon(Lucide.BELL, "Open signals", kit.openSignals)
+                }
+                ClockSpot(kit, HomeStyle.SPLIT, Modifier.padding(top = 6.dp))
+            }
+        }
+        PowerChip(kit, Modifier.align(Alignment.BottomCenter).offset(y = 11.dp))
+    }
+}
+
+@Composable
+private fun RoundIcon(icon: String, label: String, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, Modifier.size(34.dp).clip(CircleShape).background(t.fg.copy(alpha = .1f)), label = label) {
+        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(icon, size = 15.dp, color = t.fg, stroke = 2f) }
+    }
+}
+
+/** The battery on a black chip hanging off the card's bottom edge. */
+@Composable
+private fun PowerChip(kit: HomeKit, modifier: Modifier) {
+    val pt = LocalPt.current; val p = kit.power ?: return
+    val state = if (p.charging) (if (pt) "CARREGANDO" else "CHARGING") else (if (pt) "BATERIA" else "BATTERY")
+    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(22.dp).clip(RoundedCornerShape(11.dp)).background(Night), label = "Battery") {
+        Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+            LineIcon(Lucide.BOLT, size = 10.dp, color = Chalk, stroke = 2f)
+            HudText("${p.level}% · $state", size = 7.5.sp, color = Chalk, spacing = 0.14.em, raw = true)
+        }
+    }
+}
+
+/** PHONE, a round search button and CAMERA; stacked when sideways. */
+@Composable
+private fun BandButtons(kit: HomeKit, tall: Boolean) {
+    val pt = LocalPt.current
+    val phone = kit.apps.firstOrNull { "dialer" in it.pkg || it.pkg.endsWith(".phone") }
+    val camera = kit.apps.firstOrNull { "camera" in it.pkg.lowercase() }
+    @Composable fun Pill(icon: String, text: String, app: String?, iconFirst: Boolean) =
+        HudButton({ app?.let(kit.launch) ?: kit.index(true) }, Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(Chalk.copy(alpha = .1f).compositeOver(Night)), label = text) {
+            Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                if (iconFirst) LineIcon(icon, size = 14.dp, color = Chalk, stroke = 2f)
+                HudText(text, size = 9.sp, color = Chalk, spacing = 0.2.em, raw = true)
+                if (!iconFirst) LineIcon(icon, size = 14.dp, color = Chalk, stroke = 2f)
+            }
+        }
+    Pill(Lucide.CALL, if (pt) "TELEFONE" else "PHONE", phone?.key, true)
+    HudButton({ kit.index(true) }, Modifier.size(if (tall) 52.dp else 44.dp).clip(CircleShape).background(Chalk).testTag("splitSearch"), label = "Search") {
+        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.SCAN_LINE, size = 18.dp, color = Night, stroke = 2f) }
+    }
+    Pill(Lucide.CAMERA, if (pt) "CÂMERA" else "CAMERA", camera?.key, false)
+}
+
+@Composable
+private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
+    val t = LocalTokens.current; val pt = LocalPt.current
+    val ground = t.fg.copy(alpha = .07f).compositeOver(t.bg)
+    Box(modifier.clip(shape).background(ground)) {
+        // the notch, cut in the background color, with its handle
+        Box(Modifier.align(Alignment.TopCenter).size(64.dp, 16.dp).clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)).background(t.bg), Alignment.Center) {
+            Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
+        }
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.fillMaxWidth().dealt(600), Arrangement.spacedBy(10.dp)) {
+                BatteryCells(kit, Modifier.weight(1f))
+                BigWeather(kit, Modifier.weight(1f))
+            }
+            Column(Modifier.dealt(750)) {
+                Label(if (pt) "FAVORITOS" else "FAVORITES")
+                Favorites(kit)
+            }
+            if (kit.signals.isNotEmpty()) Column(Modifier.dealt(900), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label(if (pt) "SINAIS RECENTES" else "RECENT SIGNALS")
+                kit.signals.sortedByDescending { it.time }.take(3).forEach { SignalRow(kit, it) }
+            }
+        }
+    }
+}
+
+/** Fades and lifts in [delay] ms after SPLIT shows. */
+@Composable
+private fun Modifier.dealt(delay: Int): Modifier {
+    val a = intro(delay, 500)
+    return graphicsLayer { alpha = a; translationY = (1f - a) * 14.dp.toPx() }
+}
+
+@Composable
+private fun Label(text: String) = HudText(text, Modifier.padding(bottom = 9.dp), size = 7.5.sp, color = LocalTokens.current.dim, spacing = 0.24.em, raw = true)
+
+@Composable
+private fun card() = LocalTokens.current.let { t -> t.fg.copy(alpha = .06f).compositeOver(t.fg.copy(alpha = .07f).compositeOver(t.bg)) }
+
+// ---------- the widgets
+
+/** The battery as a battery: five cells light up one by one; charging, a bolt in the accent flashes over them. */
+@Composable
+private fun BatteryCells(kit: HomeKit, modifier: Modifier) {
+    val t = LocalTokens.current; val pt = LocalPt.current; val accent = splitAccent()
+    val p = kit.power; val level = p?.level ?: 0
+    val lit = ceil(level / 20f).toInt().coerceIn(0, 5)
+    val show = intro(900, 700)
+    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitBattery"), label = "Battery") {
+        Box(Modifier.fillMaxSize().padding(12.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                HudText(if (pt) "BATERIA" else "BATTERY", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
+                if (p?.charging == true) HudText(if (pt) "CARREGANDO" else "CHARGING", size = 7.5.sp, color = accent, spacing = 0.24.em, raw = true)
+            }
+            Box(Modifier.align(Alignment.CenterStart).padding(top = 4.dp).fillMaxWidth().height(56.dp)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val nub = 6.dp.toPx(); val body = Size(size.width - nub - 2.dp.toPx(), size.height); val line = 2.5.dp.toPx()
+                    drawRoundRect(t.fg.copy(alpha = .2f), Offset(line / 2, line / 2), Size(body.width - line, body.height - line), CornerRadius(16.dp.toPx()), style = Stroke(line))
+                    drawRoundRect(t.fg.copy(alpha = .2f), Offset(body.width + 1.dp.toPx(), size.height / 2 - 10.dp.toPx()), Size(nub, 20.dp.toPx()), CornerRadius(4.dp.toPx()))
+                    val pad = 6.dp.toPx(); val gap = 4.dp.toPx(); val w = (body.width - pad * 2 - gap * 4) / 5; val h = size.height - pad * 2
+                    repeat(5) { i ->
+                        val at = Offset(pad + i * (w + gap), pad)
+                        drawRoundRect(t.fg.copy(alpha = .06f), at, Size(w, h), CornerRadius(5.dp.toPx()))
+                        // each lit cell pops in after the one before it
+                        val k = ((show * 5f) - i).coerceIn(0f, 1f)
+                        if (i < lit && k > 0f) drawRoundRect(accent.copy(alpha = k), Offset(at.x + w * (1 - k) / 2, at.y + h * (1 - k) / 2), Size(w * k, h * k), CornerRadius(5.dp.toPx()))
+                    }
+                }
+                if (p?.charging == true) ChargeBolt(Modifier.align(Alignment.Center).offset(x = (-4).dp))
+            }
+            HudText("$level%", Modifier.align(Alignment.BottomStart), size = 20.sp, display = true, spacing = 0.em, raw = true)
+            val note = p?.minutes?.let { if (pt) "CHEIA EM ${spanOf(it)}" else "FULL IN ${spanOf(it)}" } ?: "$lit / 5"
+            HudText(note, Modifier.align(Alignment.BottomEnd).padding(bottom = 3.dp), size = 7.sp, color = t.dim, spacing = 0.2.em, raw = true)
+        }
+    }
+}
+
+private fun spanOf(min: Long) = if (min >= 60) "${min / 60} H ${min % 60} MIN" else "$min MIN"
+
+/** The charging bolt: the accent, outlined in the card color so it stands clear of the lit cells, with a flash every few seconds. */
+@Composable
+private fun ChargeBolt(modifier: Modifier) {
+    val accent = splitAccent()
+    val beat = if (LocalMotion.current) rememberInfiniteTransition("bolt").animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing)), "bolt").value else 0f
+    // quiet most of the time, a quick swell near the end of each beat
+    val flash = ((beat - .7f) / .1f).let { if (it in 0f..1f) it else if (beat in .8f..1f) 1f - (beat - .8f) / .2f else 0f }.coerceIn(0f, 1f)
+    Box(modifier.graphicsLayer { scaleX = 1f + .25f * flash; scaleY = scaleX }, Alignment.Center) {
+        Box(Modifier.size(40.dp).graphicsLayer { alpha = flash * .5f }.clip(CircleShape).background(accent.copy(alpha = .35f)))
+        LineIcon(Lucide.BOLT, size = 34.dp, color = card(), stroke = 5f)
+        LineIcon(Lucide.BOLT, size = 30.dp, color = accent, fill = true)
+    }
+}
+
+/** The weather, big: the temperature huge, the sky floating behind it. */
+@Composable
+private fun BigWeather(kit: HomeKit, modifier: Modifier) {
+    val t = LocalTokens.current; val w = kit.atmos?.weather
+    HudButton(kit.tapWeather, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitWeather"), label = "Weather") {
+        Box(Modifier.fillMaxSize()) {
+            if (w != null) WxArt(wxArt(w.cond, isNight(w)), 110.dp, Modifier.align(Alignment.TopEnd).offset(x = 18.dp, y = (-10).dp))
+            HudText(kit.atmos?.place?.uppercase() ?: "--", Modifier.padding(12.dp), size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
+            Column(Modifier.align(Alignment.BottomStart).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HudText(kit.temp, size = 54.sp, display = true, spacing = (-0.04).em, raw = true)
+                HudText(w?.let { "${it.cond} · ${it.lo}° / ${it.hi}°" } ?: "--", size = 7.5.sp, color = t.dim, spacing = 0.2.em)
+            }
+        }
+    }
+}
+
+/** The dock's first three apps as round faces, then one that opens the INDEX. */
+@Composable
+private fun Favorites(kit: HomeKit) = Row(Modifier.fillMaxWidth()) {
+    val t = LocalTokens.current; val pt = LocalPt.current
+    @Composable fun RowScope.Spot(label: String, onClick: () -> Unit, onHold: (() -> Unit)?, art: @Composable () -> Unit) =
+        HudButton(onClick, Modifier.weight(1f), label = label, onLongClick = onHold) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(46.dp).clip(CircleShape), Alignment.Center) { art() }
+                HudText(label.uppercase(), size = 7.sp, color = t.dim, spacing = 0.18.em, raw = true, scroll = false)
+            }
+        }
+    kit.dock.take(3).forEach { a -> Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) } }
+    repeat(3 - kit.dock.take(3).size) { Spacer(Modifier.weight(1f)) }
+    Spot("APPS", { kit.index(false) }, null) {
+        Box(Modifier.fillMaxSize().background(card()), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
+    }
+}
+
+@Composable
+private fun ColumnScope.SignalRow(kit: HomeKit, sig: dev.tachyon.sentinel.data.Signal) {
+    val t = LocalTokens.current
+    HudButton(kit.openSignals, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card()), label = "Open signals") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            kit.appOf(sig)?.let { AppIcon(it.key, kit.s, kit.icon, 30.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText(sig.title.uppercase().ifBlank { sig.app.uppercase() }, size = 8.5.sp, spacing = 0.18.em, raw = true)
+                HudText(sig.text, size = 10.5.sp, color = t.dim, spacing = 0.em, raw = true)
+            }
+            if (sig.count > 1) HudText("${sig.count}×", size = 8.sp, color = t.dim, spacing = 0.1.em, raw = true)
+        }
+    }
+}

@@ -25,8 +25,8 @@ class AppearanceTest {
         assertTrue(picked.pickIndex(IndexStyle.BRIEF).matchIndex)
     }
 
-    @Test fun posterBriefAndBandsHaveNoDock() {
-        assertEquals(setOf(HomeStyle.POSTER, HomeStyle.BRIEF, HomeStyle.BANDS), HomeStyle.entries.filter { it.dockless }.toSet())
+    @Test fun posterBriefBandsAndSplitHaveNoDock() {
+        assertEquals(setOf(HomeStyle.POSTER, HomeStyle.BRIEF, HomeStyle.BANDS, HomeStyle.SPLIT), HomeStyle.entries.filter { it.dockless }.toSet())
         assertFalse(Settings(homeStyle = HomeStyle.BANDS).dockOn)
         assertTrue(Settings(homeStyle = HomeStyle.DECK).dockOn)
         assertFalse(Settings(homeStyle = HomeStyle.DECK, showDock = false).dockOn)
@@ -94,5 +94,11 @@ class AppearanceTest {
         assertTrue(Settings(homeStyle = HomeStyle.SIGNAL).usesCard(HomeCard.CHART))
         assertFalse(Settings(homeStyle = HomeStyle.DECK).usesCard(HomeCard.CHART))
         assertTrue(Settings(homeStyle = HomeStyle.DECK).pickHomeCard(HomeStyle.DECK, 1, HomeCard.CHART).usesCard(HomeCard.CHART))
+    }
+
+    @Test fun splitBringsItsOwnIndex() {
+        val split = Settings().pickHome(HomeStyle.SPLIT)
+        assertEquals(IndexStyle.SPLIT, split.indexNow)
+        assertEquals(HomeStyle.entries.size, IndexStyle.entries.size)
     }
 }

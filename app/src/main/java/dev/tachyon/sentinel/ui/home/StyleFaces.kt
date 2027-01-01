@@ -116,6 +116,8 @@ private const val FaceScale = 1.3f
 @Composable
 fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false, scale: Float = FaceScale) {
     val c = kit.clock.value; val d = LocalDensity.current
+    // SPLIT's faces are drawn at their own size for its card
+    if (face.home == HomeStyle.SPLIT) return Box(modifier.fillMaxWidth()) { SplitFace(kit, face, c) }
     Box(if (wrap) modifier else modifier.fillMaxWidth()) { CompositionLocalProvider(LocalDensity provides Density(d.density * scale, d.fontScale)) {
         when (face) {
             StyleFace.STACKED -> Stacked(c)
@@ -155,6 +157,7 @@ fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wra
             StyleFace.ROWS -> Rows(c)
             StyleFace.TIMELINE -> Timeline(kit, c)
             StyleFace.ACCENT_BAND -> AccentBand(kit, c)
+            StyleFace.FLAP, StyleFace.PILLS, StyleFace.RINGS, StyleFace.CARDS, StyleFace.HORIZON, StyleFace.STICKER -> Unit
         }
     } }
 }

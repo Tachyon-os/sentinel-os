@@ -19,6 +19,7 @@ class StyleFaceTest {
         val s = Settings()
         assertEquals(StyleFace.CARD, s.faceOf(HomeStyle.DECK))
         assertEquals(StyleFace.STACK, s.faceOf(HomeStyle.POSTER))
+        assertEquals(StyleFace.FLAP, s.faceOf(HomeStyle.SPLIT))
         assertNull(s.faceOf(HomeStyle.SENTINEL))
         val picked = s.pickFace(StyleFace.TICKET).pickFace(StyleFace.SWEEP)
         assertEquals(StyleFace.TICKET, picked.faceOf(HomeStyle.DECK))

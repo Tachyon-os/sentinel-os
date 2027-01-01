@@ -14,6 +14,8 @@ enum class StyleFace(val home: HomeStyle, val title: String, val seconds: Boolea
     NOTE(HomeStyle.BRIEF, "NOTE"), WATCH(HomeStyle.BRIEF, "WATCH"), ODOMETER(HomeStyle.BRIEF, "ODOMETER"),
     BAND_STACK(HomeStyle.BANDS, "BIG"), DAY_FILL(HomeStyle.BANDS, "DAY FILL"), BLOCKS(HomeStyle.BANDS, "BLOCKS"),
     ROWS(HomeStyle.BANDS, "ROWS", true), TIMELINE(HomeStyle.BANDS, "TIMELINE"), ACCENT_BAND(HomeStyle.BANDS, "ACCENT", true),
+    FLAP(HomeStyle.SPLIT, "FLAP", true), PILLS(HomeStyle.SPLIT, "PILLS", true), RINGS(HomeStyle.SPLIT, "RINGS", true),
+    CARDS(HomeStyle.SPLIT, "CARDS", true), HORIZON(HomeStyle.SPLIT, "HORIZON"), STICKER(HomeStyle.SPLIT, "STICKER"),
 }
 
 /** [h]'s six faces; SENTINEL has its own fifteen and none here. */

@@ -4,10 +4,10 @@ package dev.tachyon.sentinel.data
  * The home's layout, picked in APPEARANCE (07). SENTINEL is the home every switch on the HOME page shapes;
  * the others bring their own layout and keep the header, the dock and the gestures.
  */
-enum class HomeStyle { SENTINEL, CLASSIC, SIGNAL, DECK, POSTER, BRIEF, BANDS }
+enum class HomeStyle { SENTINEL, CLASSIC, SIGNAL, DECK, POSTER, BRIEF, BANDS, SPLIT }
 
 /** The INDEX's layout. Each home has one made for it, in the same place in the list (POSTER's is COLUMNS). DASH left on 25 Dec: a phone that had it loads SENTINEL. */
-enum class IndexStyle { SENTINEL, CLASSIC, SIGNAL, DECK, COLUMNS, BRIEF, BANDS }
+enum class IndexStyle { SENTINEL, CLASSIC, SIGNAL, DECK, COLUMNS, BRIEF, BANDS, SPLIT }
 
 /** The INDEX made for this home. */
 val HomeStyle.index get() = IndexStyle.entries[ordinal]
@@ -23,6 +23,7 @@ fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.POSTER -> listOf(Readout.PWR, Readout.WX, Readout.NOTIF, Readout.NEXT, Readout.RAIN, null)
     HomeStyle.BRIEF -> listOf(Readout.WX, Readout.PWR, Readout.NOTIF)
     HomeStyle.BANDS -> listOf(Readout.DAY, Readout.PWR, Readout.WX, Readout.NEXT, Readout.STEPS, Readout.NOTIF)
+    HomeStyle.SPLIT -> listOf(Readout.PWR, Readout.WX)
     HomeStyle.SENTINEL -> emptyList()
 }
 
@@ -47,7 +48,7 @@ fun defaultCards(h: HomeStyle): List<HomeCard> = when (h) {
     HomeStyle.SIGNAL -> listOf(HomeCard.ORB, HomeCard.CHART)
     HomeStyle.DECK -> listOf(HomeCard.PLAYER, HomeCard.WEATHER)
     HomeStyle.BRIEF, HomeStyle.BANDS -> listOf(HomeCard.PLAYER)
-    HomeStyle.SENTINEL, HomeStyle.CLASSIC, HomeStyle.POSTER -> emptyList()
+    HomeStyle.SENTINEL, HomeStyle.CLASSIC, HomeStyle.POSTER, HomeStyle.SPLIT -> emptyList()
 }
 
 /** What a card on [h] can be: every shared card, plus the home's own. */
@@ -63,8 +64,8 @@ fun Settings.pickHomeCard(h: HomeStyle, i: Int, c: HomeCard): Settings =
 /** Whether the home in use shows [c], so its data only loads when something shows it. */
 fun Settings.usesCard(c: HomeCard) = c in cardsOf(homeStyle)
 
-/** POSTER, BRIEF and BANDS fill the screen down to the UNITS handle, so they turn the dock off by themselves. */
-val HomeStyle.dockless get() = this == HomeStyle.POSTER || this == HomeStyle.BRIEF || this == HomeStyle.BANDS
+/** POSTER, BRIEF, BANDS and SPLIT fill the screen down to the UNITS handle, so they turn the dock off by themselves. */
+val HomeStyle.dockless get() = this == HomeStyle.POSTER || this == HomeStyle.BRIEF || this == HomeStyle.BANDS || this == HomeStyle.SPLIT
 
 /** The INDEX in use: the home's own while MATCH THE HOME is on, else the one picked. */
 val Settings.indexNow get() = if (matchIndex) homeStyle.index else indexStyle
