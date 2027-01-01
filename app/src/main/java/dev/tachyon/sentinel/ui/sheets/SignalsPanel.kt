@@ -630,9 +630,11 @@ private fun CountTiles(signals: List<Signal>, picked: SignalKind, onPick: (Signa
         SignalKind.entries.forEach { k ->
             val n = signals.count { it.isOf(k) }; val on = k == picked
             val shape = RoundedCornerShape(16.dp)
-            HudButton({ onPick(k) }, Modifier.weight(1f).graphicsLayer { alpha = if (n == 0 && !on) .45f else 1f }.softPanel(16.dp)
-                .then(if (on) Modifier.border(1.5.dp, t.fg, shape) else Modifier).semantics { selected = on }.testTag("count_${k.name}"), label = "Show ${k.name.lowercase()}") {
-                Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // picked: the fill sits inside the ring, so none of it shows past the ring's rounded corners
+            val tile = if (on) Modifier.border(1.5.dp, t.fg, shape).padding(1.5.dp).clip(RoundedCornerShape(14.5.dp)).background(softFill()) else Modifier.softPanel(16.dp)
+            HudButton({ onPick(k) }, Modifier.weight(1f).graphicsLayer { alpha = if (n == 0 && !on) .45f else 1f }.then(tile)
+                .semantics { selected = on }.testTag("count_${k.name}"), label = "Show ${k.name.lowercase()}") {
+                Column(Modifier.fillMaxWidth().padding(if (on) 7.5.dp else 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LitIcon(icons.getValue(k), 24.dp, hot = k == SignalKind.MISSED && n > 0)
                     HudText(n.toString().padStart(2, '0'), size = 18.sp, display = true, spacing = 0.em)
                     HudText(k.name, size = 7.sp, color = t.dim, spacing = 0.14.em)
