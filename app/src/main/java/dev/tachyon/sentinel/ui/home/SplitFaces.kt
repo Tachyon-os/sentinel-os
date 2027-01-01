@@ -141,22 +141,28 @@ private fun Flaps(c: ClockState) = Column(Modifier.fillMaxWidth().padding(top = 
 @Composable
 private fun Flap(d: Char, w: Dp, h: Dp, size: TextUnit, delay: Int) {
     val motion = LocalMotion.current
-    var was by remember { mutableStateOf(d) }
-    val flip = remember { Animatable(1f) }
+    // [shown] is the digit the tile shows whole; while [busy] it turns from [shown] to [d]
+    var shown by remember { mutableStateOf(d) }
+    var busy by remember { mutableStateOf(false) }
+    val flip = remember { Animatable(0f) }
     LaunchedEffect(d) {
-        if (d == was) return@LaunchedEffect
-        if (motion) { flip.snapTo(0f); flip.animateTo(1f, tween(520, delay, LinearEasing)) }
-        was = d
+        if (d == shown) return@LaunchedEffect
+        if (!motion) { shown = d; return@LaunchedEffect }
+        // reset before turning busy, so the tile never draws a finished flip of the new digit first
+        flip.snapTo(0f); busy = true
+        flip.animateTo(1f, tween(520, delay, LinearEasing))
+        shown = d; busy = false
     }
-    // only the half that turns changes from frame to frame; which halves show changes twice a flip
-    val turning by remember { derivedStateOf { if (flip.value < .5f) 0 else if (flip.value < 1f) 1 else 2 } }
-    // a new digit that hasn't started turning yet still shows the old one whole, so it never flashes the new one first
-    val phase = if (d != was && turning == 2) 0 else turning
+    val firstHalf by remember { derivedStateOf { flip.value < .5f } }
     Box(Modifier.size(w, h)) {
-        Half(d, true, w, h, size)
-        Half(if (phase < 2) was else d, false, w, h, size)
-        if (phase == 0) Half(was, true, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); rotationX = if (flip.value >= 1f) 0f else -180f * flip.value; cameraDistance = 14f * density })
-        else if (phase == 1) Half(d, false, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 0f); rotationX = 180f * (1f - flip.value); cameraDistance = 14f * density })
+        if (!busy) { Half(shown, true, w, h, size); Half(shown, false, w, h, size) }
+        else {
+            // the new top waits behind the old top falling forward; then the new bottom swings down over the old one
+            Half(d, true, w, h, size)
+            Half(shown, false, w, h, size)
+            if (firstHalf) Half(shown, true, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 1f); rotationX = -180f * flip.value; cameraDistance = 14f * density })
+            else Half(d, false, w, h, size, Modifier.graphicsLayer { transformOrigin = TransformOrigin(.5f, 0f); rotationX = 180f * (1f - flip.value); cameraDistance = 14f * density })
+        }
     }
 }
 
