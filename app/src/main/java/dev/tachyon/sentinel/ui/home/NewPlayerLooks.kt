@@ -1,7 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.windowHeightDp
+import dev.tachyon.sentinel.ui.isWide
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -359,7 +360,7 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
     fun level(y: Float) = ((glass[1] - y) / (glass[1] - glass[0] - 20.dp.value * glass[3])).coerceIn(0f, 1f)
     LookHeader(track, onClose)
     // sideways the glass stands at full height on the left, with the name and controls beside it
-    val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }; val tall = LocalConfiguration.current.screenHeightDp
+    val wide = isWide(); val tall = windowHeightDp()
     val glassView: @Composable (Modifier) -> Unit = { mod ->
     Viz(s ?: Settings(), track.playing, mod.testTag("vial")
         .pointerInput(seek) { detectDragGestures(onDragStart = { o -> if (seek != null && o.y > glass[0]) drag = level(o.y) }, onDragEnd = { drag?.let { seek?.invoke(it) }; drag = null }, onDragCancel = { drag = null }) { c, _ -> if (drag != null) drag = level(c.position.y) } }

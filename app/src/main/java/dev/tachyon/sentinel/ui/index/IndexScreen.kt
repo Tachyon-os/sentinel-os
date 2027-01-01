@@ -1,6 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
-import androidx.compose.ui.platform.LocalConfiguration
+import dev.tachyon.sentinel.ui.isWide
 import androidx.compose.foundation.lazy.items
 import dev.tachyon.sentinel.data.runsOf
 import dev.tachyon.sentinel.data.letterOf
@@ -243,7 +243,7 @@ fun IndexScreen(
         val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
         val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
         // ICONS ONLY: the headers and rows of icons the list shows, worked out once
-        val per = across(IconsPerRow, LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp })
+        val per = across(IconsPerRow, isWide())
         val iconRows = remember(loose, s, per) { if (!s.iconsOnly) emptyList() else runsOf(loose, s).flatMap { (head, run) -> (if (head != null) listOf(head to emptyList<AppEntry>()) else emptyList()) + run.chunked(per).map { null to it } } }
         // where each letter sits in the list, for the strip: an app's row, or the row of icons it is in
         val letters = remember(loose, s.labels, folders.size, iconRows) {

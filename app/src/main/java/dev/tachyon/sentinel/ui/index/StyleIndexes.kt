@@ -1,5 +1,5 @@
 package dev.tachyon.sentinel.ui.index
-import androidx.compose.ui.platform.LocalConfiguration
+import dev.tachyon.sentinel.ui.isWide
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
@@ -184,7 +184,7 @@ fun StyledIndex(
         armed = false; launch(target.key)
     }
     val kit = IndexKit(apps, list, s, uses, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus,
-        LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp })
+        isWide())
     Box(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)

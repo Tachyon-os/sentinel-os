@@ -1,6 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
-import androidx.compose.ui.platform.LocalConfiguration
+import dev.tachyon.sentinel.ui.isWide
 import kotlin.math.roundToInt
 
 import dev.tachyon.sentinel.data.ScreenFilter
@@ -200,7 +200,7 @@ fun SystemConfig(
     // SEARCH can open a section, or the list already searching
     var open by rememberSaveable { mutableStateOf(startAt?.takeIf { it != "APPEARANCE" }) }
     // sideways: the list on the left and the open section on the right, so a section is always open
-    val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+    val wide = isWide()
     LaunchedEffect(wide) { if (wide && open == null) open = "DISPLAY" }
     BackHandler(open != null && !wide) { open = null }
     var search by rememberSaveable { mutableStateOf(startSearch) }

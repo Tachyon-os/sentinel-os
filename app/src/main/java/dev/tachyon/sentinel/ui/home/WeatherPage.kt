@@ -1,6 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
-import androidx.compose.ui.platform.LocalConfiguration
+import dev.tachyon.sentinel.ui.isWide
 import dev.tachyon.sentinel.ui.theme.LocalPt
 import dev.tachyon.sentinel.data.voiceLines
 import dev.tachyon.sentinel.data.nextTile
@@ -130,7 +130,7 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
         }
         val a = atmos; val w = a?.weather
         // sideways the page splits in two: the sky on the left, the hours, week and tiles on the right
-        val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+        val wide = isWide()
         val pane: @Composable (Modifier, Int) -> Unit = { m, part ->
         Column(m.verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (a == null || w == null) {
