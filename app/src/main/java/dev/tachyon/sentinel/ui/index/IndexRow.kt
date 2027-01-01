@@ -74,10 +74,10 @@ fun IndexRow(
 
 /** ICONS ONLY: a row of up to [IconsPerRow] apps as icons alone; a tap opens one, a hold its menu, where its name shows. */
 @Composable
-fun IconRow(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onLaunch: (String) -> Unit, onHold: (String) -> Unit) {
+fun IconRow(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onLaunch: (String) -> Unit, onHold: (String) -> Unit, per: Int = IconsPerRow) {
     val size = s.indexIconSize.dp.dp
     Row(Modifier.fillMaxWidth().padding(vertical = Gap.S), Arrangement.SpaceBetween) {
-        for (i in 0 until IconsPerRow) Box(Modifier.size(size + 12.dp), Alignment.Center) {
+        for (i in 0 until per) Box(Modifier.size(size + 12.dp), Alignment.Center) {
             val a = apps.getOrNull(i) ?: return@Box
             HudButton({ onLaunch(a.key) }, Modifier.size(size + 12.dp).testTag("iconOnly_${a.key}"), label = a.label(s), onLongClick = { onHold(a.key) }) {
                 Box(Modifier.size(size + 12.dp), Alignment.Center) {
@@ -88,6 +88,9 @@ fun IconRow(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (
         }
     }
 }
+
+/** How many columns fit: [n] upright, about 7/4 as many sideways. */
+fun across(n: Int, wide: Boolean) = if (wide) n * 7 / 4 else n
 
 /** How many icons share a row when ICONS ONLY is on. */
 const val IconsPerRow = 5

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.platform.LocalConfiguration
 import dev.tachyon.sentinel.ui.theme.LocalPt
 import dev.tachyon.sentinel.data.voiceLines
 import dev.tachyon.sentinel.data.nextTile
@@ -128,9 +129,12 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
             names.forEachIndexed { i, n -> Chip(if (i == 0) here?.place?.ifBlank { "HERE" } ?: "HERE" else n, i == pick, if (i == 0) Lucide.NAVIGATION else Lucide.MAP_PIN, "wxPlace_$i") { pick = i } }
         }
         val a = atmos; val w = a?.weather
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // sideways the page splits in two: the sky on the left, the hours, week and tiles on the right
+        val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+        val pane: @Composable (Modifier, Int) -> Unit = { m, part ->
+        Column(m.verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (a == null || w == null) {
-                Column(Modifier.fillMaxWidth().softPanel(22.dp).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                if (part != 1) Column(Modifier.fillMaxWidth().softPanel(22.dp).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                     LitIcon(Lucide.CLOUD)
                     HudText(if (pick == 0) "NO WEATHER YET · TYPE A CITY IN ATMOS OR ALLOW LOCATION" else "LOOKING UP $place…", size = 8.sp, color = t.dim, spacing = 0.16.em, maxLines = 2)
                 }
@@ -141,7 +145,7 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
             val lines = voiceLines(w, s.wxVoice, night, pt)
             val line = lines[said % lines.size]; val next = { said += 1 }
             val hasHours = w.hourTemps.size >= 24
-            when (look) {
+            if (part != 1) when (look) {
                 WeatherLook.CARDS -> SkyCard(w, a.place)
                 WeatherLook.BIG_SKY -> BigSky(w)
                 WeatherLook.SPEAK -> SpeakHero(w, night, line, next)
@@ -153,6 +157,7 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
                     { q -> answer(q, w, LocalTime.now().hour, u, s.wxVoice, pt) }, { q -> asked = if (q == null) emptyList() else asked + q.name }) { if (hasHours) Hours(w) }
                 WeatherLook.STACK -> StackHero(w, night, line, next, s.wxTiles, a.air?.aqi, u) { i -> onUpdate { it.copy(wxTiles = nextTile(it.wxTiles, i)) } }
             }
+            if (part == 0) return@Column
             Label("RAIN SOON", if (w.rainSlots.isNotEmpty()) "NEXT 3 H" else null)
             RainSoon(w.rainSlots.map { it.second })
             if (hasHours && look != WeatherLook.DIAL && look != WeatherLook.CHAT) { Label("TODAY", null); Hours(w) }
@@ -171,6 +176,8 @@ fun WeatherPage(here: Atmos?, s: Settings, onClose: () -> Unit, onDetail: (Reado
             if (w.sunrise > 0 && w.sunset > w.sunrise) Sun(w.sunrise, w.sunset)
             HudText("${a.source} · UPDATED EVERY 15 MIN", Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.M), size = 7.sp, color = t.dim, spacing = 0.18.em)
         }
+        }
+        if (wide) Row(Modifier.weight(1f)) { pane(Modifier.weight(1f), 0); pane(Modifier.weight(1f), 1) } else pane(Modifier.weight(1f), 2)
     }
     }
     }

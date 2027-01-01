@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.items
 import dev.tachyon.sentinel.data.runsOf
 import dev.tachyon.sentinel.data.letterOf
@@ -242,7 +243,8 @@ fun IndexScreen(
         val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
         val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
         // ICONS ONLY: the headers and rows of icons the list shows, worked out once
-        val iconRows = remember(loose, s) { if (!s.iconsOnly) emptyList() else runsOf(loose, s).flatMap { (head, run) -> (if (head != null) listOf(head to emptyList<AppEntry>()) else emptyList()) + run.chunked(IconsPerRow).map { null to it } } }
+        val per = across(IconsPerRow, LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp })
+        val iconRows = remember(loose, s, per) { if (!s.iconsOnly) emptyList() else runsOf(loose, s).flatMap { (head, run) -> (if (head != null) listOf(head to emptyList<AppEntry>()) else emptyList()) + run.chunked(per).map { null to it } } }
         // where each letter sits in the list, for the strip: an app's row, or the row of icons it is in
         val letters = remember(loose, s.labels, folders.size, iconRows) {
             if (s.iconsOnly) buildMap { iconRows.forEachIndexed { i, (_, run) -> run.forEach { a -> putIfAbsent(letterOf(a.label(s)), i + folders.size) } } }
@@ -261,7 +263,7 @@ fun IndexScreen(
             // ICONS ONLY: the apps as rows of icons; the letter and kind headers still split them
             if (s.iconsOnly) items(iconRows, contentType = { if (it.second.isEmpty()) "head" else "icons" }) { (head, run) ->
                 if (head != null) Caption(head, Modifier.padding(top = Gap.M, bottom = Gap.Xs), color = LocalAccent.current)
-                else IconRow(run, s, alerts, icon, launch) { dismiss(); onHold(it) }
+                else IconRow(run, s, alerts, icon, launch, { dismiss(); onHold(it) }, per)
             }
             else itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)

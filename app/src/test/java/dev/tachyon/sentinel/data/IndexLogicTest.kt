@@ -336,4 +336,10 @@ class IndexLogicTest {
         assertEquals(RowSize.NORMAL, s.idx.rowSize)
         assertEquals("Gmail", gmail.written(s))
     }
+
+    @Test fun sidewaysGridsGetAboutSevenQuartersTheColumns() {
+        assertEquals(5, dev.tachyon.sentinel.ui.index.across(5, false))
+        assertEquals(8, dev.tachyon.sentinel.ui.index.across(5, true))
+        assertEquals(1, dev.tachyon.sentinel.ui.index.across(1, true))
+    }
 }

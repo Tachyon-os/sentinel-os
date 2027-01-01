@@ -42,7 +42,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // STANDBY only turns plain home sideways: the INDEX, settings or a sheet stay upright
             kotlinx.coroutines.flow.combine(vm.ui.map { Triple(it.settings.rotate, it.settings.standby, it.nav == Nav()) }, dev.tachyon.sentinel.system.Battery.state.map { it?.charging == true }) { (rotate, standby, home), charging ->
-                rotate || (standby && charging && home)
+                // tablets always turn; phones when ROTATE is on, or as the bedside clock
+                rotate || resources.configuration.smallestScreenWidthDp >= 600 || (standby && charging && home)
             }.distinctUntilChanged().collect {
                 requestedOrientation = if (it) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }

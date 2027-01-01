@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -356,11 +358,14 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
     val glass = remember { FloatArray(4) }
     fun level(y: Float) = ((glass[1] - y) / (glass[1] - glass[0] - 20.dp.value * glass[3])).coerceIn(0f, 1f)
     LookHeader(track, onClose)
-    Viz(s ?: Settings(), track.playing, Modifier.fillMaxWidth().height(480.dp).testTag("vial")
+    // sideways the glass stands at full height on the left, with the name and controls beside it
+    val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }; val tall = LocalConfiguration.current.screenHeightDp
+    val glassView: @Composable (Modifier) -> Unit = { mod ->
+    Viz(s ?: Settings(), track.playing, mod.testTag("vial")
         .pointerInput(seek) { detectDragGestures(onDragStart = { o -> if (seek != null && o.y > glass[0]) drag = level(o.y) }, onDragEnd = { drag?.let { seek?.invoke(it) }; drag = null }, onDragCancel = { drag = null }) { c, _ -> if (drag != null) drag = level(c.position.y) } }
         .pointerInput(Unit) { detectTapGestures { o -> if (o.y < glass[0] && o.y > glass[0] - 50.dp.toPx() && kotlin.math.abs(o.x - glass[2]) < 50.dp.toPx()) media(MediaAction.TOGGLE) } },
         preview, bands = 32) { l, _, _ ->
-        val dp = density; val vw = 108 * dp; val vx = size.width / 2 - vw / 2; val vt = 124 * dp; val vb = size.height - 24 * dp; val time = now()
+        val dp = density; val vw = 108 * dp; val vx = size.width / 2 - vw / 2; val vt = (if (wide) 64 else 124) * dp; val vb = size.height - 24 * dp; val time = now()
         glass[0] = vt; glass[1] = vb; glass[2] = size.width / 2; glass[3] = dp
         val lvl = vb - (vb - vt - 20 * dp) * p; val amp = (3 + l.avg(0, 4) * 14) * dp
         drawRoundRect(Color(0xFF8A6A4A), Offset(vx + 14 * dp, vt - 44 * dp), Size(vw - 28 * dp, 46 * dp), CornerRadius(8 * dp))
@@ -379,10 +384,12 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
         }
         drawPath(shape, Color.White.copy(alpha = .35f), style = Stroke(2 * dp))
         // the name big over the cork, up to two lines; the paper label on the glass keeps the artist
+        if (!wide) {
         val nameW = (size.width - 48 * dp).toInt()
         val name = m.measure(track.title.ifBlank { "--" }.uppercase(), TextStyle(fontFamily = display, fontSize = 20.sp, color = t.fg, textAlign = TextAlign.Center, lineHeight = 23.sp),
             TextOverflow.Ellipsis, maxLines = 2, constraints = Constraints.fixedWidth(nameW))
         drawText(name, topLeft = Offset(24 * dp, vt - 54 * dp - name.size.height))
+        }
         drawRoundRect(Color(0xFFEFE9DD), Offset(vx + 10 * dp, vt + 40 * dp), Size(vw - 20 * dp, 30 * dp), CornerRadius(4 * dp))
         val by = m.measure(track.artist.uppercase().ifBlank { "--" }, TextStyle(fontFamily = font, fontSize = 7.sp, color = Color(0xFF555555), letterSpacing = .16.em),
             TextOverflow.Ellipsis, maxLines = 1, constraints = Constraints(maxWidth = (vw - 28 * dp).toInt()))
@@ -394,11 +401,27 @@ internal fun ColumnScope.VialPlayer(track: Track, onMedia: (MediaAction) -> Unit
         drawLine(a, Offset(vx - 8 * dp, lvl), Offset(vx - 2 * dp, lvl), dp)
         if (!track.playing) label(m, "PAUSED", Offset(size.width / 2 - 22 * dp, vt + 80 * dp), t.dim, 8f, font)
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        Control(MediaAction.PREV, track.playing, 52.dp, onMedia, round = true)
-        Control(MediaAction.TOGGLE, track.playing, 52.dp, onMedia, filled = true, round = true)
-        Control(MediaAction.NEXT, track.playing, 52.dp, onMedia, round = true)
     }
-    Caption("TAP THE CORK TO PAUSE · DRAG TO SEEK")
-    OpenApp(track, onOpen)
+    val controls: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Control(MediaAction.PREV, track.playing, 52.dp, onMedia, round = true)
+            Control(MediaAction.TOGGLE, track.playing, 52.dp, onMedia, filled = true, round = true)
+            Control(MediaAction.NEXT, track.playing, 52.dp, onMedia, round = true)
+        }
+    }
+    if (wide) Row(Modifier.fillMaxWidth().height((tall - 120).coerceIn(260, 480).dp), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
+        glassView(Modifier.weight(1f).fillMaxHeight())
+        Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            HudText(track.title.ifBlank { "--" }.uppercase(), size = 22.sp, display = true, spacing = 0.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = 25.sp))
+            HudText(track.artist.uppercase(), size = 9.sp, color = t.dim, spacing = 0.2.em, raw = true)
+            controls()
+            Caption("TAP THE CORK TO PAUSE · DRAG TO SEEK")
+            OpenApp(track, onOpen)
+        }
+    } else {
+        glassView(Modifier.fillMaxWidth().height(480.dp))
+        controls()
+        Caption("TAP THE CORK TO PAUSE · DRAG TO SEEK")
+        OpenApp(track, onOpen)
+    }
 }

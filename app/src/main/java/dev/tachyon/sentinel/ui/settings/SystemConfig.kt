@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlin.math.roundToInt
 
 import dev.tachyon.sentinel.data.ScreenFilter
@@ -198,11 +199,15 @@ fun SystemConfig(
     // the open section, or null for the list; back closes the section first
     // SEARCH can open a section, or the list already searching
     var open by rememberSaveable { mutableStateOf(startAt?.takeIf { it != "APPEARANCE" }) }
-    BackHandler(open != null) { open = null }
+    // sideways: the list on the left and the open section on the right, so a section is always open
+    val wide = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+    LaunchedEffect(wide) { if (wide && open == null) open = "DISPLAY" }
+    BackHandler(open != null && !wide) { open = null }
     var search by rememberSaveable { mutableStateOf(startSearch) }
     val list = rememberLazyListState(); val page = remember(open) { LazyListState() }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
-        if (open == null) Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
+    val listing = open == null || wide
+    val top: @Composable () -> Unit = {
+        if (listing) Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
@@ -211,7 +216,7 @@ fun SystemConfig(
         }
         val keyboard = LocalSoftwareKeyboardController.current
         val well = RoundedCornerShape(6.dp)
-        if (open == null) BasicTextField(
+        if (listing) BasicTextField(
             search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = Gap.Page).height(44.dp).clip(well).background(t.panel).border(1.dp, t.line(.14f), well).testTag("settingsSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -227,9 +232,10 @@ fun SystemConfig(
                 }
             },
         )
-        CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
-        LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
-            if (open == null && search.isBlank()) item {
+    }
+    // showList: the section tiles on top and the creator card at the foot; else only what's open (or matches the search)
+    val sections: androidx.compose.foundation.lazy.LazyListScope.(Boolean) -> Unit = { showList ->
+            if (showList && search.isBlank()) item {
                 SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "APPEARANCE" -> looks = true; "VISUALIZER" -> viz = true; else -> open = title } }
             }
             item { Display(s, onUpdate) }
@@ -377,8 +383,24 @@ fun SystemConfig(
             item { Section("21", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
             item { Section("22", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
             item { Section("23", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
-            if (open == null) item { CreatorCard() }
-        }
+            if (showList) item { CreatorCard() }
+    }
+    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
+        if (wide) Row(Modifier.fillMaxSize()) {
+            Column(Modifier.width(300.dp).fillMaxHeight()) {
+                top()
+                CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(null) { open = it }) {
+                    LazyColumn(Modifier.weight(1f), list, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) { sections(true) }
+                }
+            }
+            CompositionLocalProvider(LocalSettingsSearch provides "", LocalSettingsNav provides SettingsNav(open) { open = it ?: "DISPLAY" }) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight(), page, PaddingValues(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl)) { sections(false) }
+            }
+        } else {
+            top()
+            CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
+                LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) { sections(open == null) }
+            }
         }
     }
 }

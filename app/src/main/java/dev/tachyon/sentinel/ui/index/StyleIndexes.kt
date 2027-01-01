@@ -1,4 +1,5 @@
 package dev.tachyon.sentinel.ui.index
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
@@ -153,6 +154,8 @@ class IndexKit(
     val apps: List<AppEntry>, val list: List<AppEntry>, val s: Settings, val uses: Map<String, Int>, val alerts: Map<String, Int>,
     val icon: (String) -> ImageBitmap?, val query: String, val onQuery: (String) -> Unit, val launch: (String) -> Unit, val hold: (String) -> Unit,
     val close: () -> Unit, val settings: () -> Unit, val update: ((Settings) -> Settings) -> Unit, val focus: FocusRequester,
+    /** Sideways: grids get about 7/4 as many columns. */
+    val wide: Boolean = false,
 )
 
 /**
@@ -180,7 +183,8 @@ fun StyledIndex(
         if (s.autoLaunchWait) delay(AUTO_LAUNCH_DELAY_MS)
         armed = false; launch(target.key)
     }
-    val kit = IndexKit(apps, list, s, uses, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
+    val kit = IndexKit(apps, list, s, uses, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus,
+        LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp })
     Box(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
@@ -305,13 +309,13 @@ private fun IndexKit.Line(a: AppEntry, size: Dp = s.indexIconSize.dp.dp, lead: S
 }
 
 /** Apps [columns] across in rows, for a lazy list. */
-private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, columns: Int, size: Dp, label: Float = 8.5f, tag: String = "all", tile: Boolean = false, lines: Int = 1) =
-    items(apps.chunked(columns), key = { row -> "$tag:${row.first().key}" }) { row ->
+private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, cols: Int, size: Dp, label: Float = 8.5f, tag: String = "all", tile: Boolean = false, lines: Int = 1) =
+    across(cols, kit.wide).let { columns -> items(apps.chunked(columns), key = { row -> "$tag:${row.first().key}" }) { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             row.forEach { with(kit) { Cell(it, size, Modifier.weight(1f), label, tile, lines) } }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
-    }
+    } }
 
 @Composable
 private fun NoMatch(kit: IndexKit) = HudText(if (kit.query.isBlank()) "NO UNITS HERE" else "NO MATCH // REFINE QUERY", Modifier.padding(vertical = 24.dp), size = 8.sp, color = LocalAccent.current, spacing = 0.2.em)
@@ -557,7 +561,7 @@ private fun ColumnsIndex(kit: IndexKit) {
     // where each letter's header sits in the list, for the A–Z strip: a header, then its rows of two
     val k = kit.s.idx
     // apps per row: two columns, one, or a row of icons with ICONS ONLY
-    val perRow = if (kit.s.iconsOnly) IconsPerRow else if (k.twoColumns) 2 else 1
+    val perRow = across(if (kit.s.iconsOnly) IconsPerRow else if (k.twoColumns) 2 else 1, kit.wide)
     val letters = remember(groups, perRow, k.letters) { var at = 0; groups.mapValues { (_, apps) -> at.also { at += (if (k.letters) 1 else 0) + (apps.size + perRow - 1) / perRow } } }
     val nameSize = when (k.columnsSize) { NameSize.S -> 9.sp; NameSize.M -> 10.5.sp; NameSize.L -> 13.sp }
     val listState = rememberLazyListState()
