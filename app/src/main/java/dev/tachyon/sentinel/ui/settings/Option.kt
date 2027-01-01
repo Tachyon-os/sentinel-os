@@ -454,9 +454,10 @@ fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: Strin
                 .drawBehind {
                     val h = (34 + 6 * swell).dp.toPx(); val top = (size.height - h) / 2; val r = CornerRadius(h / 2)
                     drawRoundRect(t.line(.1f), Offset(0f, top), Size(size.width, h), r)
-                    val fill = (pos.value * size.width).coerceIn(h, size.width)
-                    drawRoundRect(accent, Offset(0f, top), Size(fill, h), r)
                     val text = measurer.measure("$value$unit", TextStyle(fontFamily = font, fontSize = 11.sp, color = ink))
+                    // never narrower than the value written in it
+                    val fill = (pos.value * size.width).coerceIn(maxOf(h, text.size.width + 24.dp.toPx()), size.width)
+                    drawRoundRect(accent, Offset(0f, top), Size(fill, h), r)
                     drawText(text, topLeft = Offset(maxOf(fill - 12.dp.toPx() - text.size.width, (h - text.size.width) / 2), size.height / 2 - text.size.height / 2))
                 },
         )
