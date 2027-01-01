@@ -24,6 +24,8 @@ data class IndexKnobs(
     // SENTINEL
     val rowSize: RowSize = RowSize.NORMAL, val letterHeads: Boolean = false, val dividers: Boolean = false, val signalCounts: Boolean = true,
     // CLASSIC
+    /** APP ICONS for CLASSIC, SIGNAL, DECK and BRIEF (SENTINEL, COLUMNS and BANDS keep their own). */
+    val gridIcons: Boolean = true,
     val classicCols: Int = 4, val tiles: Boolean = false, val twoLines: Boolean = false, val byKind: Boolean = false, val newUnits: Boolean = true,
     // SIGNAL
     val useRange: UseRange = UseRange.ALL, val letterWheel: Boolean = true, val useBars: Boolean = true, val unused: Unused = Unused.SHOW, val rankNumbers: Boolean = false,
@@ -50,4 +52,12 @@ fun usesIn(range: UseRange, all: Map<String, Int>, log: Map<String, Int>, today:
         if (day in from..today) out.merge(k.substringAfter('|'), n, Int::plus)
     }
     return out
+}
+
+/** APP ICONS for an INDEX style: each style keeps its own default (SENTINEL starts without icons). */
+fun Settings.appIcons(style: IndexStyle) = when (style) { IndexStyle.SENTINEL -> indexIcons; IndexStyle.COLUMNS -> idx.columnsIcons; IndexStyle.BANDS -> idx.bandsIcons; else -> idx.gridIcons }
+
+fun Settings.withAppIcons(style: IndexStyle, on: Boolean) = when (style) {
+    IndexStyle.SENTINEL -> copy(indexIcons = on); IndexStyle.COLUMNS -> copy(idx = idx.copy(columnsIcons = on))
+    IndexStyle.BANDS -> copy(idx = idx.copy(bandsIcons = on)); else -> copy(idx = idx.copy(gridIcons = on))
 }

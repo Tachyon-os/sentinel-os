@@ -342,4 +342,13 @@ class IndexLogicTest {
         assertEquals(8, dev.tachyon.sentinel.ui.index.across(5, true))
         assertEquals(1, dev.tachyon.sentinel.ui.index.across(1, true))
     }
+
+    @Test fun appIconsBelongToEachStyle() {
+        val s = Settings()
+        assertEquals(false, s.appIcons(IndexStyle.SENTINEL))
+        assertEquals(true, s.appIcons(IndexStyle.CLASSIC))
+        assertEquals(false, s.withAppIcons(IndexStyle.CLASSIC, false).appIcons(IndexStyle.DECK))
+        assertEquals(true, s.withAppIcons(IndexStyle.SENTINEL, true).indexIcons)
+        assertEquals(false, s.withAppIcons(IndexStyle.COLUMNS, false).idx.columnsIcons)
+    }
 }

@@ -284,7 +284,7 @@ private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, 
     val t = LocalTokens.current
     HudButton({ launch(a.key) }, modifier.then(if (tile) Modifier.padding(3.dp).softPanel(16.dp) else Modifier), label = a.label(s), onLongClick = { hold(a.key) }) {
         Column(Modifier.padding(vertical = if (tile) 8.dp else 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box {
+            if (s.idx.gridIcons || s.iconsOnly) Box {
                 AppIcon(a.key, s, icon, size)
                 alerts[a.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp)) }
             }
@@ -300,7 +300,7 @@ private fun IndexKit.Line(a: AppEntry, size: Dp = s.indexIconSize.dp.dp, lead: S
     HudButton({ launch(a.key) }, Modifier.fillMaxWidth().height(size + 14.dp), label = a.label(s), onLongClick = { hold(a.key) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (lead != null) HudText(lead, Modifier.width(18.dp), size = 9.sp, color = LocalTokens.current.dim, display = true, raw = true)
-            AppIcon(a.key, s, icon, size)
+            if (s.idx.gridIcons) AppIcon(a.key, s, icon, size)
             HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true, scroll = false)
             alerts[a.key]?.let { Badge(it) }
             end()

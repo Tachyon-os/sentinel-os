@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.withAppIcons
+import dev.tachyon.sentinel.data.appIcons
 import dev.tachyon.sentinel.data.WxVoice
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.data.IndexStyle
@@ -1273,11 +1275,14 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     IndexSample(s, apps)
     Caption("YOUR INDEX · ${style.name}", Modifier.align(Alignment.CenterHorizontally))
     Group("ALL STYLES") {
-        ToggleRow("ICONS ONLY", s.iconsOnly, Modifier.testTag("iconsOnly"), hint = when {
-            !s.iconsOnly -> "NO NAMES UNDER THE APPS, JUST THEIR ICONS"
-            style == IndexStyle.COLUMNS || style == IndexStyle.BANDS -> "${style.name} · NAMES BY DESIGN · THIS TURNS IT INTO A GRID OF ICONS"
-            else -> "ON · HOLD AN APP TO SEE ITS NAME"
-        }) { v -> onUpdate { it.copy(iconsOnly = v) } }
+        // icons and names are two switches; one of them always stays on
+        ToggleRow("APP ICONS", s.appIcons(style) || s.iconsOnly, Modifier.testTag("appIcons"), hint = if (s.appIcons(style) || s.iconsOnly) "EACH APP'S ICON · PACK AND COLOR ARE SET IN ICONS (05)" else "NAMES ONLY") { v ->
+            onUpdate { it.withAppIcons(style, v).let { n -> if (!v) n.copy(iconsOnly = false) else n } } }
+        ToggleRow("APP NAMES", !s.iconsOnly, Modifier.testTag("iconsOnly"), hint = when {
+            !s.iconsOnly -> "EACH APP'S NAME · OFF LEAVES JUST THE ICONS"
+            style == IndexStyle.COLUMNS || style == IndexStyle.BANDS -> "${style.name} · NAMES BY DESIGN · OFF TURNS IT INTO A GRID OF ICONS"
+            else -> "JUST THE ICONS · HOLD AN APP TO SEE ITS NAME"
+        }) { v -> onUpdate { (if (!v) it.withAppIcons(style, true) else it).copy(iconsOnly = !v) } }
         SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (22)"; else -> null }) {
             RowLabel("SORT")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
@@ -1310,12 +1315,7 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 ToggleRow("DIVIDERS", s.idx.dividers, hint = "A THIN LINE BETWEEN ROWS") { v -> knob { it.copy(dividers = v) } }
                 ToggleRow("SIGNAL COUNTS", s.idx.signalCounts, hint = "HOW MANY SIGNALS AN APP HAS WAITING, AT THE END OF ITS ROW") { v -> knob { it.copy(signalCounts = v) } }
                 ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
-                SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                        SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
-                        SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
-                    }
-                }
+                ToggleRow("PACKAGES", s.showPkg, hint = "EACH APP'S PACKAGE NAME UNDER ITS NAME") { v -> onUpdate { it.copy(showPkg = v) } }
                 // FOCUS SEARCH: hold the strip for only that letter's apps, slide off onto one to open it
                 ToggleRow("FOCUS SEARCH", s.focusSearch, hint = when {
                     s.alphabet == AlphaMode.OFF -> "NEEDS THE ALPHABET STRIP · TURN IT ON ABOVE"
@@ -1356,7 +1356,6 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 OptionGroup("COLUMNS", choices(s.idx.twoColumns, false to "ONE", true to "TWO") { v -> knob { it.copy(twoColumns = v) } }, 2, hint = "ONE LONG LIST OR TWO SIDE BY SIDE")
                 OptionGroup("NAME SIZE", choices(s.idx.columnsSize, NameSize.S to "S", NameSize.M to "M", NameSize.L to "L") { v -> knob { it.copy(columnsSize = v) } }, 3, hint = "HOW BIG THE NAMES ARE")
                 OptionGroup("CASE", choices(s.idx.caps, true to "CAPS", false to "AS WRITTEN") { v -> knob { it.copy(caps = v) } }, 2, hint = "NAMES IN CAPITALS OR AS THE APP WRITES THEM")
-                ToggleRow("ICONS", s.idx.columnsIcons, hint = "THE APP'S ICON NEXT TO ITS NAME") { v -> knob { it.copy(columnsIcons = v) } }
                 ToggleRow("LETTERS", s.idx.letters, hint = "A BIG LETTER OVER EACH RUN OF APPS") { v -> knob { it.copy(letters = v) } }
                 if (s.idx.letters) OptionGroup("LETTER COLOR", choices(s.idx.accentLetters, true to "ACCENT", false to "PLAIN") { v -> knob { it.copy(accentLetters = v) } }, 2)
             }
@@ -1371,7 +1370,6 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 OptionGroup("NAME SIZE", choices(s.idx.bandsSize, NameSize.S to "S", NameSize.M to "M", NameSize.L to "L") { v -> knob { it.copy(bandsSize = v) } }, 3, hint = "HOW BIG THE NAMES ARE")
                 OptionGroup("SHEET", choices(s.idx.sheet, SheetColor.SOFT to "SOFT", SheetColor.INK to "INK", SheetColor.ACCENT to "ACCENT") { v -> knob { it.copy(sheet = v) } }, 3, hint = "THE SHEET'S COLOR")
                 OptionGroup("ALIGN", choices(s.idx.alignRight, false to "LEFT", true to "RIGHT") { v -> knob { it.copy(alignRight = v) } }, 2, hint = "NAMES ON THE LEFT OR THE RIGHT")
-                ToggleRow("ICONS", s.idx.bandsIcons, hint = "A SMALL ICON BEFORE EACH NAME") { v -> knob { it.copy(bandsIcons = v) } }
                 ToggleRow("KINDS", s.idx.kinds, hint = "EACH APP'S KIND AT THE END OF ITS ROW") { v -> knob { it.copy(kinds = v) } }
             }
         }
