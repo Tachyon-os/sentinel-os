@@ -291,10 +291,12 @@ private fun Horizon(kit: HomeKit, c: ClockState) {
     fun minuteOf(ms: Long?, fallback: Int) = ms?.takeIf { it > 0 }?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).let { z -> z.hour * 60 + z.minute } } ?: fallback
     val rise = minuteOf(w?.sunrise, 6 * 60); val set = minuteOf(w?.sunset, 18 * 60)
     val now = c.hour24 * 60 + c.minute
-    val f = ((now - rise).toFloat() / (set - rise).coerceAtLeast(1)).coerceIn(0f, 1f)
+    // by day the sun crosses from sunrise to sunset; by night the moon crosses from sunset to the next sunrise
+    val day = now in rise until set
+    val f = if (day) (now - rise).toFloat() / (set - rise).coerceAtLeast(1) else ((now - set + 1440) % 1440).toFloat() / (1440 - (set - rise)).coerceAtLeast(1)
     val up = intro(400, 1200)
     val drift = if (motion) rememberInfiniteTransition("clouds").animateFloat(0f, 1f, infiniteRepeatable(tween(16000), RepeatMode.Reverse), "clouds").value else .5f
-    val left = (set - now).coerceAtLeast(0)
+    val left = if (day) set - now else (rise - now + 1440) % 1440
     Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(136.dp).shadow(10.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Night)) {
         Canvas(Modifier.fillMaxSize()) {
             val W = size.width; val H = size.height; val u = H / 136f
@@ -303,7 +305,8 @@ private fun Horizon(kit: HomeKit, c: ClockState) {
             drawPath(sky, Chalk.copy(alpha = .22f), style = Stroke(1.2f * u, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * u, 5 * u))))
             // the sun on that curve, risen out of the hills as the face shows
             val x = 24 * u + (W - 48 * u) * f; val y = 104 * u - 66 * u * sin(PI * f).toFloat() + (1f - up) * 70 * u
-            drawCircle(accent.copy(alpha = .18f), 26 * u, Offset(x, y)); drawCircle(accent.copy(alpha = .3f), 17 * u, Offset(x, y)); drawCircle(Chalk, 10 * u, Offset(x, y))
+            if (day) { drawCircle(accent.copy(alpha = .18f), 26 * u, Offset(x, y)); drawCircle(accent.copy(alpha = .3f), 17 * u, Offset(x, y)); drawCircle(Chalk, 10 * u, Offset(x, y)) }
+            else { drawCircle(Chalk.copy(alpha = .08f), 20 * u, Offset(x, y)); drawCircle(Chalk, 9 * u, Offset(x, y)); drawCircle(Night, 8 * u, Offset(x + 4 * u, y - 2 * u)) }
             val dx = (drift - .5f) * 40 * u
             drawRoundRect(Chalk.copy(alpha = .14f), Offset(60 * u + dx, 36 * u), Size(34 * u, 9 * u), CornerRadius(4.5f * u))
             drawRoundRect(Chalk.copy(alpha = .14f), Offset(72 * u + dx, 30 * u), Size(20 * u, 9 * u), CornerRadius(4.5f * u))
@@ -315,7 +318,7 @@ private fun Horizon(kit: HomeKit, c: ClockState) {
         }
         Column(Modifier.padding(start = 18.dp, top = 14.dp)) {
             HudText("${c.hh}:${c.mm}", size = 44.sp, color = Chalk, display = true, spacing = (-0.04).em, raw = true)
-            HudText(if (pt) "${left / 60} H ${left % 60} MIN DE LUZ" else "${left / 60} H ${left % 60} MIN OF LIGHT", Modifier.padding(top = 5.dp), size = 7.sp, color = Chalk.copy(alpha = .6f), spacing = 0.22.em, raw = true)
+            HudText(if (day) (if (pt) "${left / 60} H ${left % 60} MIN DE LUZ" else "${left / 60} H ${left % 60} MIN OF LIGHT") else if (pt) "SOL EM ${left / 60} H ${left % 60} MIN" else "SUNRISE IN ${left / 60} H ${left % 60} MIN", Modifier.padding(top = 5.dp), size = 7.sp, color = Chalk.copy(alpha = .6f), spacing = 0.22.em, raw = true)
         }
         val under = dev.tachyon.sentinel.ui.onColor(accent)
         HudText("${(rise / 60).pad()}:${(rise % 60).pad()}", Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 6.dp), size = 6.5.sp, color = under, spacing = 0.2.em, raw = true)

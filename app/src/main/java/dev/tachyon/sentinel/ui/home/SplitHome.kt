@@ -274,8 +274,10 @@ private fun Favorites(kit: HomeKit) = Row(Modifier.fillMaxWidth()) {
                 HudText(label.uppercase(), size = 7.sp, color = t.dim, spacing = 0.18.em, raw = true, scroll = false)
             }
         }
-    kit.dock.take(3).forEach { a -> Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) } }
-    repeat(3 - kit.dock.take(3).size) { Spacer(Modifier.weight(1f)) }
+    // the dock's apps, or the ones used most while the dock is empty
+    val three = kit.dock.ifEmpty { dev.tachyon.sentinel.data.mostUsed(kit.apps, kit.s, kit.uses, 3) }.ifEmpty { kit.apps }.take(3)
+    three.forEach { a -> Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) } }
+    repeat(3 - three.size) { Spacer(Modifier.weight(1f)) }
     Spot("APPS", { kit.index(false) }, null) {
         Box(Modifier.fillMaxSize().background(card()), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
     }
