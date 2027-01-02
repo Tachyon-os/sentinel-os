@@ -157,7 +157,7 @@ private fun BandButtons(kit: HomeKit, tall: Boolean) {
         }
     Pill(Lucide.CALL, if (pt) "TELEFONE" else "PHONE", phone?.key, true)
     HudButton({ kit.index(true) }, Modifier.size(if (tall) 52.dp else 44.dp).clip(CircleShape).background(Chalk).testTag("splitSearch"), label = "Search") {
-        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.SCAN_LINE, size = 18.dp, color = Night, stroke = 2f) }
+        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.SEARCH, size = 20.dp, color = Night, stroke = 2f) }
     }
     Pill(Lucide.CAMERA, if (pt) "CÂMERA" else "CAMERA", camera?.key, false)
 }
