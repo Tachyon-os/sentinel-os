@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.ui.setTo
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -33,7 +36,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             // what the screen is, measured again whenever the configuration changes (a fold, a display size change)
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-            val device = androidx.compose.runtime.remember(cfg) { dev.tachyon.sentinel.ui.deviceOf(this@MainActivity) }
+            val kind by androidx.compose.runtime.remember { vm.ui.map { it.settings.deviceKind }.distinctUntilChanged() }.collectAsState(vm.ui.value.settings.deviceKind)
+            val device = androidx.compose.runtime.remember(cfg, kind) { dev.tachyon.sentinel.ui.deviceOf(this@MainActivity).setTo(kind) }
             androidx.compose.runtime.CompositionLocalProvider(
                 dev.tachyon.sentinel.ui.LocalDevice provides device,
                 dev.tachyon.sentinel.ui.home.LocalAppIcon provides { k, st -> vm.repo.icon(k, st.iconPack, st.customIcons[k]) },
@@ -45,9 +49,10 @@ class MainActivity : ComponentActivity() {
         // upright unless ROTATE is on, or STANDBY is on and the phone is charging, so it can turn sideways into the bedside clock
         lifecycleScope.launch {
             // STANDBY only turns plain home sideways: the INDEX, settings or a sheet stay upright
-            kotlinx.coroutines.flow.combine(vm.ui.map { Triple(it.settings.rotate, it.settings.standby, it.nav == Nav()) }, dev.tachyon.sentinel.system.Battery.state.map { it?.charging == true }) { (rotate, standby, home), charging ->
+            kotlinx.coroutines.flow.combine(vm.ui.map { it.settings.run { listOf(rotate, standby, it.nav == Nav()) } to it.settings.deviceKind }, dev.tachyon.sentinel.system.Battery.state.map { it?.charging == true }) { (on, kind), charging ->
+                val (rotate, standby, home) = on
                 // tablets always turn; phones when ROTATE is on, or as the bedside clock
-                rotate || dev.tachyon.sentinel.ui.deviceOf(this@MainActivity).tablet || (standby && charging && home)
+                rotate || dev.tachyon.sentinel.ui.deviceOf(this@MainActivity).setTo(kind).tablet || (standby && charging && home)
             }.distinctUntilChanged().collect {
                 requestedOrientation = if (it) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }

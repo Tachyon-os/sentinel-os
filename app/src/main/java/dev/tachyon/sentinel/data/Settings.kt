@@ -35,6 +35,8 @@ enum class BlockLayout { STACK, ROW }
 enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
+/** What layout the screen gets: AUTO reads the display, or the owner says which it is. */
+enum class DeviceKind { AUTO, PHONE, TABLET }
 
 /** How the SIGNALS panel lays its signals out. */
 enum class PanelStyle(val about: String) {
@@ -374,6 +376,7 @@ data class Settings(
     val supportAt: Long = 0,
     val supportNever: Boolean = false,
     val rotate: Boolean = false,
+    val deviceKind: DeviceKind = DeviceKind.AUTO,
     val plugAnim: Boolean = true,
     // system
     val haptics: Boolean = true,

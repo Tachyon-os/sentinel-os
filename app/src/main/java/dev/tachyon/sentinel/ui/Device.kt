@@ -36,6 +36,13 @@ fun deviceOf(context: Context): Device {
     return Device(why.isNotEmpty(), wDp, hDp, inches, why.joinToString(" + ").ifEmpty { "NONE" })
 }
 
+/** The measured device, or what its owner set it to be in SYSTEM > MOMENTS > DEVICE. */
+fun Device.setTo(kind: dev.tachyon.sentinel.data.DeviceKind) = when (kind) {
+    dev.tachyon.sentinel.data.DeviceKind.AUTO -> this
+    dev.tachyon.sentinel.data.DeviceKind.PHONE -> copy(tablet = false, why = "SET TO PHONE")
+    dev.tachyon.sentinel.data.DeviceKind.TABLET -> copy(tablet = true, why = "SET TO TABLET")
+}
+
 val LocalDevice = staticCompositionLocalOf { Device(false, 0, 0, 0f, "NONE") }
 
 /** This is a tablet, upright or sideways. */

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.DeviceKind
 import dev.tachyon.sentinel.data.withAppIcons
 import dev.tachyon.sentinel.data.appIcons
 import dev.tachyon.sentinel.data.WxVoice
@@ -731,6 +732,11 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
                 }
             }
         }
+    }
+    Group("DEVICE") {
+        // the layout Sentinel picks for this screen: AUTO reads the display, PHONE and TABLET settle it
+        OptionGroup("LAYOUT", choices(s.deviceKind, DeviceKind.AUTO to "AUTO", DeviceKind.PHONE to "PHONE", DeviceKind.TABLET to "TABLET") { v -> onUpdate { it.copy(deviceKind = v) } }, 3,
+            hint = "TABLET GIVES WIDER MARGINS, BIGGER CLOCKS AND MORE COLUMNS, AND TURNS SIDEWAYS")
     }
     Group("BARS") {
         SettingRow("TAP THE TOP OR THE BOTTOM TO SHOW OR HIDE ITS BAR · HIDDEN BARS COME BACK FOR A MOMENT WHEN YOU SWIPE FROM THE EDGE") {
