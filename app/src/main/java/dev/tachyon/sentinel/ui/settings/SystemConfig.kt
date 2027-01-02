@@ -8,6 +8,7 @@ import dev.tachyon.sentinel.data.LockWay
 import dev.tachyon.sentinel.system.ScreenLock
 
 import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -205,8 +206,9 @@ fun SystemConfig(
     // the open section, or null for the list; back closes the section first
     // SEARCH can open a section, or the list already searching
     var open by rememberSaveable { mutableStateOf(startAt?.takeIf { it != "APPEARANCE" }) }
-    // sideways: the list on the left and the open section on the right, so a section is always open
-    val wide = isWide()
+    // sideways, or on any tablet: the list on the left and the open section on the right, so a section is always open
+    val tablet = dev.tachyon.sentinel.ui.isTablet()
+    val wide = isWide() || tablet
     LaunchedEffect(wide) { if (wide && open == null) open = "DISPLAY" }
     BackHandler(open != null && !wide) { open = null }
     var search by rememberSaveable { mutableStateOf(startSearch) }
@@ -409,14 +411,18 @@ fun SystemConfig(
     }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         if (wide) Row(Modifier.fillMaxSize()) {
-            Column(Modifier.width(300.dp).fillMaxHeight()) {
+            Column(Modifier.width(if (tablet) 340.dp else 300.dp).fillMaxHeight()) {
                 top()
                 CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(null) { open = it }) {
                     LazyColumn(Modifier.weight(1f), list, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) { sections(true) }
                 }
             }
             CompositionLocalProvider(LocalSettingsSearch provides "", LocalSettingsNav provides SettingsNav(open) { open = it ?: "DISPLAY" }) {
-                LazyColumn(Modifier.weight(1f).fillMaxHeight(), page, PaddingValues(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl)) { sections(false) }
+                // the pages are laid out for a phone: past 640 dp they keep that width, centred, instead of stretching
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                    val side = maxOf(Gap.Page, (maxWidth - 640.dp) / 2)
+                    LazyColumn(Modifier.fillMaxSize(), page, PaddingValues(start = side, end = side, top = Gap.L, bottom = Gap.Xl)) { sections(false) }
+                }
             }
         } else {
             top()
