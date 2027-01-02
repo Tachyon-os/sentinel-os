@@ -374,10 +374,10 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
             val n = kit.s.favsOf(HomeStyle.DECK); val apps = kit.dock.take(n)
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 apps.take(n / 2).forEach { DeckApp(kit, it) }
-                repeat(n / 2 - apps.take(n / 2).size) { Spacer(Modifier.size(46.dp)) }
+                repeat(n / 2 - apps.take(n / 2).size) { Spacer(Modifier.size(kit.s.iconSize.dp.dp)) }
                 Spacer(Modifier.width(96.dp))
                 apps.drop(n / 2).forEach { DeckApp(kit, it) }
-                repeat(n - n / 2 - apps.drop(n / 2).size) { Spacer(Modifier.size(46.dp)) }
+                repeat(n - n / 2 - apps.drop(n / 2).size) { Spacer(Modifier.size(kit.s.iconSize.dp.dp)) }
             }
         }
     }

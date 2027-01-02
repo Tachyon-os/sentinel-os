@@ -315,11 +315,13 @@ internal fun BigWeather(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? 
 @Composable
 private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
     val t = LocalTokens.current
+    // the dock's ICON SIZE sizes these too; at the default they stay 46 dp as before
+    val size = (kit.s.iconSize.dp - 2).dp
     @Composable fun RowScope.Spot(label: String, onClick: () -> Unit, onHold: (() -> Unit)?, art: @Composable () -> Unit) =
         HudButton(onClick, Modifier.weight(1f), label = label, onLongClick = onHold) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // the app's own icon shape, not cut to a circle
-                Box(Modifier.size(46.dp), Alignment.Center) { art() }
+                Box(Modifier.size(size), Alignment.Center) { art() }
                 HudText(label.uppercase(), size = 7.sp, color = t.dim, spacing = 0.18.em, raw = true, scroll = false)
             }
         }
@@ -328,7 +330,7 @@ private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalAr
     (apps + null).chunked(4).forEach { row ->
         Row(Modifier.fillMaxWidth()) {
             row.forEach { a ->
-                if (a != null) Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) }
+                if (a != null) Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, size) }
                 else Spot("APPS", { kit.index(false) }, null) {
                     Box(Modifier.fillMaxSize().splitCard(CircleShape), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
                 }
