@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -96,6 +97,9 @@ internal fun beat(ms: Int, reverse: Boolean = false): State<Float>? = if (!Local
 
 private fun Int.pad() = toString().padStart(2, '0')
 
+/** SPLIT's SECONDS: off, the faces leave the seconds out. */
+val LocalSplitSecs = androidx.compose.runtime.compositionLocalOf { true }
+
 /** SPLIT's six clocks, drawn at their own size on the accent card. */
 @Composable
 internal fun SplitFace(kit: HomeKit, face: StyleFace, c: ClockState) = when (face) {
@@ -130,7 +134,7 @@ private fun Flaps(c: ClockState) = Column(Modifier.fillMaxWidth().padding(top = 
     }
     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Caption(dayLine(c))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (LocalSplitSecs.current) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Caption("SEC")
             Row(Modifier.clip(RoundedCornerShape(7.dp)).background(Night).padding(3.dp), Arrangement.spacedBy(2.dp)) { c.ss.forEachIndexed { i, d -> Flap(d, 20.dp, 30.dp, 22.sp, i * 50) } }
         }
@@ -201,8 +205,7 @@ private fun Pills(c: ClockState) = Column(Modifier.fillMaxWidth().padding(top = 
     }
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Caption(dayLine(c))
-        SecondsChannel(c.second, Modifier.weight(1f))
-        Caption("SEC ${c.ss}")
+        if (LocalSplitSecs.current) { SecondsChannel(c.second, Modifier.weight(1f)); Caption("SEC ${c.ss}") } else Spacer(Modifier.weight(1f))
     }
 }
 
@@ -288,7 +291,7 @@ private fun Cards(c: ClockState) = Row(Modifier.fillMaxWidth().padding(top = 6.d
     key(c.mm) {
         val a = intro(0, 700)
         Box(Modifier.graphicsLayer { translationX = (1f - a.value) * 60.dp.toPx(); alpha = a.value; scaleX = .92f + .08f * a.value; scaleY = scaleX }) {
-            NumberCard(c.mm, Chalk, Night, "MIN", "SEC ${c.ss}")
+            NumberCard(c.mm, Chalk, Night, "MIN", if (LocalSplitSecs.current) "SEC ${c.ss}" else "")
         }
     }
 }

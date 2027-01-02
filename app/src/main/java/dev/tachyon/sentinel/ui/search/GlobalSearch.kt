@@ -85,6 +85,14 @@ import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.asImageBitmap
+import dev.tachyon.sentinel.system.FileKind
+import dev.tachyon.sentinel.system.FileSearch
+import dev.tachyon.sentinel.system.FoundFile
+import dev.tachyon.sentinel.system.sizeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -150,6 +158,12 @@ fun GlobalSearch(
     val found = remember(query, apps, s, uses, cuts, signals) { find(query, apps, s, uses, cuts, signals) }
     val people by produceState(emptyList<Person>(), query, s.searchPeople) { value = if (s.searchPeople) withContext(Dispatchers.IO) { people(ctx, query.trim()) } else emptyList() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) onUpdate { it.copy(searchPeople = true) } }
+    // FILES: all-files access is granted in Android's settings, so it is read again whenever SEARCH comes back
+    var allFiles by remember { mutableStateOf(FileSearch.allFiles()) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { allFiles = FileSearch.allFiles(); onPauseOrDispose {} }
+    val files by produceState(emptyList<FoundFile>(), query, s.searchFiles, allFiles) { value = if (s.searchFiles) withContext(Dispatchers.IO) { FileSearch.find(ctx, query.trim()) } else emptyList() }
+    val askMedia = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { got -> if (got.values.any { it }) onUpdate { it.copy(searchFiles = true) } }
+    var kind by remember { mutableStateOf<FileKind?>(null) }
     // a search is remembered once something it found is opened
     fun keep() { val q = query.trim(); if (q.isNotEmpty()) onUpdate { it.copy(recentSearches = (listOf(q) + it.recentSearches.filter { r -> !r.equals(q, true) }).take(6)) } }
     fun go(intent: Intent) { keep(); runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
@@ -183,6 +197,11 @@ fun GlobalSearch(
                 else if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) onUpdate { it.copy(searchPeople = true) }
                 else ask.launch(Manifest.permission.READ_CONTACTS)
             }
+            Chip("FILES", s.searchFiles, "searchFiles") {
+                if (s.searchFiles) onUpdate { it.copy(searchFiles = false) }
+                else if (allFiles || FileSearch.media(ctx)) onUpdate { it.copy(searchFiles = true) }
+                else askMedia.launch(FileSearch.mediaPermissions)
+            }
             Chip("WEB", s.searchWeb, "searchWeb") { onUpdate { it.copy(searchWeb = !it.searchWeb) } }
             Box(Modifier.weight(1f))
             Chip("CLOSE", false, "searchClose", Icons.CLOSE, onClose)
@@ -201,7 +220,7 @@ fun GlobalSearch(
                     item { Label("MOST USED") }
                     item { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { top.forEach { a -> UnitTile(a, s, icon) { launch(a.key) } } } }
                 }
-                item { Caption("UNITS · SETTINGS · PEOPLE · SIGNALS · MATH LIKE 12*8+4", Modifier.padding(top = Gap.M)) }
+                item { Caption("UNITS · SETTINGS · PEOPLE · FILES · SIGNALS · MATH LIKE 12*8+4", Modifier.padding(top = Gap.M)) }
                 return@LazyColumn
             }
             found.math?.let { answer ->
@@ -263,6 +282,33 @@ fun GlobalSearch(
                         }
                     }
                 }
+            }
+            if (s.searchFiles && (files.isNotEmpty() || !allFiles)) {
+                val kinds = files.map { it.kind }.distinct().sortedBy { it.ordinal }
+                val shown = files.filter { kind == null || it.kind == kind }
+                item { Label("FILES", files.size.takeIf { it > 0 }) }
+                if (kinds.size > 1) item {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                        Chip("ALL", kind == null, "fileKind_ALL") { kind = null }
+                        kinds.forEach { k -> Chip(k.title, kind == k, "fileKind_${k.name}") { kind = if (kind == k) null else k } }
+                    }
+                }
+                // photos and videos as thumbnails, four to a row; the rest as rows
+                shown.filter { it.kind == FileKind.PHOTO || it.kind == FileKind.VIDEO }.take(8).chunked(4).forEach { row ->
+                    item {
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                            row.forEach { f -> Thumb(f, Modifier.weight(1f), { keep(); FileSearch.open(ctx, f) }) { FileSearch.share(ctx, f) } }
+                            repeat(4 - row.size) { Box(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+                shown.filter { it.kind == FileKind.AUDIO || it.kind == FileKind.DOCUMENT }.take(8).forEach { f ->
+                    item {
+                        Row1(f.name, listOf(f.folder, sizeText(f.bytes), dayText(f.modified)).filter { it.isNotEmpty() }.joinToString(" · "),
+                            { LitIcon(if (f.kind == FileKind.AUDIO) Lucide.MUSIC else Lucide.FILE_TEXT) }, onLongClick = { FileSearch.share(ctx, f) }) { keep(); FileSearch.open(ctx, f) }
+                    }
+                }
+                if (!allFiles) item { Row1("ADD DOCUMENTS", "PDFS AND DOCUMENTS NEED ALL-FILES ACCESS", { LitIcon(Lucide.FOLDER) }, Lucide.CHEVRON_RIGHT) { FileSearch.askAllFiles(ctx) } }
             }
             if (found.signals.isNotEmpty()) {
                 item { Label("SIGNALS") }
@@ -334,11 +380,33 @@ private fun UnitTile(a: AppEntry, s: Settings, icon: (String) -> ImageBitmap?, o
     }
 }
 
+/** A file's date: TODAY, YESTERDAY, or the day and month. */
+private fun dayText(ms: Long): String {
+    val day = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate(); val today = java.time.LocalDate.now()
+    return when (day) { today -> "TODAY"; today.minusDays(1) -> "YESTERDAY"; else -> "%02d.%02d".format(day.dayOfMonth, day.monthValue) }
+}
+
+/** A photo or video as a square thumbnail, videos marked; a tap opens it, a hold shares it. */
+@Composable
+private fun Thumb(f: FoundFile, modifier: Modifier, onOpen: () -> Unit, onShare: () -> Unit) {
+    val t = LocalTokens.current; val ctx = LocalContext.current; val shape = RoundedCornerShape(12.dp)
+    val pic by produceState<ImageBitmap?>(null, f.uri) {
+        value = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.loadThumbnail(f.uri, android.util.Size(240, 240), null).asImageBitmap() }.getOrNull() }
+    }
+    HudButton(onOpen, modifier.aspectRatio(1f).clip(shape).background(t.line(.07f)).testTag("fileThumb"), label = f.name, onLongClick = onShare) {
+        Box(Modifier.fillMaxSize()) {
+            pic?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                ?: LineIcon(if (f.kind == FileKind.VIDEO) Lucide.VIDEO else Lucide.IMAGE, Modifier.align(Alignment.Center), size = 18.dp, color = t.dim)
+            if (f.kind == FileKind.VIDEO) LineIcon(Icons.PLAY, Modifier.align(Alignment.TopEnd).padding(6.dp), size = 12.dp, color = androidx.compose.ui.graphics.Color.White, fill = true)
+        }
+    }
+}
+
 /** A result row: its picture, its name, a line under it, and where it goes. */
 @Composable
-private fun Row1(title: String, line: String, lead: @Composable () -> Unit, end: String? = null, onClick: () -> Unit) {
+private fun Row1(title: String, line: String, lead: @Composable () -> Unit, end: String? = null, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val t = LocalTokens.current
-    HudButton(onClick, Modifier.fillMaxWidth().softPanel(), label = title) {
+    HudButton(onClick, Modifier.fillMaxWidth().softPanel(), label = title, onLongClick = onLongClick) {
         Row(Modifier.fillMaxWidth().padding(10.dp, 10.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Box(Modifier.size(30.dp), Alignment.Center) { lead() }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

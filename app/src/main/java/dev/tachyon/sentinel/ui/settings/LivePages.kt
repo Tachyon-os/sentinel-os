@@ -684,7 +684,11 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
         val counts = favChoices(style)
         OptionGroup("FAVORITES", counts.map { n -> Opt(if (n == 0) "OFF" else "$n", s.favsOf(style) == n) { onUpdate { it.withFavs(style, n) } } }, counts.size, Modifier.testTag("homeFavs"), hint = favHint(style))
         when (style) {
-            HomeStyle.SENTINEL, HomeStyle.CLASSIC -> Unit
+            HomeStyle.SENTINEL -> Unit
+            HomeStyle.CLASSIC -> {
+                ToggleRow("APP NAMES", s.home.classicNames, hint = "EACH APP'S NAME UNDER ITS ICON ON THE PAGES") { v -> hk { it.copy(classicNames = v) } }
+                ToggleRow("PAGE DOTS", s.home.classicDots, hint = "WHICH PAGE YOU'RE ON · THEY STILL SHOW WHILE EDITING") { v -> hk { it.copy(classicDots = v) } }
+            }
             HomeStyle.SIGNAL -> {
                 ToggleRow("SECONDS", s.home.signalSecs, hint = "THE CLOCK IN THE TOP LINE, TO THE SECOND") { v -> hk { it.copy(signalSecs = v) } }
                 ToggleRow("SECOND CARD", s.home.signalCard2, hint = "THE CARD UNDER THE CLOCK") { v -> hk { it.copy(signalCard2 = v) } }
@@ -706,11 +710,14 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 ToggleRow("READOUTS", s.home.briefSlots, hint = "THE THREE ROUND ONES UNDER THE CARD") { v -> hk { it.copy(briefSlots = v) } }
             }
             HomeStyle.BANDS -> {
+                OptionGroup("LINES", choices(s.home.bandsLines, 4 to "4", 5 to "5", 6 to "6") { v -> hk { it.copy(bandsLines = v) } }, 3, hint = "HOW MANY READOUTS THE SHEET SHOWS · FEWER GIVES EACH MORE ROOM")
                 ToggleRow("SONG BAR", s.home.bandsSong, hint = "THE CARD AT THE FOOT OF THE SHEET") { v -> hk { it.copy(bandsSong = v) } }
             }
             HomeStyle.SPLIT -> {
                 ToggleRow("PHONE & CAMERA", s.home.splitBand, hint = "THE BAND UNDER THE CLOCK CARD, WITH SEARCH IN THE MIDDLE") { v -> hk { it.copy(splitBand = v) } }
                 ToggleRow("WIDGETS", s.home.splitWidgets, hint = "THE TWO CARDS OVER THE FAVORITES") { v -> hk { it.copy(splitWidgets = v) } }
+                OptionGroup("CLOCK CARD", choices(s.home.splitLit, true to "LIT", false to "OUTLINED") { v -> hk { it.copy(splitLit = v) } }, 2, hint = "FILLED WITH YOUR ACCENT, OR THE BACKGROUND WITH AN ACCENT EDGE")
+                ToggleRow("SECONDS", s.home.splitSecs, hint = "THE SECONDS ON THE CLOCK CARD") { v -> hk { it.copy(splitSecs = v) } }
             }
         }
         if (style != HomeStyle.SENTINEL) Note("READOUTS, CARDS AND THE CLOCK FACE CHANGE BY HOLDING THEM ON THE HOME")

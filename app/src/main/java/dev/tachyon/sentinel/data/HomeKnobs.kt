@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 data class HomeKnobs(
     /** How many favorite apps each home shows; missing means [favDefault]. */
     val favs: Map<HomeStyle, Int> = emptyMap(),
+    // CLASSIC
+    val classicNames: Boolean = true, val classicDots: Boolean = true,
     // SIGNAL
     val signalSecs: Boolean = true, val signalSlots: Boolean = true, val signalCard2: Boolean = true,
     // DECK
@@ -19,9 +21,9 @@ data class HomeKnobs(
     // BRIEF
     val briefHi: Boolean = true, val briefNext: Boolean = true, val briefSlots: Boolean = true,
     // BANDS
-    val bandsSong: Boolean = true,
+    val bandsSong: Boolean = true, val bandsLines: Int = 6,
     // SPLIT
-    val splitBand: Boolean = true, val splitWidgets: Boolean = true,
+    val splitBand: Boolean = true, val splitWidgets: Boolean = true, val splitLit: Boolean = true, val splitSecs: Boolean = true,
 )
 
 /** The counts FAVORITES offers on each home; the first of them is never more than the home has room for. */

@@ -699,7 +699,7 @@ private fun ColumnScope.BandsHome(kit: HomeKit) {
         val ink = LocalTokens.current
         Column(Modifier.fillMaxWidth().weight(1f).bleed(14.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(if (kit.s.wallpaper == Wallpaper.NONE) sheet else sheet.copy(alpha = .75f))
             .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 22.dp, end = 22.dp, top = 8.dp)) {
-            kit.s.slotsOf(HomeStyle.BANDS).forEachIndexed { i, r ->
+            kit.s.slotsOf(HomeStyle.BANDS).take(kit.s.home.bandsLines.coerceIn(3, 6)).forEachIndexed { i, r ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(ink.line(.1f)))
                 SheetLine(kit, r, i, Modifier.weight(1f))
             }

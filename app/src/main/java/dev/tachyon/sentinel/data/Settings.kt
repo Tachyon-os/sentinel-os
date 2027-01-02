@@ -354,6 +354,8 @@ data class Settings(
     /** STANDBY turns dim red from 22:00 to 07:00. */
     val standbyRed: Boolean = true,
     val searchPeople: Boolean = false,
+    /** SEARCH also looks through files by name: photos, videos and music, and documents with all-files access. */
+    val searchFiles: Boolean = false,
     val searchWeb: Boolean = true,
     val recentSearches: List<String> = emptyList(),
     /** Swiping right on home opens the weather page. */

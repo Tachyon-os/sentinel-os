@@ -129,7 +129,7 @@ fun ColumnScope.ClassicHome(kit: HomeKit) {
             }
         }
     }
-    Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp), Arrangement.spacedBy(6.dp)) {
+    if (kit.s.home.classicDots || editing) Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp), Arrangement.spacedBy(6.dp)) {
         repeat(pages.size) { i -> Box(Modifier.size(if (pager.currentPage == i) 16.dp else 6.dp, 6.dp).clip(CircleShape).background(if (pager.currentPage == i) t.fg else t.line(.22f))) }
     }
     if (!editing) return HomeFoot(kit)
@@ -236,7 +236,7 @@ private fun TileBody(kit: HomeKit, tile: Tile, editing: Boolean) {
     val app = tile.app?.let(kit::app)
     if (tile.hosted != null) return HostedWidget(tile.hosted)
     when (tile.widget) {
-        null -> if (app != null) AppCell(kit, app, kit.s.iconSize.dp.dp)
+        null -> if (app != null) AppCell(kit, app, kit.s.iconSize.dp.dp, named = kit.s.home.classicNames)
         Widget.CLOCK -> ClockWidget(kit, tile.cols, tile.rows)
         Widget.PLAYER -> PlayerWidget(kit, tile.cols, tile.rows)
         Widget.NEXT -> NextWidget(kit, tile.rows)

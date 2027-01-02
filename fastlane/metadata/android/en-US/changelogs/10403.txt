@@ -1,5 +1,5 @@
 • Each home has its own options under HOME, and picks how many favorites it shows
-• OLED black: cards sit just off black with a lit top edge, so they stay visible
-• Tablets: Sentinel tells a tablet by its display, with wider margins, bigger clocks and more INDEX columns. SYSTEM › DEVICE sets it by hand
-• SPLIT: more favorites, a search button, the battery in the second accent
+• SEARCH finds files: photos, videos and music, and documents with all-files access
+• OLED black: cards sit just off black with a solid edge, so they stay visible
+• Tablets: Sentinel tells a tablet by its display; SPLIT and settings lay out for the bigger screen. SYSTEM › DEVICE sets it by hand
 • FLAP flips cleanly

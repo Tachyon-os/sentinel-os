@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,7 +75,7 @@ internal fun SplitHome(kit: HomeKit) {
     val drop = intro(0, 700); val band = intro(250, 500); val rise = intro(350, 750)
     // which widget is being changed: held, it opens the picker over the whole home
     var picking by remember { mutableStateOf<Int?>(null) }
-    CompositionLocalProvider(LocalSplitAccent provides accent) { Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalSplitAccent provides accent, LocalSplitSecs provides kit.s.home.splitSecs) { Box(Modifier.fillMaxSize()) {
         // a tablet on its side: the card across the top, the band under it, and the sheet split into widgets and favorites
         if (isWide() && dev.tachyon.sentinel.ui.isTablet()) Column(Modifier.fillMaxSize().testTag("home_SPLIT")) {
             TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop.value) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
@@ -109,10 +110,12 @@ private fun greeting(pt: Boolean, hour: Int) = when {
 @Composable
 private fun TopCard(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape) {
     val accent = LocalAccent.current; val pt = LocalPt.current
+    // LIT fills the card with the accent; OUTLINED leaves the background with an accent edge
+    val lit = kit.s.home.splitLit; val ground = if (lit) accent else LocalTokens.current.bg
     Box(modifier) {
-        OnBlock(accent) {
+        OnBlock(ground) {
             val t = LocalTokens.current
-            Column(Modifier.fillMaxWidth().clip(shape).background(accent).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 26.dp)) {
+            Column(Modifier.fillMaxWidth().clip(shape).background(ground).then(if (lit) Modifier else Modifier.border(2.dp, accent, shape)).statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 26.dp)) {
                 // HEADER off leaves the greeting and its buttons out
                 if (kit.s.showHeader) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

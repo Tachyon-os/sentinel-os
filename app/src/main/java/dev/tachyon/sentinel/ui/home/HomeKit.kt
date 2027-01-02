@@ -250,7 +250,7 @@ fun PlayButton(kit: HomeKit, playing: Boolean, size: Dp) {
 
 /** An app as an icon with its name under it; a tap opens it, a hold its menu. */
 @Composable
-fun AppCell(kit: HomeKit, app: AppEntry, size: Dp = 48.dp, modifier: Modifier = Modifier) {
+fun AppCell(kit: HomeKit, app: AppEntry, size: Dp = 48.dp, modifier: Modifier = Modifier, named: Boolean = true) {
     val t = LocalTokens.current
     val name = app.label(kit.s)
     HudButton({ kit.launch(app.key) }, modifier, label = name, onLongClick = { kit.hold(app.key) }) {
@@ -259,7 +259,7 @@ fun AppCell(kit: HomeKit, app: AppEntry, size: Dp = 48.dp, modifier: Modifier = 
                 AppIcon(app.key, kit.s, kit.icon, size)
                 kit.alerts[app.key]?.let { dev.tachyon.sentinel.ui.Badge(it, Modifier.align(Alignment.TopEnd)) }
             }
-            HudText(name, size = 7.sp, color = t.fg, spacing = 0.1.em, raw = true)
+            if (named) HudText(name, size = 7.sp, color = t.fg, spacing = 0.1.em, raw = true)
         }
     }
 }

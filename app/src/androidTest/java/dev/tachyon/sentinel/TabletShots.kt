@@ -39,7 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
-/** SPLIT and the settings on a tablet, upright and sideways, drawn at tablet size and saved to look at. */
+/** Every home and the settings on a tablet, upright and sideways, drawn at tablet size and saved to look at. */
 @OptIn(ExperimentalComposeUiApi::class)
 class TabletShots {
     @get:Rule val rule = createComposeRule()
@@ -51,8 +51,8 @@ class TabletShots {
 
     @Test fun tabletScreensDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
-        var side by mutableStateOf(false); var screen by mutableStateOf("split")
-        val s = Settings(font = FontId.CHAKRA, homeStyle = HomeStyle.SPLIT)
+        var side by mutableStateOf(false); var screen by mutableStateOf("home")
+        var s by mutableStateOf(Settings(font = FontId.CHAKRA, homeStyle = HomeStyle.SPLIT))
         rule.setContent {
             val w = if (side) 1280 else 800; val h = if (side) 800 else 1280
             // isWide() reads the window, so the window says it is the tablet's size
@@ -70,7 +70,7 @@ class TabletShots {
                     }) {
                         Box(Modifier.size(w.dp, h.dp).background(LocalTokens.current.bg)) {
                             when (screen) {
-                                "split" -> StyledHome(previewKit(s, apps) { icon })
+                                "home" -> StyledHome(previewKit(s, apps) { icon })
                                 "settings" -> SystemConfig(s, apps, {}, {}, startAt = "HOME")
                             }
                         }
@@ -82,7 +82,8 @@ class TabletShots {
         for (sideways in listOf(false, true)) {
             side = sideways
             val o = if (sideways) "SIDEWAYS" else "UPRIGHT"
-            screen = "split"; shot("split_$o")
+            screen = "home"
+            for (h in HomeStyle.entries) { s = s.copy(homeStyle = h); shot("${h.name}_$o") }
             screen = "settings"; shot("settings_$o")
         }
     }
