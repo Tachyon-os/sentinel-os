@@ -239,7 +239,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     androidx.activity.compose.BackHandler(fromRight.targetValue > 0f) { settle(fromRight, false) }
     // TAP TARGETS: the clock, its date and the weather tile open Sentinel's own page, the phone's app, or nothing
     fun openApp(intent: Intent) { runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { vm.toast("NO APP FOR THAT") } }
-    fun tapClock() { when (s.clockTap) { TapTo.SENTINEL, TapTo.PREVIEW -> peek = true; TapTo.APP -> openApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)); TapTo.NONE -> Unit } }
+    fun tapClock() { when (s.clockTap) { TapTo.SENTINEL, TapTo.PREVIEW -> peek = true; TapTo.APP -> if (!dev.tachyon.sentinel.system.ClockApp.open(ctx)) vm.toast("NO CLOCK APP FOUND"); TapTo.NONE -> Unit } }
     fun tapDate() { when (s.dateTap) { TapTo.SENTINEL, TapTo.PREVIEW -> peek = true; TapTo.APP -> openApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); TapTo.NONE -> Unit } }
     fun weatherPage() { if (s.swipeLeft == Action.WEATHER) settle(fromRight, true) else { if (s.swipeRight != Action.WEATHER) leftPage = Action.WEATHER; settle(fromLeft, true) } }
     fun tapWeather() { when (s.wxTap) { TapTo.SENTINEL -> weatherPage(); TapTo.PREVIEW -> detail = Readout.WX; TapTo.APP -> vm.openWeather(); TapTo.NONE -> Unit } }
