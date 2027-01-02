@@ -218,7 +218,8 @@ internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)
                 HudText(if (pt) "BATERIA" else "BATTERY", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
                 if (p?.charging == true) HudText(if (pt) "CARREGANDO" else "CHARGING", size = 7.5.sp, color = accent, spacing = 0.24.em, raw = true)
             }
-            Box(Modifier.align(Alignment.CenterStart).padding(top = 4.dp).fillMaxWidth().height(56.dp)) {
+            // with the time to full stacked over the percentage, the battery rises to make room
+            Box(Modifier.align(if (p?.minutes != null) Alignment.TopStart else Alignment.CenterStart).padding(top = if (p?.minutes != null) 20.dp else 4.dp).fillMaxWidth().height(if (p?.minutes != null) 52.dp else 56.dp)) {
                 Canvas(Modifier.fillMaxSize()) {
                     val nub = 6.dp.toPx(); val body = Size(size.width - nub - 2.dp.toPx(), size.height); val line = 2.5.dp.toPx()
                     drawRoundRect(t.fg.copy(alpha = .2f), Offset(line / 2, line / 2), Size(body.width - line, body.height - line), CornerRadius(16.dp.toPx()), style = Stroke(line))
@@ -240,9 +241,15 @@ internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)
                 }
                 if (p?.charging == true) ChargeBolt(Modifier.align(Alignment.Center).offset(x = (-4).dp))
             }
-            HudText("$level%", Modifier.align(Alignment.BottomStart), size = 20.sp, display = true, spacing = 0.em, raw = true)
-            val note = p?.minutes?.let { if (pt) "CHEIA EM ${spanOf(it)}" else "FULL IN ${spanOf(it)}" } ?: "$lit / 5"
-            HudText(note, Modifier.align(Alignment.BottomEnd).padding(bottom = 3.dp), size = 7.sp, color = t.dim, spacing = 0.2.em, raw = true)
+            val full = p?.minutes?.let { if (pt) "CHEIA EM ${spanOf(it)}" else "FULL IN ${spanOf(it)}" }
+            // the time to full is too long to share a line with the percentage, so it sits above it; the cell count fits beside
+            if (full != null) Column(Modifier.align(Alignment.BottomStart), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(full, size = 7.sp, color = t.dim, spacing = 0.2.em, raw = true)
+                HudText("$level%", size = 20.sp, display = true, spacing = 0.em, raw = true)
+            } else {
+                HudText("$level%", Modifier.align(Alignment.BottomStart), size = 20.sp, display = true, spacing = 0.em, raw = true)
+                HudText("$lit / 5", Modifier.align(Alignment.BottomEnd).padding(bottom = 3.dp), size = 7.sp, color = t.dim, spacing = 0.2.em, raw = true)
+            }
         }
     }
 }
