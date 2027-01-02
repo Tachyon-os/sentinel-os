@@ -38,6 +38,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import dev.tachyon.sentinel.ui.softBorder
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -132,7 +135,7 @@ private fun RoundIcon(icon: String, label: String, onClick: () -> Unit) {
 private fun PowerChip(kit: HomeKit, modifier: Modifier) {
     val pt = LocalPt.current; val p = kit.power ?: return
     val state = if (p.charging) (if (pt) "CARREGANDO" else "CHARGING") else (if (pt) "BATERIA" else "BATTERY")
-    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(22.dp).clip(RoundedCornerShape(11.dp)).background(Night), label = "Battery") {
+    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(22.dp).clip(RoundedCornerShape(11.dp)).background(Night).then(if (dev.tachyon.sentinel.ui.inkOn()) Modifier.softBorder(RoundedCornerShape(11.dp)) else Modifier), label = "Battery") {
         Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
             LineIcon(Lucide.BOLT, size = 10.dp, color = Chalk, stroke = 2f)
             HudText("${p.level}% · $state", size = 7.5.sp, color = Chalk, spacing = 0.14.em, raw = true)
@@ -147,7 +150,7 @@ private fun BandButtons(kit: HomeKit, tall: Boolean) {
     val phone = kit.apps.firstOrNull { "dialer" in it.pkg || it.pkg.endsWith(".phone") }
     val camera = kit.apps.firstOrNull { "camera" in it.pkg.lowercase() }
     @Composable fun Pill(icon: String, text: String, app: String?, iconFirst: Boolean) =
-        HudButton({ app?.let(kit.launch) ?: kit.index(true) }, Modifier.width(140.dp).height(44.dp).clip(RoundedCornerShape(22.dp)).background(Chalk.copy(alpha = .1f).compositeOver(Night)), label = text) {
+        HudButton({ app?.let(kit.launch) ?: kit.index(true) }, Modifier.width(140.dp).height(44.dp).then(if (dev.tachyon.sentinel.ui.inkOn()) Modifier.splitCard(RoundedCornerShape(22.dp)) else Modifier.clip(RoundedCornerShape(22.dp)).background(Chalk.copy(alpha = .1f).compositeOver(Night))), label = text) {
             // both pills the same width, so the search button sits right in the middle
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 if (iconFirst) LineIcon(icon, size = 14.dp, color = Chalk, stroke = 2f)
@@ -165,8 +168,9 @@ private fun BandButtons(kit: HomeKit, tall: Boolean) {
 @Composable
 private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, onEdit: (Int) -> Unit) {
     val t = LocalTokens.current; val pt = LocalPt.current
-    val ground = t.fg.copy(alpha = .07f).compositeOver(t.bg)
-    Box(modifier.clip(shape).background(ground)) {
+    val ink = dev.tachyon.sentinel.ui.inkOn()
+    val ground = if (ink) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg)
+    Box(modifier.then(if (ink) Modifier.notchEdge(shape, t.edgeTop) else Modifier).clip(shape).background(ground)) {
         // the notch, cut in the background color, with its handle
         Box(Modifier.align(Alignment.TopCenter).size(64.dp, 16.dp).clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)).background(t.bg), Alignment.Center) {
             Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
@@ -200,8 +204,26 @@ private fun Modifier.dealt(delay: Int): Modifier {
 @Composable
 private fun Label(text: String) = HudText(text, Modifier.padding(bottom = 9.dp), size = 7.5.sp, color = LocalTokens.current.dim, spacing = 0.24.em, raw = true)
 
+/** The sheet's top edge on OLED black: round its corners and down into the notch and out again, fading out down the sides. */
+internal fun Modifier.notchEdge(shape: RoundedCornerShape, lit: Color, notch: Boolean = true) = drawWithContent {
+    drawContent()
+    val w = size.width; val r = shape.topStart.toPx(size, this); val cx = w / 2
+    val l = cx - 32.dp.toPx(); val rr = cx + 32.dp.toPx(); val nh = 16.dp.toPx(); val nr = 14.dp.toPx(); val sh = 4.dp.toPx(); val o = .5.dp.toPx()
+    val fade = 140.dp.toPx()
+    val p = Path().apply {
+        moveTo(o, fade); lineTo(o, r); quadraticTo(o, o, r, o)
+        if (notch) { lineTo(l - sh, o); quadraticTo(l, o, l, sh); quadraticTo(l, nh, l + nr, nh); lineTo(rr - nr, nh); quadraticTo(rr, nh, rr, sh); quadraticTo(rr, o, rr + sh, o) }
+        lineTo(w - r, o); quadraticTo(w - o, o, w - o, r); lineTo(w - o, fade)
+    }
+    drawPath(p, Brush.verticalGradient(0f to lit, 1f to Color.Transparent, endY = fade), style = Stroke(1.dp.toPx()))
+}
+
 @Composable
-internal fun card() = LocalTokens.current.let { t -> t.fg.copy(alpha = .06f).compositeOver(t.fg.copy(alpha = .07f).compositeOver(t.bg)) }
+internal fun card() = if (dev.tachyon.sentinel.ui.inkOn()) dev.tachyon.sentinel.ui.softFill() else LocalTokens.current.let { t -> t.fg.copy(alpha = .06f).compositeOver(t.fg.copy(alpha = .07f).compositeOver(t.bg)) }
+
+/** A SPLIT card in [shape]: its fill, and on OLED black the lit edge too. */
+@Composable
+internal fun Modifier.splitCard(shape: androidx.compose.ui.graphics.Shape) = clip(shape).background(card()).then(if (dev.tachyon.sentinel.ui.inkOn()) Modifier.softBorder(shape) else Modifier)
 
 // ---------- the widgets
 
@@ -212,7 +234,7 @@ internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)
     val p = kit.power; val level = p?.level ?: 0
     val lit = ceil(level / 20f).toInt().coerceIn(0, 5)
     val show = intro(900, 700)
-    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitBattery"), label = "Battery", onLongClick = onHold) {
+    HudButton({ kit.tapReadout(Readout.PWR) }, modifier.height(150.dp).splitCard(RoundedCornerShape(22.dp)).testTag("splitBattery"), label = "Battery", onLongClick = onHold) {
         Box(Modifier.fillMaxSize().padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 HudText(if (pt) "BATERIA" else "BATTERY", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
@@ -267,7 +289,7 @@ private fun ChargeBolt(modifier: Modifier) {
 @Composable
 internal fun BigWeather(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? = null) {
     val t = LocalTokens.current; val w = kit.atmos?.weather
-    HudButton(kit.tapWeather, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitWeather"), label = "Weather", onLongClick = onHold) {
+    HudButton(kit.tapWeather, modifier.height(150.dp).splitCard(RoundedCornerShape(22.dp)).testTag("splitWeather"), label = "Weather", onLongClick = onHold) {
         Box(Modifier.fillMaxSize()) {
             if (w != null) WxArt(wxArt(w.cond, isNight(w)), 100.dp, Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-8).dp))
             HudText(kit.atmos?.place?.uppercase() ?: "--", Modifier.padding(12.dp), size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
@@ -296,14 +318,14 @@ private fun Favorites(kit: HomeKit) = Row(Modifier.fillMaxWidth()) {
     three.forEach { a -> Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) } }
     repeat(3 - three.size) { Spacer(Modifier.weight(1f)) }
     Spot("APPS", { kit.index(false) }, null) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(card()), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
+        Box(Modifier.fillMaxSize().splitCard(CircleShape), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
     }
 }
 
 @Composable
 private fun ColumnScope.SignalRow(kit: HomeKit, sig: dev.tachyon.sentinel.data.Signal) {
     val t = LocalTokens.current
-    HudButton(kit.openSignals, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card()), label = "Open signals") {
+    HudButton(kit.openSignals, Modifier.fillMaxWidth().splitCard(RoundedCornerShape(18.dp)), label = "Open signals") {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             kit.appOf(sig)?.let { AppIcon(it.key, kit.s, kit.icon, 30.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -323,7 +345,7 @@ private fun NowPlaying(kit: HomeKit, track: dev.tachyon.sentinel.data.Track) {
     val now = kit.clock.value.let { System.currentTimeMillis() }
     val at = track.position + if (track.playing && track.updatedAt > 0) ((now - track.updatedAt) * track.speed).toLong() else 0L
     val k = if (track.duration > 0) (at.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
-    HudButton(kit.player, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitPlayer"), label = "Open the player") {
+    HudButton(kit.player, Modifier.fillMaxWidth().splitCard(RoundedCornerShape(22.dp)).testTag("splitPlayer"), label = "Open the player") {
         Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             TrackCover(track, 56.dp, Modifier.clip(RoundedCornerShape(16.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -347,7 +369,7 @@ private fun Today(kit: HomeKit) {
     val t = LocalTokens.current; val pt = LocalPt.current; val accent = splitAccent()
     val c = kit.clock.value; val gone = (c.hour24 * 60 + c.minute) / 1440f; val left = 1440 - (c.hour24 * 60 + c.minute)
     val next = kit.next?.takeIf { it.begin > System.currentTimeMillis() }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(card()).padding(14.dp).testTag("splitToday")) {
+    Column(Modifier.fillMaxWidth().splitCard(RoundedCornerShape(22.dp)).padding(14.dp).testTag("splitToday")) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             HudText(if (pt) "HOJE" else "TODAY", size = 7.5.sp, color = t.dim, spacing = 0.24.em, raw = true)
             HudText(if (pt) "TUDO LIMPO" else "ALL CLEAR", size = 7.5.sp, color = accent, spacing = 0.24.em, raw = true)

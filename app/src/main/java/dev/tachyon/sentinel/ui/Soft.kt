@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -58,7 +59,7 @@ fun softFill(): Color = LocalTokens.current.let { t -> if (LocalHighContrast.cur
 
 // light text on a darker background needs a stronger step to be seen than dark text on a lighter one
 // on OLED black the tiles stay only just off the black, so OLED still reads as black; their edges do the rest
-internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.11f; bg.luminance() < .002f -> 1.14f; else -> 1.2f }, .03f, .4f)
+internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.11f; bg.luminance() < .002f -> 1.055f; else -> 1.2f }, .01f, .4f)
 
 /** The hairline round a soft tile: a step past its fill, so the edge carries some of the contrast and the fill can stay light. */
 internal fun softEdgeFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.3f; bg.luminance() < .002f -> 1.7f; else -> 1.55f }, .06f, .6f)
@@ -75,7 +76,17 @@ fun softEdge(): Color = LocalTokens.current.let { t -> val accent = LocalAccent.
 
 /** The soft tile's hairline in [shape]. */
 @Composable
-fun Modifier.softBorder(shape: Shape): Modifier = border(1.dp, softEdge(), shape)
+fun Modifier.softBorder(shape: Shape): Modifier = LocalTokens.current.let { t ->
+    if (t.edgeTop.alpha > 0f) border(1.dp, Brush.verticalGradient(0f to t.edgeTop, .45f to t.edgeLow, 1f to t.edgeLow), shape) else border(1.dp, softEdge(), shape)
+}
+
+/** A surface filled with [fill] in [shape], with the lit edge on OLED black. */
+@Composable
+fun Modifier.inkSurface(shape: Shape, fill: Color): Modifier = clip(shape).background(fill).then(if (inkOn()) Modifier.softBorder(shape) else Modifier)
+
+/** OLED black is on: surfaces go just off black and take the lit edge. */
+@Composable
+fun inkOn() = LocalTokens.current.edgeTop.alpha > 0f
 
 /** Whichever of the background and text colors reads best on [c]: for text and icons on the accent. */
 @Composable

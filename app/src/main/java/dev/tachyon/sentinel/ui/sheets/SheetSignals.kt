@@ -2,6 +2,8 @@ package dev.tachyon.sentinel.ui.sheets
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import dev.tachyon.sentinel.ui.inkSurface
+import dev.tachyon.sentinel.ui.home.notchEdge
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,8 +112,10 @@ internal fun SheetSignals(
             }
             Pill(if (pt) "APPS" else "APPS", Lucide.INBOX, only == false) { only = if (only == false) null else false }
         }
-        val ground = t.fg.copy(alpha = .07f).compositeOver(t.bg); val card = t.fg.copy(alpha = .06f).compositeOver(ground)
+        val black = dev.tachyon.sentinel.ui.inkOn()
+        val ground = if (black) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg); val card = if (black) dev.tachyon.sentinel.ui.softFill() else t.fg.copy(alpha = .06f).compositeOver(ground)
         Box(Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }
+            .then(if (black) Modifier.notchEdge(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), t.edgeTop) else Modifier)
             .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(ground)) {
             Box(Modifier.align(Alignment.TopCenter).size(64.dp, 16.dp).clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)).background(t.bg), Alignment.Center) {
                 Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
@@ -150,7 +154,7 @@ private fun Round(icon: String, label: String, ink: Color, onClick: () -> Unit) 
 
 @Composable
 private fun Pill(text: String, icon: String, on: Boolean, onClick: () -> Unit) =
-    HudButton(onClick, Modifier.width(140.dp).height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (on) Chalk else Chalk.copy(alpha = .1f).compositeOver(Night)), label = text) {
+    HudButton(onClick, Modifier.width(140.dp).height(44.dp).then(if (on) Modifier.clip(RoundedCornerShape(22.dp)).background(Chalk) else if (dev.tachyon.sentinel.ui.inkOn()) Modifier.inkSurface(RoundedCornerShape(22.dp), dev.tachyon.sentinel.ui.softFill()) else Modifier.clip(RoundedCornerShape(22.dp)).background(Chalk.copy(alpha = .1f).compositeOver(Night))), label = text) {
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             LineIcon(icon, size = 13.dp, color = if (on) Night else Chalk, stroke = 2f)
             HudText(text, size = 9.sp, color = if (on) Night else Chalk, spacing = 0.2.em, raw = true)
@@ -179,7 +183,7 @@ private fun NeedCard(
     val t = LocalTokens.current; val accent = LocalAccent.current; val pt = LocalPt.current
     val shape = RoundedCornerShape(22.dp)
     // open: a ring in the accent, the fill kept inside it so none shows past the corners
-    val look = if (opened) Modifier.border(1.5.dp, accent, shape).padding(1.5.dp).clip(RoundedCornerShape(20.5.dp)).background(card) else Modifier.clip(shape).background(card)
+    val look = if (opened) Modifier.border(1.5.dp, accent, shape).padding(1.5.dp).clip(RoundedCornerShape(20.5.dp)).background(card) else Modifier.inkSurface(shape, card)
     HudButton(onToggle, Modifier.fillMaxWidth().then(look).testTag("need_${sig.key}"), label = sig.title.ifBlank { name }) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +220,7 @@ private fun NeedCard(
 @Composable
 private fun AppLine(group: List<Signal>, name: String, icon: ImageBitmap?, card: Color, onOpen: (Signal) -> Unit, onDismiss: () -> Unit) {
     val t = LocalTokens.current; val sig = group.first(); val n = group.sumOf { it.count }
-    HudButton({ onOpen(sig) }, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card), label = name) {
+    HudButton({ onOpen(sig) }, Modifier.fillMaxWidth().inkSurface(RoundedCornerShape(18.dp), card), label = name) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Face(icon, name, 30.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -231,7 +235,7 @@ private fun AppLine(group: List<Signal>, name: String, icon: ImageBitmap?, card:
 @Composable
 private fun NoteLine(note: String, card: Color, onClear: () -> Unit) {
     val t = LocalTokens.current; val pt = LocalPt.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card).padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().inkSurface(RoundedCornerShape(18.dp), card).padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             HudText(if (pt) "NOTA" else "NOTE", size = 7.sp, color = LocalAccent.current, spacing = 0.22.em, raw = true)
             HudText(note, size = 11.5.sp, spacing = 0.em, raw = true, maxLines = 3, scroll = false)
@@ -243,7 +247,7 @@ private fun NoteLine(note: String, card: Color, onClear: () -> Unit) {
 @Composable
 private fun UpdateLine(u: UpdateCard, card: Color) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().inkSurface(RoundedCornerShape(18.dp), card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HudText(u.title ?: "SENTINEL ${u.version} · ${u.updated}", size = 8.sp, color = accent, spacing = 0.2.em, raw = u.title == null)
         u.lines.forEach { HudText(it, size = 9.sp, spacing = 0.14.em) }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(6.dp)) {
