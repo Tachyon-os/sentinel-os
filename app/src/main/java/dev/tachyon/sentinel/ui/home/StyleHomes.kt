@@ -144,7 +144,6 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
         // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
         val bands = kit.s.homeStyle == HomeStyle.BANDS
         val insets = if (bands) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier.safeDrawingPadding()
-        // a tablet leaves wider margins, as the design has it
         val side = if (dev.tachyon.sentinel.ui.isTablet()) 32.dp else 14.dp
         // SPLIT runs its card and sheet to the screen's edges and takes the insets itself
         if (kit.s.homeStyle == HomeStyle.SPLIT) SplitHome(kit) else Column(Modifier.fillMaxSize().then(insets).padding(start = side, end = side, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
@@ -182,7 +181,6 @@ private fun SlotTile(kit: HomeKit, i: Int, modifier: Modifier, icon: Boolean = f
     ValueTile(sub ?: r.name, kit.value(r), modifier.testTag("slot_$i"), if (icon) readoutIcon(r) else null, big, onClick = { kit.tapReadout(r) }, onLongClick = { open(HomeSheet.Slot(i)) })
 }
 
-/** A small pill with an icon and a word, on a faint fill. */
 /** Card [i] of the home: whatever is picked there, held to change it (the card itself, not the room around it). [fill] spots take the room left. */
 @Composable
 private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: Modifier = Modifier) {
@@ -190,15 +188,17 @@ private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: 
     val what = kit.s.cardsOf(kit.s.homeStyle).getOrNull(i) ?: return
     val hold = { open(HomeSheet.Card(i)) }
     Column(modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier).testTag("card_$i")) {
-        val grow = if (fill) Modifier.weight(1f) else Modifier; val edit = Modifier.holdToEdit(80, onHold = hold)
+        // a fill spot takes the room left; otherwise each card has its own height
+        fun tall(h: Dp? = null) = if (fill) Modifier.weight(1f) else h?.let { Modifier.height(it) } ?: Modifier
+        val grow = tall(); val edit = Modifier.holdToEdit(80, onHold = hold)
         when (what) {
             HomeCard.WEATHER -> DeckWeather(kit, fill && (kit.track == null || HomeCard.PLAYER !in kit.s.cardsOf(kit.s.homeStyle)), Modifier.fillMaxWidth().then(grow).then(edit), fill)
             HomeCard.PLAYER -> Box(edit) { DeckPlayer(kit) }
-            HomeCard.DAY -> DayLine(kit, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(230.dp)).then(edit))
+            HomeCard.DAY -> DayLine(kit, Modifier.fillMaxWidth().then(tall(230.dp)).then(edit))
             HomeCard.CHART -> HourCard(kit, edit)
             HomeCard.SIGNALS -> Column(Modifier.fillMaxWidth().then(grow).then(edit).card(kit).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SignalsStrip(kit) }
             HomeCard.TIME -> Column(Modifier.fillMaxWidth().then(grow).then(edit).card(kit).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { TimeStrip(kit) }
-            HomeCard.ORB -> Box(Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(206.dp)).then(edit).softPanel(24.dp)) {
+            HomeCard.ORB -> Box(Modifier.fillMaxWidth().then(tall(206.dp)).then(edit).softPanel(24.dp)) {
                 LetterOrb(kit, Modifier.fillMaxSize())
                 HudText("DRAG TO SPIN · TAP A BIG LETTER", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 7.sp, color = LocalTokens.current.dim, spacing = 0.16.em)
             }
@@ -253,7 +253,6 @@ private fun ColumnScope.SignalHome(kit: HomeKit) {
         HudText("${kit.notif} NEW", size = 7.5.sp, color = t.dim, spacing = 0.22.em)
     })
     CardSpot(kit, 0, false, Modifier.padding(top = 14.dp))
-    // SIGNAL's own clock face; hold it to pick another
     ClockSpot(kit, HomeStyle.SIGNAL, Modifier.padding(top = 14.dp))
     if (kit.s.home.signalCard2) CardSpot(kit, 1, false, Modifier.padding(top = 14.dp))
     if (kit.s.home.signalSlots) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
@@ -357,20 +356,18 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
         HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock", onLongClick = { open(HomeSheet.Face(HomeStyle.DECK)) }) { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
     } else ClockSpot(kit, HomeStyle.DECK, Modifier.padding(top = 8.dp))
     if (kit.s.home.deckRail) DeckRail(kit, Modifier.padding(top = 8.dp))
-    // its two cards: the player (slim while nothing plays) and the weather, which takes the rest
     CardSpot(kit, 0, false, Modifier.padding(top = 8.dp))
     CardSpot(kit, 1, true, Modifier.padding(top = 8.dp))
-    // its own dock: the dock's first four apps either side of a raised button that opens the INDEX
     val ground = deckGround()
     Box(Modifier.fillMaxWidth().height(96.dp).bleed(14.dp)) {
         // RAISED: the button stands up out of the bar in a cut of the ground · FLAT: it sits in the bar like the apps
         val raised = kit.s.home.deckRaised
         if (raised && kit.s.wallpaper == Wallpaper.NONE) Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(88.dp).clip(CircleShape).background(ground))
-        HudButton({ kit.index(false) }, Modifier.align(if (raised) Alignment.TopCenter else Alignment.BottomCenter).offset(y = if (raised) 6.dp else (-8).dp).size(if (raised) 68.dp else 48.dp).clip(CircleShape).background(picked()).testTag("unitsHandle"), label = "Open the INDEX") {
+        val spot = if (raised) Modifier.align(Alignment.TopCenter).offset(y = 6.dp).size(68.dp) else Modifier.align(Alignment.BottomCenter).offset(y = (-8).dp).size(48.dp)
+        HudButton({ kit.index(false) }, spot.clip(CircleShape).background(picked()).testTag("unitsHandle"), label = "Open the INDEX") {
             LineIcon(Lucide.GRID, size = if (raised) 24.dp else 18.dp, color = onPicked(), stroke = 2f)
         }
         if (kit.s.dockOn) {
-            // FAVORITES: two or four, half on each side of the button
             val n = kit.s.favsOf(HomeStyle.DECK); val apps = kit.dock.take(n)
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 apps.take(n / 2).forEach { DeckApp(kit, it) }
@@ -549,7 +546,7 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
                 }
             }
         }
-        // six readouts, each changed by holding it; the seconds can sit in any of them
+        // an empty slot shows the seconds
         Column(Modifier.fillMaxWidth().padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             (0 until kit.s.home.posterSlots.coerceIn(3, 6)).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { row.forEach { i -> SlotTile(kit, i, Modifier.weight(1f), big = 18.sp) } }
@@ -590,7 +587,6 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
         val hi = when (hour) { in 5..11 -> if (pt) "Bom dia." else "Good morning."; in 12..17 -> if (pt) "Boa tarde." else "Good afternoon."; else -> if (pt) "Boa noite." else "Good evening." }
         if (kit.s.showHeader && kit.s.home.briefHi) androidx.compose.material3.Text(hi, style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 26.sp, color = t.fg))
         ClockSpot(kit, HomeStyle.BRIEF)
-        // what's next, as a soft pill; a tap opens the next event's detail
         val n = kit.next
         if (kit.s.home.briefNext) HudButton({ kit.tapReadout(Readout.NEXT) }, Modifier.clip(RoundedCornerShape(19.dp)).background(t.line(.07f)).testTag("briefNext"), label = "What's next") {
             Row(Modifier.height(38.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -599,7 +595,6 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
             }
         }
     }
-    // three round readouts, each changed by holding it
     if (kit.s.home.briefSlots) Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
         kit.s.slotsOf(HomeStyle.BRIEF).forEachIndexed { i, r ->
             HudButton({ r?.let(kit.tapReadout) }, Modifier.weight(1f).pebble(26.dp).testTag("slot_$i"), label = r?.name, onLongClick = { open(HomeSheet.Slot(i)) }) {
@@ -751,7 +746,6 @@ private fun StripRow(icon: String, name: String, value: String, hot: Boolean = f
 @Composable
 private fun ColumnScope.TimeStrip(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val pt = LocalPt.current
-    // the BANDS clock face, wherever a TIME card sits
     ClockSpot(kit, HomeStyle.BANDS)
     val gone = dayGone(); val left = (24 * 60 - LocalTime.now().toSecondOfDay() / 60).toLong()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

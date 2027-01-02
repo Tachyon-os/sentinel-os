@@ -117,7 +117,7 @@ private const val FaceScale = 1.3f
 fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false, scale: Float = FaceScale) {
     val c = kit.clock.value; val d = LocalDensity.current
     // SPLIT's faces are drawn at their own size for its card
-    // a tablet draws the clock half as big again, as the design has it
+    // a tablet draws the clock half as big again
     val big = if (scale == FaceScale && dev.tachyon.sentinel.ui.isTablet()) 1.5f else 1f
     if (face.home == HomeStyle.SPLIT) return Box(modifier.fillMaxWidth(), Alignment.Center) { CompositionLocalProvider(LocalDensity provides Density(d.density * big, d.fontScale)) { SplitFace(kit, face, c) } }
     Box(if (wrap) modifier else modifier.fillMaxWidth()) { CompositionLocalProvider(LocalDensity provides Density(d.density * scale * big, d.fontScale)) {
@@ -731,7 +731,12 @@ private fun Blocks(c: ClockState) = Column(verticalArrangement = Arrangement.spa
         Slab(LocalAccent.current, Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("HOUR", color = ink.copy(alpha = .65f)); Big(c.hh, 76.sp, Modifier.padding(top = 8.dp), ink) }
         Slab(dev.tachyon.sentinel.ui.sheetColor(), Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("MIN", color = ink.copy(alpha = .65f)); Big(c.mm, 76.sp, Modifier.padding(top = 8.dp), ink) }
     }
-    Slab(deckGround(), Modifier.height(44.dp)) { ink -> Row(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Lbl(c.dateLine, color = ink, raw = true); Lbl(c.day3, color = ink.copy(alpha = .6f), raw = true) } }
+    Slab(deckGround(), Modifier.height(44.dp)) { ink ->
+        Row(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Lbl(c.dateLine, color = ink, raw = true)
+            Lbl(c.day3, color = ink.copy(alpha = .6f), raw = true)
+        }
+    }
 }
 
 /** Hours, minutes and seconds as three blocks, each smaller than the last. */
@@ -748,7 +753,10 @@ private fun Rows(c: ClockState) = Column(verticalArrangement = Arrangement.space
 @Composable
 private fun Timeline(kit: HomeKit, c: ClockState) = Slab(dev.tachyon.sentinel.ui.sheetColor()) { ink ->
     val plans = kit.plans.orEmpty().flatMap { p -> (p.from.toInt()..p.to.toInt().coerceAtMost(23)) }.toSet()
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 64.sp, Modifier.weight(1f, fill = false), ink); Lbl("${c.day3} ${c.dateShort}", Modifier.padding(bottom = 6.dp), ink.copy(alpha = .6f), raw = true) }
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+        Big(c.time, 64.sp, Modifier.weight(1f, fill = false), ink)
+        Lbl("${c.day3} ${c.dateShort}", Modifier.padding(bottom = 6.dp), ink.copy(alpha = .6f), raw = true)
+    }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(18.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
         repeat(24) { h -> Box(Modifier.weight(1f).fillMaxHeight(if (h in plans) 1f else if (h % 6 == 0) .7f else .4f).background(ink.copy(alpha = if (h <= c.hour24) 1f else .25f))) }
     }

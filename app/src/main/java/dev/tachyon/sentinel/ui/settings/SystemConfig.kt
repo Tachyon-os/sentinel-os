@@ -175,13 +175,19 @@ import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 import dev.tachyon.sentinel.data.indexNow
 
-private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.FOCUS to "FOCUS MODE", Action.FILTER to "FILTER ON/OFF", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE")
+private val actions = mapOf(
+    Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG",
+    Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.FOCUS to "FOCUS MODE", Action.FILTER to "FILTER ON/OFF",
+    Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE",
+)
 
 /** The full SYSTEM CONFIG page: sections 01–21 in four groups, each opening on its own page. */
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
-    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, onDeleteWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
+    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, onDeleteWallpaper: () -> Unit = {},
+    customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null,
+    access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
     startAt: String? = null, startSearch: String = "", onCheckup: () -> Unit = {}, onFocus: () -> Unit = {},
 ) {
     val t = LocalTokens.current
@@ -238,7 +244,15 @@ fun SystemConfig(
     // showList: the section tiles on top and the creator card at the foot; else only what's open (or matches the search)
     val sections: androidx.compose.foundation.lazy.LazyListScope.(Boolean) -> Unit = { showList ->
             if (showList && search.isBlank()) item {
-                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "APPEARANCE" -> looks = true; "VISUALIZER" -> viz = true; else -> open = title } }
+                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title ->
+                    when (title) {
+                        "TYPEFACE" -> fonts = true
+                        "WALLPAPER" -> walls = true
+                        "APPEARANCE" -> looks = true
+                        "VISUALIZER" -> viz = true
+                        else -> open = title
+                    }
+                }
             }
             item { Display(s, onUpdate) }
             item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
@@ -307,11 +321,17 @@ fun SystemConfig(
                         GestureCards(listOf(
                             GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
                             GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.SEARCH, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
-                            GestureSpec("SWIPE RIGHT", Move.RIGHT, s.swipeRight, listOf(Action.WEATHER, Action.MONTH, Action.NONE)) { st, a -> st.copy(swipeRight = a, swipeLeft = if (a != Action.NONE && st.swipeLeft == a) Action.NONE else st.swipeLeft) },
-                            GestureSpec("SWIPE LEFT", Move.LEFT, s.swipeLeft, listOf(Action.MONTH, Action.WEATHER, Action.NONE)) { st, a -> st.copy(swipeLeft = a, swipeRight = if (a != Action.NONE && st.swipeRight == a) Action.NONE else st.swipeRight) },
+                            // the two side swipes can't open the same page: picking one's page frees the other
+                            GestureSpec("SWIPE RIGHT", Move.RIGHT, s.swipeRight, listOf(Action.WEATHER, Action.MONTH, Action.NONE)) { st, a ->
+                                st.copy(swipeRight = a, swipeLeft = if (a != Action.NONE && st.swipeLeft == a) Action.NONE else st.swipeLeft)
+                            },
+                            GestureSpec("SWIPE LEFT", Move.LEFT, s.swipeLeft, listOf(Action.MONTH, Action.WEATHER, Action.NONE)) { st, a ->
+                                st.copy(swipeLeft = a, swipeRight = if (a != Action.NONE && st.swipeRight == a) Action.NONE else st.swipeRight)
+                            },
                             GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.LOCK, Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(doubleTap = a) },
                             GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(hold = a) },
-                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(twoDown = a) },
+                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown,
+                                listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS) + withFilter + Action.NONE) { st, a -> st.copy(twoDown = a) },
                             GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
                     }
@@ -496,7 +516,11 @@ private fun IconsHome(s: Settings, keys: List<String>, onUpdate: Update) {
                     Segment(s.iconSharp == sharp, Modifier.width(40.dp), "corner_$name", "${name.lowercase().replaceFirstChar { it.uppercase() }} corners", enabled = !own, onClick = { onUpdate { it.copy(iconSharp = sharp) } }) { c ->
                         Canvas(Modifier.size(16.dp)) {
                             val u = size.width / 18f
-                            val p = Path().apply { moveTo(3 * u, 16 * u); if (sharp) { lineTo(3 * u, 3 * u); lineTo(16 * u, 3 * u) } else { lineTo(3 * u, 9 * u); quadraticTo(3 * u, 3 * u, 9 * u, 3 * u); lineTo(16 * u, 3 * u) } }
+                            val p = Path().apply {
+                                moveTo(3 * u, 16 * u)
+                                if (sharp) lineTo(3 * u, 3 * u) else { lineTo(3 * u, 9 * u); quadraticTo(3 * u, 3 * u, 9 * u, 3 * u) }
+                                lineTo(16 * u, 3 * u)
+                            }
                             drawPath(p, c, style = Stroke(2.4f * u, cap = if (sharp) StrokeCap.Square else StrokeCap.Round))
                         }
                     }
@@ -628,7 +652,9 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
         }
         Group("PALETTES · ${Palettes.size}") {
             var filter by rememberSaveable { mutableIntStateOf(0) }
-            val shown = Palettes.filter { when (filter) { 1 -> it.name in s.favPalettes; 2 -> it.name !in BrandBoards; 3 -> it.name in BrandBoards; else -> true } }
+            val shown = Palettes.filter {
+                when (filter) { 1 -> it.name in s.favPalettes; 2 -> it.name !in BrandBoards; 3 -> it.name in BrandBoards; else -> true }
+            }
             SettingRow(if (filter == 1 && shown.isEmpty()) "TAP THE STAR ON A PALETTE TO KEEP IT HERE, AND IN QUICK CONFIG" else "EACH CARD IS DRAWN IN ITS OWN COLORS, ON THE SIDE SHOWN ABOVE · THE STAR KEEPS IT IN FAVORITES AND QUICK CONFIG") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("ALL" to Palettes.size, "FAVORITES" to Palettes.count { it.name in s.favPalettes }, "CLASSICS" to Palettes.count { it.name !in BrandBoards }, "BRAND BOARDS" to Palettes.count { it.name in BrandBoards })
@@ -687,7 +713,8 @@ private fun PaletteCard(p: Palette, s: Settings, light: Boolean, modifier: Modif
     val side = (if (light) p.light else p.dark) ?: if (light) LightTokens else DarkTokens
     val inUse = s.palette == (if (p.dark == null) "" else p.name)
     val shape = RoundedCornerShape(16.dp)
-    HudButton({ if (!inUse) onUpdate { pick(it, p, p.colors.first().second) } }, modifier.clip(shape).background(side.bg).border(if (inUse) 2.dp else 1.dp, if (inUse) t.fg else t.line(.14f), shape).testTag("palette_${p.name}"), label = "Wear ${p.name}") {
+    val edge = if (inUse) Modifier.border(2.dp, t.fg, shape) else Modifier.border(1.dp, t.line(.14f), shape)
+    HudButton({ if (!inUse) onUpdate { pick(it, p, p.colors.first().second) } }, modifier.clip(shape).background(side.bg).then(edge).testTag("palette_${p.name}"), label = "Wear ${p.name}") {
         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HudText("Aa", size = 20.sp, color = side.fg, display = true, spacing = 0.em)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) { p.colors.take(6).forEach { (_, c) -> Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(3.dp)).background(Color(c or 0xFF000000))) } }

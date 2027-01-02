@@ -281,7 +281,9 @@ private fun MockHome(unit: String, soft: Float = 1f) {
             Row(Modifier.padding(18.dp, 18.dp), Arrangement.spacedBy(6.dp)) {
                 listOf(Triple(Lucide.BATTERY, "82%", "PWR"), Triple(Lucide.BELL, "4", "NOTIF"), Triple(Lucide.CLOUD_SUN, "24°", "WX")).forEach { (icon, v, c) ->
                     val shape = RoundedCornerShape(lerp(2.dp, 16.dp, soft))
-                    Column(Modifier.weight(1f).then(if (c == "PWR") Modifier.demoSpot("pwr") else Modifier).clip(shape).background(t.line(.055f * soft)).border(1.dp, t.line(mix(.22f, .08f, soft)), shape).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val spot = if (c == "PWR") Modifier.demoSpot("pwr") else Modifier
+                    Column(Modifier.weight(1f).then(spot).clip(shape).background(t.line(.055f * soft)).border(1.dp, t.line(mix(.22f, .08f, soft)), shape).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent.copy(alpha = .22f * soft)), Alignment.Center) { LineIcon(icon, size = 14.dp, color = lerp(t.fg, accent, soft)) }
                         HudText(v, size = 15.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
                     }
@@ -817,7 +819,15 @@ private fun ClassicDemo(ms: Int, unit: String) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.line(.055f)).padding(16.dp)) { Big("10:38", 44); HudText("THU 24 · 24° CLOUDY", size = 8.sp, color = t.dim, spacing = 0.16.em) }
                 if (month > 0f) Column(Modifier.fillMaxWidth().height(150.dp * month).clip(RoundedCornerShape(22.dp)).background(t.line(.055f)).padding(14.dp)) {
                     HudText("DECEMBER", size = 7.sp, color = t.dim, spacing = 0.16.em)
-                    (0 until 4).forEach { w -> Row(Modifier.fillMaxWidth().padding(top = 6.dp)) { (1..7).forEach { d -> val n = w * 7 + d; HudText("$n", Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).background(if (n == 24) accent else Color.Transparent).padding(vertical = 3.dp), size = 8.sp, color = if (n == 24) Color.White else t.fg) } } }
+                    (0 until 4).forEach { w ->
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                            (1..7).forEach { d ->
+                                val n = w * 7 + d; val today = n == 24
+                                HudText("$n", Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).background(if (today) accent else Color.Transparent).padding(vertical = 3.dp),
+                                    size = 8.sp, color = if (today) Color.White else t.fg)
+                            }
+                        }
+                    }
                 }
                 Demos.take(8).chunked(4).forEach { row ->
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
@@ -1008,9 +1018,16 @@ private fun LoadoutDemo(ms: Int, unit: String) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HudText("HOME, INDEX, DOCK, READOUTS, GESTURES, LOOK, PALETTE, FONTS · APPS THE OTHER PHONE LACKS ARE SKIPPED", size = 8.sp, color = t.soft, spacing = 0.1.em, maxLines = 3)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                        Chip("COPY CODE", ms in 600..1300, Modifier.weight(1f).demoSpot("copy")); Chip("QR", ms in 2000..4300, Modifier.weight(1f).demoSpot("qr")); Chip("PASTE", ms in 4300..4900, Modifier.weight(1f).demoSpot("paste"))
+                        Chip("COPY CODE", ms in 600..1300, Modifier.weight(1f).demoSpot("copy"))
+                        Chip("QR", ms in 2000..4300, Modifier.weight(1f).demoSpot("qr"))
+                        Chip("PASTE", ms in 4300..4900, Modifier.weight(1f).demoSpot("paste"))
                     }
-                    if (qr > 0f) demoQr?.let { Middle { androidx.compose.foundation.Image(it, "Loadout QR code", Modifier.size(170.dp * qr).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp), filterQuality = androidx.compose.ui.graphics.FilterQuality.None) } }
+                    if (qr > 0f) demoQr?.let {
+                        Middle {
+                            androidx.compose.foundation.Image(it, "Loadout QR code", Modifier.size(170.dp * qr).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp),
+                                filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+                        }
+                    }
                     if (preview > 0f) Column(Modifier.fillMaxWidth().graphicsLayer { alpha = preview }.clip(RoundedCornerShape(14.dp)).background(t.line(.06f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HudText("PREVIEW", size = 7.sp, color = t.dim, spacing = 0.16.em); HudText("DECK HOME · LIMELIGHT · 5 IN THE DOCK", size = 9.sp, spacing = 0.12.em)
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Chip("APPLY", true, Modifier.weight(1f).demoSpot("apply")); Chip("CANCEL", false, Modifier.weight(1f)) }
@@ -1030,7 +1047,12 @@ private fun LoadoutDemo(ms: Int, unit: String) {
 @Composable
 private fun CheckupDemo(ms: Int, unit: String) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val cards = listOf(Triple(Lucide.BATTERY, "BATTERY HEALTH", "GOOD · 212 CYCLES"), Triple(Lucide.DRIVE, "STORAGE", "41 GB FREE OF 128"), Triple(Lucide.THERMOMETER, "TEMPERATURE", "31° · COOL"), Triple(Lucide.SHIELD, "SECURITY PATCH", "2 MONTHS OLD · UPDATE SOON"))
+    val cards = listOf(
+        Triple(Lucide.BATTERY, "BATTERY HEALTH", "GOOD · 212 CYCLES"),
+        Triple(Lucide.DRIVE, "STORAGE", "41 GB FREE OF 128"),
+        Triple(Lucide.THERMOMETER, "TEMPERATURE", "31° · COOL"),
+        Triple(Lucide.SHIELD, "SECURITY PATCH", "2 MONTHS OLD · UPDATE SOON"),
+    )
     Box(Modifier.fillMaxSize()) {
         MockHome(unit)
         DemoSheet(ms.span(900, 2500, 400)) {

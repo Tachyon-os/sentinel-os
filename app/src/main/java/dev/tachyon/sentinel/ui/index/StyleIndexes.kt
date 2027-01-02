@@ -459,7 +459,8 @@ private fun DeckIndex(kit: IndexKit) {
     }
     val topApp = remember(kit.apps, kit.uses) { mostUsed(kit.apps, kit.s, kit.uses, 1).firstOrNull() }
     Column(Modifier.fillMaxSize().background(if (k.softGround) deckGround() else t.bg)) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(t.bg).softBorder(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp)) {
+        val head = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+        Column(Modifier.fillMaxWidth().clip(head).background(t.bg).softBorder(head).statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 SoftSquare(Icons.LEFT, "Back", kit.close)
                 HudText("UNIT // ${kit.s.unitId} · SEC_INDEX", Modifier.weight(1f), size = 9.sp, color = t.dim, spacing = 0.16.em, raw = true)
@@ -487,7 +488,10 @@ private fun DeckIndex(kit: IndexKit) {
                     // pinned cards three to a row
                     pinned.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-                            row.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).softBorder(RoundedCornerShape(20.dp)).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, kit.s.indexIconSize.dp.dp, label = 9f) } }
+                            val tile = RoundedCornerShape(20.dp)
+                            row.forEach { a ->
+                                Box(Modifier.weight(1f).clip(tile).background(t.bg).softBorder(tile).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, kit.s.indexIconSize.dp.dp, label = 9f) }
+                            }
                             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
@@ -615,13 +619,37 @@ private fun ColumnsIndex(kit: IndexKit) {
     }
 }
 
+/** The kinds of app this INDEX holds, in their fixed order: the filters BRIEF, BANDS and SPLIT offer. */
+@Composable
+private fun IndexKit.kinds() = remember(apps, s) { apps.filter { it.key !in s.hidden }.map { it.type(s) }.distinct().sortedBy { it.ordinal } }
+
+/** The kind filters in a row that scrolls sideways, with a [pill] that slides over to the picked one in [ms]. */
+@Composable
+private fun KindPills(kinds: List<AppCategory>, kind: AppCategory?, onPick: (AppCategory?) -> Unit, track: Modifier, pill: Modifier, height: Dp, ms: Int,
+                      label: @Composable (AppCategory?, Boolean) -> Unit) {
+    // where each filter sits in the row, so the pill knows where to go
+    val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
+    val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
+    LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
+    val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(ms), label = "pill")
+    val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(ms), label = "pill")
+    Box(track.sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
+        if (at != null) Box(Modifier.offset(x = x).width(w).height(height).then(pill))
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            (listOf<AppCategory?>(null) + kinds).forEach { c ->
+                HudButton({ onPick(c) }, Modifier.height(height).onPlaced { spots[c] = it.positionInParent().x.roundToInt() to it.size.width }, label = c?.title ?: "ALL") { label(c, kind == c) }
+            }
+        }
+    }
+}
+
 // ---------- BRIEF: soft and round, like its home
 
 @Composable
 private fun BriefIndex(kit: IndexKit) {
     val t = LocalTokens.current; val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
     var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
-    val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
+    val kinds = kit.kinds()
     val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }
     val k = kit.s.idx
     // CORNERS: ROUND is BRIEF's own pebbles, SOFT trims every corner down
@@ -629,23 +657,11 @@ private fun BriefIndex(kit: IndexKit) {
     val most = if (kit.query.isBlank() && kind == null) mostUsed(kit.apps, kit.s, kit.uses, k.mostUsed) else emptyList()
     val bar = @Composable { kit.Field(if (pt) "Buscar ou abrir" else "Search or launch", deco = Modifier.clip(RoundedCornerShape(26.dp * r)).background(softFill()), height = 52.dp) }
     val fold = remember { FilterFold() }
-    // where each filter sits in its row, so the picked one's pill can slide over to the next pick
-    val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
     val chips = @Composable {
-        val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
-        LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
-        val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(320), label = "pill")
-        val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(320), label = "pill")
-        Box(Modifier.fillMaxWidth().foldAway(fold).padding(top = 10.dp).clip(RoundedCornerShape(24.dp * r)).background(softFill()).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
-            if (at != null) Box(Modifier.offset(x = x).width(w).height(36.dp).clip(RoundedCornerShape(18.dp * r)).background(t.fg))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                (listOf<AppCategory?>(null) + kinds).forEach { k ->
-                    val on = kind == k; val name = k?.title?.substringBefore(' ')?.lowercase()?.replaceFirstChar { it.uppercase() } ?: if (pt) "Todos" else "All"
-                    HudButton({ kind = k }, Modifier.height(36.dp).onPlaced { spots[k] = it.positionInParent().x.roundToInt() to it.size.width }, label = k?.title ?: "ALL") {
-                        HudText(name, Modifier.padding(horizontal = 14.dp), size = 11.sp, color = if (on) t.bg else t.dim, spacing = 0.02.em, raw = true)
-                    }
-                }
-            }
+        KindPills(kinds, kind, { kind = it }, Modifier.fillMaxWidth().foldAway(fold).padding(top = 10.dp).clip(RoundedCornerShape(24.dp * r)).background(softFill()),
+            Modifier.clip(RoundedCornerShape(18.dp * r)).background(t.fg), 36.dp, 320) { c, on ->
+            val name = c?.title?.substringBefore(' ')?.lowercase()?.replaceFirstChar { it.uppercase() } ?: if (pt) "Todos" else "All"
+            HudText(name, Modifier.padding(horizontal = 14.dp), size = 11.sp, color = if (on) t.bg else t.dim, spacing = 0.02.em, raw = true)
         }
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
@@ -683,7 +699,7 @@ private fun greeting(pt: Boolean): String {
 private fun BandsIndex(kit: IndexKit) {
     val t = LocalTokens.current
     var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
-    val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
+    val kinds = kit.kinds()
     val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }.sortedBy { it.label(kit.s).lowercase() }
     val fold = remember { FilterFold() }
     val field = @Composable { kit.Field("SEARCH", deco = Modifier.clip(RoundedCornerShape(14.dp)).background(LocalTokens.current.line(.08f)), height = 48.dp) }
@@ -759,28 +775,17 @@ private fun SplitIndex(kit: IndexKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
     var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
     var favs by rememberSaveable { mutableStateOf(false) }
-    val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
+    val kinds = kit.kinds()
     val shown = kit.list.filter { (kind == null || it.type(kit.s) == kind) && (!favs || it.key in kit.s.favs) }
     val k = kit.s.idx
     val fold = remember { FilterFold() }
     val black = dev.tachyon.sentinel.ui.inkOn(); val well = if (black) dev.tachyon.sentinel.ui.softFill() else t.fg.copy(alpha = .08f)
     val ground = if (black) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg); val chalk = Color(0xFFFBFAF2); val night = Color(0xFF0A0A0A)
     val field = @Composable { kit.Field(if (pt) "BUSCAR" else "SEARCH", deco = Modifier.inkSurface(RoundedCornerShape(20.dp), well), height = 44.dp) }
-    val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
     val chips = @Composable {
-        val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
-        LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
-        val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(450), label = "pill")
-        val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(450), label = "pill")
-        Box(Modifier.fillMaxWidth().foldAway(fold).inkSurface(RoundedCornerShape(20.dp), well).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
-            if (at != null) Box(Modifier.offset(x = x).width(w).height(32.dp).clip(RoundedCornerShape(16.dp)).background(chalk))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                (listOf<AppCategory?>(null) + kinds).forEach { c ->
-                    HudButton({ kind = c }, Modifier.height(32.dp).onPlaced { spots[c] = it.positionInParent().x.roundToInt() to it.size.width }, label = c?.title ?: "ALL") {
-                        HudText(c?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 14.dp), size = 7.5.sp, color = if (kind == c) night else t.dim, spacing = 0.16.em)
-                    }
-                }
-            }
+        KindPills(kinds, kind, { kind = it }, Modifier.fillMaxWidth().foldAway(fold).inkSurface(RoundedCornerShape(20.dp), well),
+            Modifier.clip(RoundedCornerShape(16.dp)).background(chalk), 32.dp, 450) { c, on ->
+            HudText(c?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 14.dp), size = 7.5.sp, color = if (on) night else t.dim, spacing = 0.16.em)
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -809,20 +814,25 @@ private fun SplitIndex(kit: IndexKit) {
         }
         // ALL and FAVORITES either side of the search
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            @Composable fun Pill(text: String, icon: String, on: Boolean, onClick: () -> Unit) =
-                HudButton(onClick, Modifier.height(44.dp).then(if (on) Modifier.clip(RoundedCornerShape(22.dp)).background(chalk) else if (black) Modifier.inkSurface(RoundedCornerShape(22.dp), well) else Modifier.clip(RoundedCornerShape(22.dp)).background(chalk.copy(alpha = .1f).compositeOver(night))), label = text) {
+            @Composable fun Pill(text: String, icon: String, on: Boolean, onClick: () -> Unit) {
+                val pill = RoundedCornerShape(22.dp)
+                val look = when { on -> Modifier.clip(pill).background(chalk); black -> Modifier.inkSurface(pill, well); else -> Modifier.clip(pill).background(chalk.copy(alpha = .1f).compositeOver(night)) }
+                HudButton(onClick, Modifier.height(44.dp).then(look), label = text) {
                     Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         LineIcon(icon, size = 13.dp, color = if (on) night else chalk, stroke = 2f)
                         HudText(text, size = 9.sp, color = if (on) night else chalk, spacing = 0.2.em, raw = true)
                     }
                 }
+            }
             Pill(if (pt) "TODOS" else "ALL", Lucide.GRID, !favs) { favs = false }
             HudButton({ kit.focus.requestFocus() }, Modifier.size(44.dp).clip(CircleShape).background(accent), label = "Search") {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.SEARCH, size = 17.dp, color = onColor(accent), stroke = 2f) }
             }
             Pill(if (pt) "FAVORITOS" else "FAVORITES", Lucide.STAR, favs) { favs = !favs }
         }
-        Column(Modifier.fillMaxWidth().weight(1f).then(if (black) Modifier.notchEdge(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), t.edgeTop, notch = false) else Modifier).clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(ground).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
+        val top = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+        Column(Modifier.fillMaxWidth().weight(1f).then(if (black) Modifier.notchEdge(top, t.edgeTop, notch = false) else Modifier).clip(top).background(ground)
+            .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
             if (!kit.s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); if (k.kindFilter) chips() }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(if (k.kindFilter) listOf<AppCategory?>(null) + kinds else emptyList(), kind) { kind = it }.fadeEdges(bottom = 26.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
                 item(key = "count") {

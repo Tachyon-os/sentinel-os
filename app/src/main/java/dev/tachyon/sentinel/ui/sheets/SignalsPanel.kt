@@ -246,7 +246,11 @@ fun SignalsPanel(
                 return@buildList
             }
             if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
-            if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
+            if (parcels.isNotEmpty()) {
+                val coming = parcels.count { it.parcel < 4 }
+                add(Heading(when { coming == 0 -> "PARCELS"; fresh -> "ON THE WAY · $coming"; else -> "PARCELS · $coming ON THE WAY" }))
+                parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) }
+            }
             if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); addAll(rows(recent)) }
             if (older.isNotEmpty()) { add(Heading("EARLIER")); addAll(rows(older)) }
         }

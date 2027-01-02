@@ -311,11 +311,11 @@ internal fun BigWeather(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? 
     }
 }
 
-/** Seven favorites in two rows of four, the last spot opening the INDEX: SPLIT gives its room to apps, signals live behind the bell. */
+/** The favorites in rows of four, the last spot opening the INDEX; signals live behind the bell. */
 @Composable
 private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
     val t = LocalTokens.current
-    // the dock's ICON SIZE sizes these too; at the default they stay 46 dp as before
+    // follows the dock's ICON SIZE, a step smaller so four fit a row
     val size = (kit.s.iconSize.dp - 2).dp
     @Composable fun RowScope.Spot(label: String, onClick: () -> Unit, onHold: (() -> Unit)?, art: @Composable () -> Unit) =
         HudButton(onClick, Modifier.weight(1f), label = label, onLongClick = onHold) {
@@ -325,7 +325,6 @@ private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalAr
                 HudText(label.uppercase(), size = 7.sp, color = t.dim, spacing = 0.18.em, raw = true, scroll = false)
             }
         }
-    // the dock first, then the apps used most, so the rows are always full
     val apps = kit.favorites(kit.s.favsOf(HomeStyle.SPLIT))
     (apps + null).chunked(4).forEach { row ->
         Row(Modifier.fillMaxWidth()) {

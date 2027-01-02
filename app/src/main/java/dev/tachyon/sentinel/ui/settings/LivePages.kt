@@ -430,30 +430,57 @@ private fun WeatherLookArt(look: WeatherLook) {
     Canvas(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
         val w = size.width; val h = size.height; val r = CornerRadius(h * .08f)
         val tint = accent.copy(alpha = .3f)
+        fun round(k: Float) = CornerRadius(h * k)
         when (look) {
-            WeatherLook.SPEAK -> { drawCircle(accent, h * .17f, Offset(w * .2f, h * .22f)); drawRoundRect(t.fg, Offset(w * .45f, h * .1f), Size(w * .4f, h * .26f), r); drawRoundRect(t.line(.14f), Offset(0f, h * .56f), Size(w, h * .44f), CornerRadius(h * .14f)); return@Canvas }
-            WeatherLook.MOOD -> { drawRoundRect(tint, size = size, cornerRadius = CornerRadius(h * .14f)); drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .7f, h * .3f), r); drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .56f), Size(w * .3f, h * .18f), r); return@Canvas }
-            WeatherLook.SCENE -> {
-                drawRoundRect(tint, size = Size(w, h * .7f), cornerRadius = CornerRadius(h * .14f))
-                drawArc(t.fg.copy(alpha = .35f), 180f, 180f, false, Offset(w * .12f, h * .12f), Size(w * .76f, h * .9f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
-                drawCircle(accent, h * .09f, Offset(w * .32f, h * .2f)); drawRoundRect(t.line(.14f), Offset(0f, h * .78f), Size(w, h * .22f), CornerRadius(h * .1f)); return@Canvas
+            WeatherLook.CARDS -> {
+                drawRoundRect(t.line(.12f), size = Size(w, h * .58f), cornerRadius = round(.14f))
+                drawRoundRect(t.fg, Offset(w * .08f, h * .2f), Size(w * .34f, h * .24f), r)
+                drawCircle(accent, h * .1f, Offset(w * .84f, h * .17f))
+                for (i in 0..1) drawRoundRect(t.line(.12f), Offset(i * w * .52f, h * .68f), Size(w * .48f, h * .32f), round(.1f))
             }
-            WeatherLook.DIAL -> { for (i in 0 until 24) { val a = i / 24f * 6.283f; val c = Offset(w / 2, h / 2); val r1 = h * .32f; val r2 = h * .48f
-                drawLine(if (i == 14) accent else t.fg.copy(alpha = .35f + i / 60f), Offset(c.x + r1 * kotlin.math.cos(a), c.y + r1 * kotlin.math.sin(a)), Offset(c.x + r2 * kotlin.math.cos(a), c.y + r2 * kotlin.math.sin(a)), 3f) }; return@Canvas }
-            WeatherLook.CHAT -> { drawRoundRect(t.line(.16f), Offset(0f, 0f), Size(w * .66f, h * .26f), CornerRadius(h * .13f)); drawRoundRect(accent, Offset(w * .4f, h * .36f), Size(w * .6f, h * .24f), CornerRadius(h * .12f)); drawRoundRect(t.line(.16f), Offset(0f, h * .7f), Size(w * .72f, h * .3f), CornerRadius(h * .13f)); return@Canvas }
-            WeatherLook.STACK -> { drawRoundRect(tint, size = Size(w, h * .36f), cornerRadius = CornerRadius(h * .12f)); for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.14f), Offset(i * w * .52f, h * .44f + j * h * .3f), Size(w * .48f, h * .26f), CornerRadius(h * .08f)); return@Canvas }
-            WeatherLook.POSTER -> { drawRoundRect(tint, size = size, cornerRadius = CornerRadius(h * .14f)); drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .62f, h * .52f), r); drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .76f), Size(w * .5f, h * .1f), r); return@Canvas }
-            else -> {}
-        }
-        if (look == WeatherLook.CARDS) {
-            drawRoundRect(t.line(.12f), size = Size(w, h * .58f), cornerRadius = CornerRadius(h * .14f))
-            drawRoundRect(t.fg, Offset(w * .08f, h * .2f), Size(w * .34f, h * .24f), r)
-            drawCircle(accent, h * .1f, Offset(w * .84f, h * .17f))
-            for (i in 0..1) drawRoundRect(t.line(.12f), Offset(i * w * .52f, h * .68f), Size(w * .48f, h * .32f), CornerRadius(h * .1f))
-        } else {
-            drawCircle(accent, h * .13f, Offset(w / 2, h * .16f))
-            drawRoundRect(t.fg, Offset(w * .3f, h * .38f), Size(w * .4f, h * .26f), r)
-            drawRoundRect(t.line(.12f), Offset(0f, h * .74f), Size(w, h * .26f), CornerRadius(h * .1f))
+            WeatherLook.BIG_SKY -> {
+                drawCircle(accent, h * .13f, Offset(w / 2, h * .16f))
+                drawRoundRect(t.fg, Offset(w * .3f, h * .38f), Size(w * .4f, h * .26f), r)
+                drawRoundRect(t.line(.12f), Offset(0f, h * .74f), Size(w, h * .26f), round(.1f))
+            }
+            WeatherLook.SPEAK -> {
+                drawCircle(accent, h * .17f, Offset(w * .2f, h * .22f))
+                drawRoundRect(t.fg, Offset(w * .45f, h * .1f), Size(w * .4f, h * .26f), r)
+                drawRoundRect(t.line(.14f), Offset(0f, h * .56f), Size(w, h * .44f), round(.14f))
+            }
+            WeatherLook.MOOD -> {
+                drawRoundRect(tint, size = size, cornerRadius = round(.14f))
+                drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .7f, h * .3f), r)
+                drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .56f), Size(w * .3f, h * .18f), r)
+            }
+            WeatherLook.POSTER -> {
+                drawRoundRect(tint, size = size, cornerRadius = round(.14f))
+                drawRoundRect(t.fg, Offset(w * .08f, h * .14f), Size(w * .62f, h * .52f), r)
+                drawRoundRect(t.fg.copy(alpha = .5f), Offset(w * .08f, h * .76f), Size(w * .5f, h * .1f), r)
+            }
+            WeatherLook.SCENE -> {
+                drawRoundRect(tint, size = Size(w, h * .7f), cornerRadius = round(.14f))
+                drawArc(t.fg.copy(alpha = .35f), 180f, 180f, false, Offset(w * .12f, h * .12f), Size(w * .76f, h * .9f), style = Stroke(1.5f))
+                drawCircle(accent, h * .09f, Offset(w * .32f, h * .2f))
+                drawRoundRect(t.line(.14f), Offset(0f, h * .78f), Size(w, h * .22f), round(.1f))
+            }
+            WeatherLook.DIAL -> {
+                val c = Offset(w / 2, h / 2)
+                fun at(a: Float, r: Float) = Offset(c.x + r * kotlin.math.cos(a), c.y + r * kotlin.math.sin(a))
+                for (i in 0 until 24) {
+                    val a = i / 24f * 6.283f
+                    drawLine(if (i == 14) accent else t.fg.copy(alpha = .35f + i / 60f), at(a, h * .32f), at(a, h * .48f), 3f)
+                }
+            }
+            WeatherLook.CHAT -> {
+                drawRoundRect(t.line(.16f), Offset.Zero, Size(w * .66f, h * .26f), round(.13f))
+                drawRoundRect(accent, Offset(w * .4f, h * .36f), Size(w * .6f, h * .24f), round(.12f))
+                drawRoundRect(t.line(.16f), Offset(0f, h * .7f), Size(w * .72f, h * .3f), round(.13f))
+            }
+            WeatherLook.STACK -> {
+                drawRoundRect(tint, size = Size(w, h * .36f), cornerRadius = round(.12f))
+                for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.14f), Offset(i * w * .52f, h * .44f + j * h * .3f), Size(w * .48f, h * .26f), round(.08f))
+            }
         }
     }
 }
@@ -500,10 +527,21 @@ private fun StandbyArt(look: StandbyLook) {
         val w = size.width; val h = size.height; val r = CornerRadius(h * .08f)
         drawRoundRect(Color.Black, size = size, cornerRadius = CornerRadius(h * .18f))
         when (look) {
-            StandbyLook.CLOCK -> { drawRoundRect(t.fg, Offset(w * .22f, h * .3f), Size(w * .56f, h * .28f), r); drawRoundRect(accent, Offset(w * .32f, h * .7f), Size(w * .26f, h * .06f), r) }
-            StandbyLook.TILES -> { drawRoundRect(t.fg, Offset(w * .1f, h * .36f), Size(w * .4f, h * .24f), r); for (i in 0..2) drawRoundRect(t.line(.3f), Offset(w * .58f, h * (.14f + i * .26f)), Size(w * .32f, h * .2f), r) }
-            StandbyLook.DIAL -> { val c = Offset(w * .28f, h / 2); drawCircle(t.line(.4f), h * .36f, c, style = Stroke(1.5f)); drawLine(t.fg, c, Offset(c.x, c.y - h * .26f), 2.5f); drawLine(t.fg, c, Offset(c.x + h * .18f, c.y + h * .08f), 3f)
-                for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.3f), Offset(w * (.56f + i * .2f), h * (.16f + j * .36f)), Size(w * .16f, h * .3f), r) }
+            StandbyLook.CLOCK -> {
+                drawRoundRect(t.fg, Offset(w * .22f, h * .3f), Size(w * .56f, h * .28f), r)
+                drawRoundRect(accent, Offset(w * .32f, h * .7f), Size(w * .26f, h * .06f), r)
+            }
+            StandbyLook.TILES -> {
+                drawRoundRect(t.fg, Offset(w * .1f, h * .36f), Size(w * .4f, h * .24f), r)
+                for (i in 0..2) drawRoundRect(t.line(.3f), Offset(w * .58f, h * (.14f + i * .26f)), Size(w * .32f, h * .2f), r)
+            }
+            StandbyLook.DIAL -> {
+                val c = Offset(w * .28f, h / 2)
+                drawCircle(t.line(.4f), h * .36f, c, style = Stroke(1.5f))
+                drawLine(t.fg, c, Offset(c.x, c.y - h * .26f), 2.5f)
+                drawLine(t.fg, c, Offset(c.x + h * .18f, c.y + h * .08f), 3f)
+                for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.3f), Offset(w * (.56f + i * .2f), h * (.16f + j * .36f)), Size(w * .16f, h * .3f), r)
+            }
         }
     }
 }
@@ -511,12 +549,16 @@ private fun StandbyArt(look: StandbyLook) {
 /** A tiny phone in a theme: dark, light, or split corner to corner for auto. */
 @Composable
 private fun ThemeArt(theme: Theme, oled: Boolean) = Canvas(Modifier.fillMaxSize()) {
-    val dark = if (oled) Color.Black else Color(0xFF151517); val light = Color(0xFFF2F0E8); val ink = Color(0xFF141414); val paper = Color(0xFFFBFAF2)
+    val dark = if (oled) Color.Black else Color(0xFF151517); val light = Color(0xFFF2F0E8)
+    val ink = Color(0xFF141414); val paper = Color(0xFFFBFAF2)
     val u = size.width / 10
     when (theme) {
         Theme.DARK -> drawRect(dark)
         Theme.LIGHT -> drawRect(light)
-        Theme.AUTO -> { drawRect(light); drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, dark) }
+        Theme.AUTO -> {
+            drawRect(light)
+            drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, dark)
+        }
     }
     if (theme == Theme.AUTO) {
         drawRoundRect(ink, Offset(u, u * 1.4f), Size(u * 3f, u * .6f), CornerRadius(2f))
@@ -575,7 +617,9 @@ private fun CityChips(s: Settings, onUpdate: Update) {
                 Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { HudText(c.name, size = 10.sp, spacing = 0.14.em); LineIcon(Icons.CLOSE, size = 12.dp) }
             }
         }
-        if (s.worldTimes.size < MAX_CITIES) HudButton({ adding = !adding }, Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, if (adding) LocalAccent.current else t.line(.25f), RoundedCornerShape(12.dp)).testTag("worldTimes"), label = "Add a city") {
+        val pill = RoundedCornerShape(12.dp)
+        if (s.worldTimes.size < MAX_CITIES) HudButton({ adding = !adding },
+            Modifier.height(36.dp).clip(pill).border(1.dp, if (adding) LocalAccent.current else t.line(.25f), pill).testTag("worldTimes"), label = "Add a city") {
             Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { LineIcon(Lucide.PLUS, size = 12.dp); HudText("ADD CITY", size = 10.sp, spacing = 0.14.em) }
         }
     }
@@ -673,7 +717,11 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
     }
     Group("SEARCH BUTTON · BY THE UNITS HANDLE") {
         OptionGroup("SEARCH BUTTON", choices(s.homeSearch, HomeSearch.OFF to "OFF", HomeSearch.BESIDE to "BESIDE", HomeSearch.JOINED to "JOINED") { v -> onUpdate { it.copy(homeSearch = v) } }, 3,
-            hint = when (s.homeSearch) { HomeSearch.OFF -> "A SWIPE DOWN STILL OPENS SEARCH, IF THAT'S WHAT IT DOES IN GESTURES"; HomeSearch.BESIDE -> "A ROUND BUTTON NEXT TO THE UNITS HANDLE"; HomeSearch.JOINED -> "ONE PILL: UNITS ON THE LEFT, SEARCH ON THE RIGHT" })
+            hint = when (s.homeSearch) {
+                HomeSearch.OFF -> "A SWIPE DOWN STILL OPENS SEARCH, IF THAT'S WHAT IT DOES IN GESTURES"
+                HomeSearch.BESIDE -> "A ROUND BUTTON NEXT TO THE UNITS HANDLE"
+                HomeSearch.JOINED -> "ONE PILL: UNITS ON THE LEFT, SEARCH ON THE RIGHT"
+            })
     }
     Group("ALL HOMES") {
         if (style != HomeStyle.SENTINEL) ToggleRow("HEADER", s.showHeader, hint = "THE LINE AT THE TOP · YOUR UNIT NAME, AND ON SOME HOMES THE DATE") { v -> onUpdate { it.copy(showHeader = v) } }
@@ -707,7 +755,9 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                     for ((style, name) in listOf(BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM"))
                         LiftTile(name, s.barStyle == style, { onUpdate { it.copy(barStyle = style) } }, Modifier.weight(1f), height = 44.dp) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(if (style == BarStyle.SLIM) 12.dp else if (style == BarStyle.COVER) 26.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(t.line(.14f)).padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            val tall = when (style) { BarStyle.SLIM -> 12.dp; BarStyle.COVER -> 26.dp; else -> 20.dp }
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(tall).clip(RoundedCornerShape(6.dp)).background(t.line(.14f)).padding(horizontal = 4.dp),
+                                Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                                 if (style != BarStyle.SLIM) Box(Modifier.size(if (style == BarStyle.COVER) 18.dp else 12.dp).clip(RoundedCornerShape(3.dp)).background(if (style == BarStyle.COVER) LocalAccent.current else t.fg))
                                 Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(t.line(.4f)))
                             }
@@ -748,7 +798,10 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
     Group("FEEL") {
         SettingRow("TAP ONE TO FEEL OR HEAR IT") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                FeelTile("HAPTICS", Lucide.PHONE, s.haptics, Modifier.weight(1f)) { onUpdate { it.copy(haptics = !it.haptics) }; if (!s.haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+                FeelTile("HAPTICS", Lucide.PHONE, s.haptics, Modifier.weight(1f)) {
+                    onUpdate { it.copy(haptics = !it.haptics) }
+                    if (!s.haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                }
                 FeelTile("UI SOUNDS", Lucide.VISUALIZER, s.sound, Modifier.weight(1f)) { onUpdate { it.copy(sound = !it.sound) } }
             }
         }
@@ -776,7 +829,10 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
             } }
         }
         DemoRow("ROTATE", "CLOCK AND DOCK SIDE BY SIDE WHEN TURNED", s.rotate, { v -> onUpdate { it.copy(rotate = v) } }) {
-            val turn by rememberInfiniteTransition(label = "rotate").animateFloat(0f, 0f, infiniteRepeatable(keyframes { durationMillis = 3200; 0f at 900; -90f at 1600; -90f at 2600; 0f at 3200 }, RepeatMode.Restart), label = "r")
+            val turn by rememberInfiniteTransition(label = "rotate").animateFloat(0f, 0f, infiniteRepeatable(keyframes {
+                durationMillis = 3200
+                0f at 900; -90f at 1600; -90f at 2600; 0f at 3200
+            }, RepeatMode.Restart), label = "r")
             val moving = s.rotate && LocalMotion.current
             Box(Modifier.size(52.dp, 72.dp), Alignment.Center) {
                 MiniPhone(Modifier.graphicsLayer { rotationZ = if (moving) turn else 0f }) {
@@ -980,7 +1036,9 @@ private fun LookCode(s: Settings, onUpdate: Update) {
                 if (worn != null) { onUpdate { worn }; note = "THEME APPLIED · YOUR APPS AND LAYOUT STAY" } else note = "NO THEME CODE ON THE CLIPBOARD · COPY ONE FIRST"
             }, Modifier.weight(1f).face(t).testTag("pasteTheme"), label = "Paste a theme code") { HudText("PASTE", size = 10.sp, spacing = 0.2.em) }
         }
-        HudButton({ ShareSetup.wanted.value = true }, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, t.line(.18f), RoundedCornerShape(16.dp)).testTag("shareSetup"), label = "Share a picture of your home screen with the theme code") {
+        val frame = RoundedCornerShape(16.dp)
+        HudButton({ ShareSetup.wanted.value = true }, Modifier.fillMaxWidth().clip(frame).border(1.dp, t.line(.18f), frame).testTag("shareSetup"),
+            label = "Share a picture of your home screen with the theme code") {
             Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp, 54.dp).clip(RoundedCornerShape(8.dp)).background(t.bg).border(1.dp, t.line(.25f), RoundedCornerShape(8.dp)), Alignment.Center) { HudText("16:46", size = 8.sp, display = true) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1055,7 +1113,10 @@ private fun sampleSignals(now: Long) = listOf(
 private fun letterIcon(letter: String): ImageBitmap {
     val px = 96; val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(bmp)
     c.drawRoundRect(0f, 0f, px.toFloat(), px.toFloat(), 26f, 26f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF8A8A8A.toInt() })
-    val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 50f; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true }
+    val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE; textSize = 50f
+        textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true
+    }
     c.drawText(letter, px / 2f, px / 2f - (ink.ascent() + ink.descent()) / 2, ink)
     return bmp.asImageBitmap()
 }
@@ -1108,46 +1169,73 @@ private fun PanelArt(style: PanelStyle) {
     val t = LocalTokens.current
     Canvas(Modifier.size(56.dp, 52.dp)) {
         val c = t.fg.copy(alpha = .8f); val dim = t.line(.25f); val w = size.width
+        // sizes in dp
+        val u = 1.dp.toPx()
+        fun box(color: Color, x: Float, y: Float, bw: Float, bh: Float, r: Float, outline: Boolean = false) =
+            drawRoundRect(color, Offset(x, y), Size(bw, bh), CornerRadius(r * u), style = if (outline) Stroke(u) else androidx.compose.ui.graphics.drawscope.Fill)
+        val half = w / 2 - 2 * u
         when (style) {
-            PanelStyle.ORIGINAL -> repeat(3) { i -> drawRoundRect(dim, Offset(0f, i * 18.dp.toPx()), Size(w, 14.dp.toPx()), CornerRadius(3.dp.toPx())); drawRect(c, Offset(4.dp.toPx(), i * 18.dp.toPx() + 4.dp.toPx()), Size(6.dp.toPx(), 6.dp.toPx())) }
-            PanelStyle.CARDS -> repeat(3) { i -> drawRoundRect(dim, Offset(0f, i * 18.dp.toPx()), Size(w, 14.dp.toPx()), CornerRadius(7.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), i * 18.dp.toPx() + 7.dp.toPx())) }
+            PanelStyle.ORIGINAL -> repeat(3) { i ->
+                box(dim, 0f, i * 18 * u, w, 14 * u, 3f)
+                drawRect(c, Offset(4 * u, (i * 18 + 4) * u), Size(6 * u, 6 * u))
+            }
+            PanelStyle.CARDS -> repeat(3) { i ->
+                box(dim, 0f, i * 18 * u, w, 14 * u, 7f)
+                drawCircle(c, 3.5f * u, Offset(8 * u, (i * 18 + 7) * u))
+            }
             // a card on top with narrower edges peeking under it, then a second, thinner stack
-            PanelStyle.STACKS -> for ((top, n) in listOf(0f to 2, 30.dp.toPx() to 1)) {
-                for (k in n downTo 1) drawRoundRect(dim.copy(alpha = dim.alpha * (1f - k * .3f)), Offset(k * 5.dp.toPx(), top + 8.dp.toPx() + k * 4.dp.toPx()), Size(w - k * 10.dp.toPx(), 10.dp.toPx()), CornerRadius(5.dp.toPx()))
-                drawRoundRect(dim, Offset(0f, top), Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), top + 8.dp.toPx()))
+            PanelStyle.STACKS -> for ((top, n) in listOf(0f to 2, 30 * u to 1)) {
+                for (k in n downTo 1) box(dim.copy(alpha = dim.alpha * (1f - k * .3f)), k * 5 * u, top + (8 + k * 4) * u, w - k * 10 * u, 10 * u, 5f)
+                box(dim, 0f, top, w, 16 * u, 6f)
+                drawCircle(c, 3.5f * u, Offset(8 * u, top + 8 * u))
             }
             // a filled row with its button, two thin lines, then one outlined line for the rest
             PanelStyle.TRIAGE -> {
-                drawRoundRect(dim, Offset.Zero, Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawRoundRect(c, Offset(w - 16.dp.toPx(), 4.dp.toPx()), Size(12.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
-                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 22.dp.toPx() + i * 7.dp.toPx()), Size(w * (.85f - i * .2f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
-                drawRoundRect(dim, Offset(0f, 38.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                box(dim, 0f, 0f, w, 16 * u, 6f)
+                box(c, w - 16 * u, 4 * u, 12 * u, 8 * u, 3f)
+                repeat(2) { i -> box(dim, 0f, (22 + i * 7) * u, w * (.85f - i * .2f), 3 * u, 1.5f) }
+                box(dim, 0f, 38 * u, w, 12 * u, 5f, outline = true)
             }
             PanelStyle.TABS -> {
-                repeat(3) { i -> drawRoundRect(if (i == 0) c else dim, Offset(i * (w + 4.dp.toPx()) / 3, 0f), Size(w / 3 - 3.dp.toPx(), 14.dp.toPx()), CornerRadius(4.dp.toPx())) }
-                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 20.dp.toPx() + i * 16.dp.toPx()), Size(w, 12.dp.toPx()), CornerRadius(5.dp.toPx())) }
+                repeat(3) { i -> box(if (i == 0) c else dim, i * (w + 4 * u) / 3, 0f, w / 3 - 3 * u, 14 * u, 4f) }
+                repeat(2) { i -> box(dim, 0f, (20 + i * 16) * u, w, 12 * u, 5f) }
             }
-            PanelStyle.SPLIT -> repeat(3) { i -> for (k in 0..1) drawRoundRect(dim.copy(alpha = dim.alpha * (if (k == 0) 1f else .6f)), Offset(k * (w / 2 + 2.dp.toPx()), i * 18.dp.toPx()), Size(w / 2 - 2.dp.toPx(), 14.dp.toPx()), CornerRadius(5.dp.toPx())) }
+            PanelStyle.SPLIT -> repeat(3) { i ->
+                for (k in 0..1) box(dim.copy(alpha = dim.alpha * (if (k == 0) 1f else .6f)), k * (w / 2 + 2 * u), i * 18 * u, half, 14 * u, 5f)
+            }
             PanelStyle.SHELF -> {
-                drawRoundRect(dim, Offset.Zero, Size(w * .62f, 26.dp.toPx()), CornerRadius(7.dp.toPx())); drawRoundRect(dim.copy(alpha = dim.alpha * .6f), Offset(w * .66f, 0f), Size(w * .34f, 26.dp.toPx()), CornerRadius(7.dp.toPx()))
-                drawRoundRect(c, Offset(4.dp.toPx(), 18.dp.toPx()), Size(12.dp.toPx(), 5.dp.toPx()), CornerRadius(2.dp.toPx()))
-                repeat(2) { i -> drawRoundRect(dim, Offset(0f, 34.dp.toPx() + i * 8.dp.toPx()), Size(w * (.9f - i * .25f), 3.dp.toPx()), CornerRadius(1.5.dp.toPx())) }
+                box(dim, 0f, 0f, w * .62f, 26 * u, 7f)
+                box(dim.copy(alpha = dim.alpha * .6f), w * .66f, 0f, w * .34f, 26 * u, 7f)
+                box(c, 4 * u, 18 * u, 12 * u, 5 * u, 2f)
+                repeat(2) { i -> box(dim, 0f, (34 + i * 8) * u, w * (.9f - i * .25f), 3 * u, 1.5f) }
             }
             PanelStyle.FOLDERS -> {
-                drawRoundRect(dim, Offset.Zero, Size(w, 14.dp.toPx()), CornerRadius(5.dp.toPx())); drawRoundRect(c, Offset(w - 14.dp.toPx(), 3.dp.toPx()), Size(10.dp.toPx(), 8.dp.toPx()), CornerRadius(3.dp.toPx()))
-                repeat(2) { r -> repeat(2) { k -> drawRoundRect(dim, Offset(k * (w / 2 + 2.dp.toPx()), 20.dp.toPx() + r * 16.dp.toPx()), Size(w / 2 - 2.dp.toPx(), 12.dp.toPx()), CornerRadius(4.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) } }
+                box(dim, 0f, 0f, w, 14 * u, 5f)
+                box(c, w - 14 * u, 3 * u, 10 * u, 8 * u, 3f)
+                repeat(2) { r -> repeat(2) { k -> box(dim, k * (w / 2 + 2 * u), (20 + r * 16) * u, half, 12 * u, 4f, outline = true) } }
             }
             PanelStyle.LADDER -> {
-                drawRect(dim, Offset(5.dp.toPx(), 4.dp.toPx()), Size(1.5.dp.toPx(), size.height - 8.dp.toPx()))
-                repeat(3) { i -> val y = i * 18.dp.toPx(); drawRoundRect(if (i == 0) c else dim, Offset(0f, y), Size(11.dp.toPx(), 11.dp.toPx()), CornerRadius(3.dp.toPx())); drawRoundRect(dim, Offset(16.dp.toPx(), y + 1.dp.toPx()), Size(w - 16.dp.toPx(), 9.dp.toPx()), CornerRadius(4.dp.toPx())) }
+                drawRect(dim, Offset(5 * u, 4 * u), Size(1.5f * u, size.height - 8 * u))
+                repeat(3) { i ->
+                    val y = i * 18 * u
+                    box(if (i == 0) c else dim, 0f, y, 11 * u, 11 * u, 3f)
+                    box(dim, 16 * u, y + u, w - 16 * u, 9 * u, 4f)
+                }
             }
             // the count on a card, a round button, then a card and a line on the sheet
             PanelStyle.SHEET -> {
-                drawRoundRect(c, Offset.Zero, Size(w, 18.dp.toPx()), CornerRadius(8.dp.toPx())); drawCircle(c, 4.dp.toPx(), Offset(w / 2, 25.dp.toPx()))
-                drawRoundRect(dim, Offset(0f, 32.dp.toPx()), Size(w, 11.dp.toPx()), CornerRadius(5.dp.toPx())); drawRoundRect(dim, Offset(0f, 46.dp.toPx()), Size(w * .7f, 5.dp.toPx()), CornerRadius(2.5.dp.toPx()))
+                box(c, 0f, 0f, w, 18 * u, 8f)
+                drawCircle(c, 4 * u, Offset(w / 2, 25 * u))
+                box(dim, 0f, 32 * u, w, 11 * u, 5f)
+                box(dim, 0f, 46 * u, w * .7f, 5 * u, 2.5f)
             }
             PanelStyle.TIMELINE -> {
-                drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
-                repeat(3) { i -> val y = i * 18.dp.toPx() + 7.dp.toPx(); drawCircle(c, 4.dp.toPx(), Offset(10.75.dp.toPx(), y)); drawRoundRect(dim, Offset(20.dp.toPx(), y - 2.dp.toPx()), Size(w - 20.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }
+                drawRect(dim, Offset(10 * u, 0f), Size(1.5f * u, size.height))
+                repeat(3) { i ->
+                    val y = (i * 18 + 7) * u
+                    drawCircle(c, 4 * u, Offset(10.75f * u, y))
+                    box(dim, 20 * u, y - 2 * u, w - 20 * u, 4 * u, 2f)
+                }
             }
         }
     }
@@ -1320,7 +1408,8 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
 @Composable
 private fun SourceCard(src: WxSource, s: Settings, temps: Map<WxSource, Int>, modifier: Modifier, onUpdate: Update) {
     val t = LocalTokens.current; val on = s.wxSource == src; val shape = RoundedCornerShape(16.dp)
-    HudButton({ onUpdate { it.copy(wxSource = src) } }, modifier.height(56.dp).clip(shape).background(t.line(if (on) .1f else .055f)).border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag("source_${src.name}"), label = src.title) {
+    val ring = if (on) Modifier.border(2.dp, t.fg, shape) else Modifier
+    HudButton({ onUpdate { it.copy(wxSource = src) } }, modifier.height(56.dp).clip(shape).background(t.line(if (on) .1f else .055f)).then(ring).testTag("source_${src.name}"), label = src.title) {
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 HudText(src.title, size = 9.sp, spacing = 0.14.em)
@@ -1505,7 +1594,9 @@ private fun SortArt(sort: Sort) {
         Sort.AZ -> HudText("A→Z", size = 12.sp, display = true)
         Sort.ZA -> HudText("Z→A", size = 12.sp, display = true)
         Sort.USAGE -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) { listOf(18, 12, 8).forEach { Box(Modifier.size(5.dp, it.dp).clip(RoundedCornerShape(2.dp)).background(t.fg)) } }
-        Sort.TYPE -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(t.fg.copy(alpha = .8f))) } } } }
+        Sort.TYPE -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(2) { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(t.fg.copy(alpha = .8f))) } } }
+        }
         Sort.CUSTOM -> HudText("≡", size = 16.sp)
     }
 }
@@ -1647,7 +1738,10 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
                                 }
                             }
                         }
-                        if (p.on) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(Icons.CHECK, size = 12.dp, color = t.dim); HudText("ON", size = 8.sp, color = t.dim, spacing = 0.16.em) }
+                        if (p.on) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            LineIcon(Icons.CHECK, size = 12.dp, color = t.dim)
+                            HudText("ON", size = 8.sp, color = t.dim, spacing = 0.16.em)
+                        }
                         else HudButton(p.grant, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(t.fg).testTag("grant_${p.name}"), label = "Grant ${p.name}") {
                             HudText("GRANT", Modifier.padding(horizontal = 14.dp), size = 9.sp, color = t.bg, spacing = 0.18.em)
                         }
