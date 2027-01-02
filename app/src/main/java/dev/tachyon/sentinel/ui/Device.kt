@@ -36,7 +36,7 @@ fun deviceOf(context: Context): Device {
     return Device(why.isNotEmpty(), wDp, hDp, inches, why.joinToString(" + ").ifEmpty { "NONE" })
 }
 
-/** The measured device, or what its owner set it to be in SYSTEM > MOMENTS > DEVICE. */
+/** The measured device, or what its owner set it to be in SYSTEM > DEVICE. */
 fun Device.setTo(kind: dev.tachyon.sentinel.data.DeviceKind) = when (kind) {
     dev.tachyon.sentinel.data.DeviceKind.AUTO -> this
     dev.tachyon.sentinel.data.DeviceKind.PHONE -> copy(tablet = false, why = "SET TO PHONE")
