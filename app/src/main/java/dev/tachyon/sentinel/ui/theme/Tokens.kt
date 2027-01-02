@@ -10,7 +10,7 @@ import dev.tachyon.sentinel.data.Theme
 
 /** Surface colors; [ink] is drawn with alpha for hairlines, grids and fills. */
 data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color, val edge: Color = Color.Transparent,
-    /** OLED only: a surface's outline is [edgeTop] along its top, fading to [edgeLow] down its sides, like light catching glass. */
+    /** OLED only: a surface's outline, one solid line in [edgeTop]; [edgeLow] is the dimmer step kept for reference. */
     val edgeTop: Color = Color.Transparent, val edgeLow: Color = Color.Transparent) {
     fun line(alpha: Float) = ink.copy(alpha = alpha)
     /** The outline of a surface: the OLED [edge] when there is one, else [usual]. */

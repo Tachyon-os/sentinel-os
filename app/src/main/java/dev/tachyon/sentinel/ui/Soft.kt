@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -77,7 +76,7 @@ fun softEdge(): Color = LocalTokens.current.let { t -> val accent = LocalAccent.
 /** The soft tile's hairline in [shape]. */
 @Composable
 fun Modifier.softBorder(shape: Shape): Modifier = LocalTokens.current.let { t ->
-    if (t.edgeTop.alpha > 0f) border(1.dp, Brush.verticalGradient(0f to t.edgeTop, .45f to t.edgeLow, 1f to t.edgeLow), shape) else border(1.dp, softEdge(), shape)
+    if (t.edgeTop.alpha > 0f) border(1.dp, t.edgeTop, shape) else border(1.dp, softEdge(), shape)
 }
 
 /** A surface filled with [fill] in [shape], with the lit edge on OLED black. */

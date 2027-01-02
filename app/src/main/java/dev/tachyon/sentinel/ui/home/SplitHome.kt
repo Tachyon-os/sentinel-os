@@ -38,7 +38,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawWithContent
 import dev.tachyon.sentinel.ui.softBorder
 import androidx.compose.ui.graphics.Color
@@ -200,18 +199,18 @@ private fun Modifier.dealt(delay: Int): Modifier {
 @Composable
 private fun Label(text: String) = HudText(text, Modifier.padding(bottom = 9.dp), size = 7.5.sp, color = LocalTokens.current.dim, spacing = 0.24.em, raw = true)
 
-/** The sheet's top edge on OLED black: round its corners and down into the notch and out again, fading out down the sides. */
+/** The sheet's edge on OLED black: one solid line round its corners, down into the notch and out again, and down both sides. */
 internal fun Modifier.notchEdge(shape: RoundedCornerShape, lit: Color, notch: Boolean = true) = drawWithContent {
     drawContent()
     val w = size.width; val r = shape.topStart.toPx(size, this); val cx = w / 2
     val l = cx - 32.dp.toPx(); val rr = cx + 32.dp.toPx(); val nh = 16.dp.toPx(); val nr = 14.dp.toPx(); val sh = 4.dp.toPx(); val o = .5.dp.toPx()
-    val fade = 140.dp.toPx()
+    val fade = size.height
     val p = Path().apply {
         moveTo(o, fade); lineTo(o, r); quadraticTo(o, o, r, o)
         if (notch) { lineTo(l - sh, o); quadraticTo(l, o, l, sh); quadraticTo(l, nh, l + nr, nh); lineTo(rr - nr, nh); quadraticTo(rr, nh, rr, sh); quadraticTo(rr, o, rr + sh, o) }
         lineTo(w - r, o); quadraticTo(w - o, o, w - o, r); lineTo(w - o, fade)
     }
-    drawPath(p, Brush.verticalGradient(0f to lit, 1f to Color.Transparent, endY = fade), style = Stroke(1.dp.toPx()))
+    drawPath(p, lit, style = Stroke(1.dp.toPx()))
 }
 
 @Composable
