@@ -75,7 +75,14 @@ internal fun SplitHome(kit: HomeKit) {
     // which widget is being changed: held, it opens the picker over the whole home
     var picking by remember { mutableStateOf<Int?>(null) }
     CompositionLocalProvider(LocalSplitAccent provides accent) { Box(Modifier.fillMaxSize()) {
-        if (isWide()) Row(Modifier.fillMaxSize().testTag("home_SPLIT")) {
+        // a tablet on its side: the card across the top, the band under it, and the sheet split into widgets and favorites
+        if (isWide() && dev.tachyon.sentinel.ui.isTablet()) Column(Modifier.fillMaxSize().testTag("home_SPLIT")) {
+            TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop.value) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+            if (kit.s.home.splitBand) Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                BandButtons(kit, tall = false)
+            } else Spacer(Modifier.height(24.dp))
+            Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), side = true) { picking = it }
+        } else if (isWide()) Row(Modifier.fillMaxSize().testTag("home_SPLIT")) {
             TopCard(kit, Modifier.weight(.44f).fillMaxHeight().graphicsLayer { translationX = -(1f - drop.value) * size.width }, RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
             if (kit.s.home.splitBand) Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 BandButtons(kit, tall = true)
@@ -167,7 +174,7 @@ private fun BandButtons(kit: HomeKit, tall: Boolean) {
 }
 
 @Composable
-private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, onEdit: (Int) -> Unit) {
+private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, side: Boolean = false, onEdit: (Int) -> Unit) {
     val t = LocalTokens.current; val pt = LocalPt.current
     val ink = dev.tachyon.sentinel.ui.inkOn()
     val ground = if (ink) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg)
@@ -176,14 +183,21 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, o
         Box(Modifier.align(Alignment.TopCenter).size(64.dp, 16.dp).clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)).background(t.bg), Alignment.Center) {
             Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
         }
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-            if (kit.s.home.splitWidgets) Row(Modifier.fillMaxWidth().dealt(600), Arrangement.spacedBy(10.dp)) {
-                // each widget is one of the home's two readouts; a hold picks another
-                kit.s.slotsOf(HomeStyle.SPLIT).forEachIndexed { i, r -> SplitWidget(kit, r, Modifier.weight(1f)) { onEdit(i) } }
-            }
+        // each widget is one of the home's two readouts; a hold picks another
+        @Composable fun Widgets(modifier: Modifier) = Row(modifier.dealt(600), Arrangement.spacedBy(10.dp)) {
+            kit.s.slotsOf(HomeStyle.SPLIT).forEachIndexed { i, r -> SplitWidget(kit, r, Modifier.weight(1f)) { onEdit(i) } }
+        }
+        // a tablet has room for six across
+        val across = if (dev.tachyon.sentinel.ui.isTablet()) 6 else 4
+        val room = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)
+        if (side) Row(room.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp), Arrangement.spacedBy(24.dp)) {
+            if (kit.s.home.splitWidgets) Widgets(Modifier.weight(1f))
+            Column(Modifier.weight(1.25f).dealt(750)) { Favorites(kit, across) }
+        } else Column(room.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+            if (kit.s.home.splitWidgets) Widgets(Modifier.fillMaxWidth())
             Column(Modifier.dealt(750)) {
                 Label(if (pt) "FAVORITOS" else "FAVORITES")
-                Favorites(kit)
+                Favorites(kit, across)
             }
         }
     }
@@ -311,9 +325,9 @@ internal fun BigWeather(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? 
     }
 }
 
-/** The favorites in rows of four, the last spot opening the INDEX; signals live behind the bell. */
+/** The favorites in rows of [across], the last spot opening the INDEX; signals live behind the bell. */
 @Composable
-private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun Favorites(kit: HomeKit, across: Int = 4) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
     val t = LocalTokens.current
     // follows the dock's ICON SIZE, a step smaller so four fit a row
     val size = (kit.s.iconSize.dp - 2).dp
@@ -326,7 +340,7 @@ private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalAr
             }
         }
     val apps = kit.favorites(kit.s.favsOf(HomeStyle.SPLIT))
-    (apps + null).chunked(4).forEach { row ->
+    (apps + null).chunked(across).forEach { row ->
         Row(Modifier.fillMaxWidth()) {
             row.forEach { a ->
                 if (a != null) Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, size) }
@@ -334,7 +348,7 @@ private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalAr
                     Box(Modifier.fillMaxSize().splitCard(CircleShape), Alignment.Center) { LineIcon(Lucide.GRID, size = 16.dp, color = t.dim, stroke = 2f) }
                 }
             }
-            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
