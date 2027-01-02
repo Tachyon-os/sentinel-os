@@ -343,6 +343,12 @@ class IndexLogicTest {
         assertEquals(1, dev.tachyon.sentinel.ui.index.across(1, true))
     }
 
+    @Test fun anUprightTabletGetsAColumnMoreForEveryFour() {
+        assertEquals(5, dev.tachyon.sentinel.ui.index.across(4, false, tablet = true))
+        assertEquals(4, dev.tachyon.sentinel.ui.index.across(4, false))
+        assertEquals(7, dev.tachyon.sentinel.ui.index.across(4, true, tablet = true))
+    }
+
     @Test fun appIconsBelongToEachStyle() {
         val s = Settings()
         assertEquals(false, s.appIcons(IndexStyle.SENTINEL))

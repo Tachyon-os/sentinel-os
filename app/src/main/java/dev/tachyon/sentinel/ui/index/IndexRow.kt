@@ -90,7 +90,7 @@ fun IconRow(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (
 }
 
 /** How many columns fit: [n] upright, about 7/4 as many sideways. */
-fun across(n: Int, wide: Boolean) = if (wide) n * 7 / 4 else n
+fun across(n: Int, wide: Boolean, tablet: Boolean = false) = if (wide) n * 7 / 4 else if (tablet) n * 5 / 4 else n
 
 /** How many icons share a row when ICONS ONLY is on. */
 const val IconsPerRow = 5

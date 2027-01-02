@@ -117,8 +117,10 @@ private const val FaceScale = 1.3f
 fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier, wrap: Boolean = false, scale: Float = FaceScale) {
     val c = kit.clock.value; val d = LocalDensity.current
     // SPLIT's faces are drawn at their own size for its card
-    if (face.home == HomeStyle.SPLIT) return Box(modifier.fillMaxWidth()) { SplitFace(kit, face, c) }
-    Box(if (wrap) modifier else modifier.fillMaxWidth()) { CompositionLocalProvider(LocalDensity provides Density(d.density * scale, d.fontScale)) {
+    // a tablet draws the clock half as big again, as the design has it
+    val big = if (scale == FaceScale && dev.tachyon.sentinel.ui.isTablet()) 1.5f else 1f
+    if (face.home == HomeStyle.SPLIT) return Box(modifier.fillMaxWidth(), Alignment.Center) { CompositionLocalProvider(LocalDensity provides Density(d.density * big, d.fontScale)) { SplitFace(kit, face, c) } }
+    Box(if (wrap) modifier else modifier.fillMaxWidth()) { CompositionLocalProvider(LocalDensity provides Density(d.density * scale * big, d.fontScale)) {
         when (face) {
             StyleFace.STACKED -> Stacked(c)
             StyleFace.ONE_LINE -> OneLine(c)

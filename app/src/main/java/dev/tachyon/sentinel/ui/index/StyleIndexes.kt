@@ -156,6 +156,8 @@ class IndexKit(
     val close: () -> Unit, val settings: () -> Unit, val update: ((Settings) -> Settings) -> Unit, val focus: FocusRequester,
     /** Sideways: grids get about 7/4 as many columns. */
     val wide: Boolean = false,
+    /** A tablet upright: grids get a column more for every four. */
+    val tablet: Boolean = false,
 )
 
 /**
@@ -184,7 +186,7 @@ fun StyledIndex(
         armed = false; launch(target.key)
     }
     val kit = IndexKit(apps, list, s, uses, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus,
-        isWide())
+        isWide(), dev.tachyon.sentinel.ui.isTablet())
     Box(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
@@ -312,7 +314,7 @@ private fun IndexKit.Line(a: AppEntry, size: Dp = s.indexIconSize.dp.dp, lead: S
 
 /** Apps [columns] across in rows, for a lazy list. */
 private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, cols: Int, size: Dp, label: Float = 8.5f, tag: String = "all", tile: Boolean = false, lines: Int = 1) =
-    across(cols, kit.wide).let { columns -> items(apps.chunked(columns), key = { row -> "$tag:${row.first().key}" }) { row ->
+    across(cols, kit.wide, kit.tablet).let { columns -> items(apps.chunked(columns), key = { row -> "$tag:${row.first().key}" }) { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             row.forEach { with(kit) { Cell(it, size, Modifier.weight(1f), label, tile, lines) } }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -563,7 +565,7 @@ private fun ColumnsIndex(kit: IndexKit) {
     // where each letter's header sits in the list, for the A–Z strip: a header, then its rows of two
     val k = kit.s.idx
     // apps per row: two columns, one, or a row of icons with ICONS ONLY
-    val perRow = across(if (kit.s.iconsOnly) IconsPerRow else if (k.twoColumns) 2 else 1, kit.wide)
+    val perRow = across(if (kit.s.iconsOnly) IconsPerRow else if (k.twoColumns) 2 else 1, kit.wide, kit.tablet)
     val letters = remember(groups, perRow, k.letters) { var at = 0; groups.mapValues { (_, apps) -> at.also { at += (if (k.letters) 1 else 0) + (apps.size + perRow - 1) / perRow } } }
     val nameSize = when (k.columnsSize) { NameSize.S -> 9.sp; NameSize.M -> 10.5.sp; NameSize.L -> 13.sp }
     val listState = rememberLazyListState()

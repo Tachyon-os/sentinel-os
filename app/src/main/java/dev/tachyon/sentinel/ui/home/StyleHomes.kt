@@ -143,8 +143,10 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
         // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
         val bands = kit.s.homeStyle == HomeStyle.BANDS
         val insets = if (bands) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier.safeDrawingPadding()
+        // a tablet leaves wider margins, as the design has it
+        val side = if (dev.tachyon.sentinel.ui.isTablet()) 32.dp else 14.dp
         // SPLIT runs its card and sheet to the screen's edges and takes the insets itself
-        if (kit.s.homeStyle == HomeStyle.SPLIT) SplitHome(kit) else Column(Modifier.fillMaxSize().then(insets).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
+        if (kit.s.homeStyle == HomeStyle.SPLIT) SplitHome(kit) else Column(Modifier.fillMaxSize().then(insets).padding(start = side, end = side, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
             when (kit.s.homeStyle) {
                 HomeStyle.SENTINEL -> SentinelPreview(kit)
                 HomeStyle.CLASSIC -> ClassicHome(kit)

@@ -212,6 +212,8 @@ fun SystemConfig(
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
+                // what Sentinel thinks this screen is, and which measure said so
+                dev.tachyon.sentinel.ui.LocalDevice.current.let { Caption("${it.line} // ${it.why}", Modifier.testTag("deviceLine")) }
             }
         }
         val keyboard = LocalSoftwareKeyboardController.current

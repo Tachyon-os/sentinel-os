@@ -243,7 +243,7 @@ fun IndexScreen(
         val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
         val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
         // ICONS ONLY: the headers and rows of icons the list shows, worked out once
-        val per = across(IconsPerRow, isWide())
+        val per = across(IconsPerRow, isWide(), dev.tachyon.sentinel.ui.isTablet())
         val iconRows = remember(loose, s, per) { if (!s.iconsOnly) emptyList() else runsOf(loose, s).flatMap { (head, run) -> (if (head != null) listOf(head to emptyList<AppEntry>()) else emptyList()) + run.chunked(per).map { null to it } } }
         // where each letter sits in the list, for the strip: an app's row, or the row of icons it is in
         val letters = remember(loose, s.labels, folders.size, iconRows) {

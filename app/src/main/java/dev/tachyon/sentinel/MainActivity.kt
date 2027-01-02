@@ -31,7 +31,11 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
         // icons load from the app list everywhere, so the DOCK page can draw the real dock
         setContent {
+            // what the screen is, measured again whenever the configuration changes (a fold, a display size change)
+            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val device = androidx.compose.runtime.remember(cfg) { dev.tachyon.sentinel.ui.deviceOf(this@MainActivity) }
             androidx.compose.runtime.CompositionLocalProvider(
+                dev.tachyon.sentinel.ui.LocalDevice provides device,
                 dev.tachyon.sentinel.ui.home.LocalAppIcon provides { k, st -> vm.repo.icon(k, st.iconPack, st.customIcons[k]) },
                 dev.tachyon.sentinel.ui.home.LocalMonoIcon provides vm.repo::monoIcon,
             ) {
@@ -43,7 +47,7 @@ class MainActivity : ComponentActivity() {
             // STANDBY only turns plain home sideways: the INDEX, settings or a sheet stay upright
             kotlinx.coroutines.flow.combine(vm.ui.map { Triple(it.settings.rotate, it.settings.standby, it.nav == Nav()) }, dev.tachyon.sentinel.system.Battery.state.map { it?.charging == true }) { (rotate, standby, home), charging ->
                 // tablets always turn; phones when ROTATE is on, or as the bedside clock
-                rotate || resources.configuration.smallestScreenWidthDp >= 600 || (standby && charging && home)
+                rotate || dev.tachyon.sentinel.ui.deviceOf(this@MainActivity).tablet || (standby && charging && home)
             }.distinctUntilChanged().collect {
                 requestedOrientation = if (it) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
