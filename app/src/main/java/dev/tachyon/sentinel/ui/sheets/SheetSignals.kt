@@ -115,11 +115,10 @@ internal fun SheetSignals(
         val black = dev.tachyon.sentinel.ui.inkOn()
         val ground = if (black) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg); val card = if (black) dev.tachyon.sentinel.ui.softFill() else t.fg.copy(alpha = .06f).compositeOver(ground)
         Box(Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }
-            .then(if (black) Modifier.notchEdge(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), t.edgeTop) else Modifier)
+            .then(if (black) Modifier.notchEdge(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), t.edgeTop, notch = false) else Modifier)
             .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(ground)) {
-            Box(Modifier.align(Alignment.TopCenter).size(64.dp, 16.dp).clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)).background(t.bg), Alignment.Center) {
-                Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
-            }
+            // a plain handle on the sheet, no notch cut into it
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
             val people = only != false; val others = only != true
             val empty = live.isEmpty() && notes.isEmpty() && update == null
             if (empty) Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
