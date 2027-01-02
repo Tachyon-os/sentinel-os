@@ -202,7 +202,7 @@ internal fun card() = LocalTokens.current.let { t -> t.fg.copy(alpha = .06f).com
 /** The battery as a battery: five cells light up one by one; charging, a bolt in the accent flashes over them. */
 @Composable
 internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)? = null) {
-    val t = LocalTokens.current; val pt = LocalPt.current; val accent = splitAccent()
+    val t = LocalTokens.current; val pt = LocalPt.current; val accent = batteryAccent(kit.s)
     val p = kit.power; val level = p?.level ?: 0
     val lit = ceil(level / 20f).toInt().coerceIn(0, 5)
     val show = intro(900, 700)
@@ -233,7 +233,7 @@ internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)
                         if (i < lit && k > 0f) cell(accent.copy(alpha = k), k)
                     }
                 }
-                if (p?.charging == true) ChargeBolt(Modifier.align(Alignment.Center).offset(x = (-4).dp))
+                if (p?.charging == true) ChargeBolt(Modifier.align(Alignment.Center).offset(x = (-4).dp), accent)
             }
             val full = p?.minutes?.let { if (pt) "CHEIA EM ${spanOf(it)}" else "FULL IN ${spanOf(it)}" }
             // the time to full is too long to share a line with the percentage, so it sits above it; the cell count fits beside
@@ -251,9 +251,17 @@ internal fun BatteryCells(kit: HomeKit, modifier: Modifier, onHold: (() -> Unit)
 internal fun spanOf(min: Long) = if (min >= 60) "${min / 60} H ${min % 60} MIN" else "$min MIN"
 
 /** The charging bolt: the accent, outlined in the card color so it stands clear of the lit cells, with a flash every few seconds. */
+/** The battery's color: the second accent, so it stands apart from the clock card; with TWO ACCENTS off, the palette's pair all the same. */
 @Composable
-private fun ChargeBolt(modifier: Modifier) {
-    val accent = splitAccent()
+internal fun batteryAccent(s: dev.tachyon.sentinel.data.Settings): Color {
+    val light = dev.tachyon.sentinel.ui.theme.LocalLight.current
+    return dev.tachyon.sentinel.ui.theme.LocalAccent2.current
+        ?: remember(s.palette, s.accent, s.accent2, light) { dev.tachyon.sentinel.ui.theme.secondAccent(s.copy(twoAccents = true), light)?.let { if (s.oled && !light) dev.tachyon.sentinel.ui.theme.liftOnBlack(it) else it } }
+        ?: LocalAccent.current
+}
+
+@Composable
+private fun ChargeBolt(modifier: Modifier, accent: Color) {
     val b = beat(2600)
     // quiet most of the time, a quick swell near the end of each beat
     fun flash() = (b?.value ?: 0f).let { v -> if (v < .7f) 0f else if (v < .8f) (v - .7f) / .1f else 1f - (v - .8f) / .2f }
