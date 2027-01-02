@@ -193,7 +193,8 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, s
         if (side) Row(room.padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp), Arrangement.spacedBy(24.dp)) {
             if (kit.s.home.splitWidgets) Widgets(Modifier.weight(1f))
             Column(Modifier.weight(1.25f).dealt(750)) { Favorites(kit, across) }
-        } else Column(room.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+        // a tall tablet sheet starts at the top instead of floating its few rows in the middle
+        } else Column(room.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = if (across > 4) Arrangement.spacedBy(24.dp) else Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
             if (kit.s.home.splitWidgets) Widgets(Modifier.fillMaxWidth())
             Column(Modifier.dealt(750)) {
                 Label(if (pt) "FAVORITOS" else "FAVORITES")
