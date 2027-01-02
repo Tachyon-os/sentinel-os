@@ -4,6 +4,7 @@ import androidx.compose.animation.core.tween
 import dev.tachyon.sentinel.ui.theme.Ease
 import dev.tachyon.sentinel.ui.index.IndexPull
 import dev.tachyon.sentinel.ui.theme.Feel
+import dev.tachyon.sentinel.data.favsOf
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.usesCard
@@ -346,7 +347,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             }
             if (s.showDock) {
                 Spacer(Modifier.height(Gap.S))
-                Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu,
+                Dock(dock.take(s.favsOf(HomeStyle.SENTINEL)), s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu,
                     onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } })
             }
         }

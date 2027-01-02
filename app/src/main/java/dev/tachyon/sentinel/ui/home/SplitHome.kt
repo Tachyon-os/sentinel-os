@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.favsOf
 import dev.tachyon.sentinel.data.HomeStyle
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.slotsOf
@@ -77,15 +78,16 @@ internal fun SplitHome(kit: HomeKit) {
     CompositionLocalProvider(LocalSplitAccent provides accent) { Box(Modifier.fillMaxSize()) {
         if (isWide()) Row(Modifier.fillMaxSize().testTag("home_SPLIT")) {
             TopCard(kit, Modifier.weight(.44f).fillMaxHeight().graphicsLayer { translationX = -(1f - drop.value) * size.width }, RoundedCornerShape(topEnd = 30.dp, bottomEnd = 30.dp))
-            Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            if (kit.s.home.splitBand) Column(Modifier.padding(horizontal = 12.dp).fillMaxHeight().graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(10.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 BandButtons(kit, tall = true)
-            }
+            } else Spacer(Modifier.width(12.dp))
             Sheet(kit, Modifier.weight(.56f).fillMaxHeight().graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, bottomStart = 30.dp)) { picking = it }
         } else Column(Modifier.fillMaxSize().testTag("home_SPLIT")) {
             TopCard(kit, Modifier.fillMaxWidth().graphicsLayer { translationY = -(1f - drop.value) * size.height }, RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            // PHONE & CAMERA off drops the band: the sheet starts under the battery chip
+            if (kit.s.home.splitBand) Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 14.dp).graphicsLayer { alpha = band.value; scaleX = .9f + .1f * band.value; scaleY = scaleX }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 BandButtons(kit, tall = false)
-            }
+            } else Spacer(Modifier.height(24.dp))
             Sheet(kit, Modifier.fillMaxWidth().weight(1f).graphicsLayer { translationY = (1f - rise.value) * size.height }, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)) { picking = it }
         }
         picking?.let { slot -> WidgetPicker(kit, slot) { picking = null } }
@@ -176,7 +178,7 @@ private fun Sheet(kit: HomeKit, modifier: Modifier, shape: RoundedCornerShape, o
             Box(Modifier.size(26.dp, 3.dp).clip(CircleShape).background(t.fg.copy(alpha = .35f)))
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
-            Row(Modifier.fillMaxWidth().dealt(600), Arrangement.spacedBy(10.dp)) {
+            if (kit.s.home.splitWidgets) Row(Modifier.fillMaxWidth().dealt(600), Arrangement.spacedBy(10.dp)) {
                 // each widget is one of the home's two readouts; a hold picks another
                 kit.s.slotsOf(HomeStyle.SPLIT).forEachIndexed { i, r -> SplitWidget(kit, r, Modifier.weight(1f)) { onEdit(i) } }
             }
@@ -323,8 +325,8 @@ private fun Favorites(kit: HomeKit) = Column(Modifier.fillMaxWidth(), verticalAr
             }
         }
     // the dock first, then the apps used most, so the rows are always full
-    val seven = (kit.dock + dev.tachyon.sentinel.data.mostUsed(kit.apps, kit.s, kit.uses, 7) + kit.apps).distinctBy { it.key }.take(7)
-    (seven + null).chunked(4).forEach { row ->
+    val apps = kit.favorites(kit.s.favsOf(HomeStyle.SPLIT))
+    (apps + null).chunked(4).forEach { row ->
         Row(Modifier.fillMaxWidth()) {
             row.forEach { a ->
                 if (a != null) Spot(a.name, { kit.launch(a.key) }, { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 46.dp) }

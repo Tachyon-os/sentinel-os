@@ -89,6 +89,7 @@ import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.data.dayText
 import dev.tachyon.sentinel.data.dockOn
+import dev.tachyon.sentinel.data.favsOf
 import dev.tachyon.sentinel.data.hourText
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.letterOf
@@ -135,11 +136,11 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
     // DECK sits on a lighter ground, with its own dark bar along the bottom edge; with a wallpaper, the wallpaper is the ground and the bar lets it through
     if (deck) {
         val wall = kit.s.wallpaper != Wallpaper.NONE
-        if (!wall) Box(Modifier.fillMaxSize().background(deckGround()))
+        if (!wall) CompositionLocalProvider(LocalDeckPlain provides !kit.s.home.deckSoft) { Box(Modifier.fillMaxSize().background(deckGround())) }
         val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(nav + 64.dp).background(if (wall) t.bg.copy(alpha = .6f) else t.bg))
     }
-    CompositionLocalProvider(LocalSheet provides { sheet = it }) {
+    CompositionLocalProvider(LocalSheet provides { sheet = it }, LocalDeckPlain provides !kit.s.home.deckSoft) {
         // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
         val bands = kit.s.homeStyle == HomeStyle.BANDS
         val insets = if (bands) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier.safeDrawingPadding()
@@ -165,7 +166,10 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
 /** DECK's ground: a step lighter than the background, the dark cards a step below it. */
 @Composable
 // on OLED black the ground stays black like every other home; the tiles' lit edges draw them
-fun deckGround() = LocalTokens.current.let { t -> if (dev.tachyon.sentinel.ui.inkOn()) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg) }
+fun deckGround() = LocalTokens.current.let { t -> if (dev.tachyon.sentinel.ui.inkOn() || LocalDeckPlain.current) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg) }
+
+/** DECK's GROUND set to PLAIN: the ground is the background, the cards draw themselves on it. */
+val LocalDeckPlain = androidx.compose.runtime.compositionLocalOf { false }
 
 /** Slot [i]'s readout as a soft tile; a hold opens the readout sheet. POSTER's seconds tick in place. */
 @Composable
@@ -244,15 +248,15 @@ private fun ColumnScope.SentinelPreview(kit: HomeKit) {
 private fun ColumnScope.SignalHome(kit: HomeKit) {
     val t = LocalTokens.current
     HudLine(kit, end = {
-        Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
+        Ticking(kit.clock) { if (kit.s.home.signalSecs) "${it.hh}:${it.mm}:${it.ss}" else "${it.hh}:${it.mm}" }
         Box(Modifier.size(6.dp).background(fill2()))
         HudText("${kit.notif} NEW", size = 7.5.sp, color = t.dim, spacing = 0.22.em)
     })
     CardSpot(kit, 0, false, Modifier.padding(top = 14.dp))
     // SIGNAL's own clock face; hold it to pick another
     ClockSpot(kit, HomeStyle.SIGNAL, Modifier.padding(top = 14.dp))
-    CardSpot(kit, 1, false, Modifier.padding(top = 14.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
+    if (kit.s.home.signalCard2) CardSpot(kit, 1, false, Modifier.padding(top = 14.dp))
+    if (kit.s.home.signalSlots) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
         repeat(3) { i -> SlotTile(kit, i, Modifier.weight(1f)) }
     }
     Spacer(Modifier.weight(1f))
@@ -346,30 +350,34 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
             HudText("UNIT // ${kit.s.unitId}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
             HudText("${kit.notif} SIGNALS", size = 7.5.sp, spacing = 0.16.em)
         }
-        Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
+        Ticking(kit.clock) { if (kit.s.home.deckSecs) "${it.hh}:${it.mm}:${it.ss}" else "${it.hh}:${it.mm}" }
     }
     if (kit.s.faceOf(HomeStyle.DECK) == StyleFace.CARD) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
         Ticking(kit.clock, color = fill2()) { it.date ?: it.dateShort }
         HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock", onLongClick = { open(HomeSheet.Face(HomeStyle.DECK)) }) { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
     } else ClockSpot(kit, HomeStyle.DECK, Modifier.padding(top = 8.dp))
-    DeckRail(kit, Modifier.padding(top = 8.dp))
+    if (kit.s.home.deckRail) DeckRail(kit, Modifier.padding(top = 8.dp))
     // its two cards: the player (slim while nothing plays) and the weather, which takes the rest
     CardSpot(kit, 0, false, Modifier.padding(top = 8.dp))
     CardSpot(kit, 1, true, Modifier.padding(top = 8.dp))
     // its own dock: the dock's first four apps either side of a raised button that opens the INDEX
     val ground = deckGround()
     Box(Modifier.fillMaxWidth().height(96.dp).bleed(14.dp)) {
-        if (kit.s.wallpaper == Wallpaper.NONE) Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(88.dp).clip(CircleShape).background(ground))
-        HudButton({ kit.index(false) }, Modifier.align(Alignment.TopCenter).offset(y = 6.dp).size(68.dp).clip(CircleShape).background(picked()).testTag("unitsHandle"), label = "Open the INDEX") {
-            LineIcon(Lucide.GRID, size = 24.dp, color = onPicked(), stroke = 2f)
+        // RAISED: the button stands up out of the bar in a cut of the ground · FLAT: it sits in the bar like the apps
+        val raised = kit.s.home.deckRaised
+        if (raised && kit.s.wallpaper == Wallpaper.NONE) Box(Modifier.align(Alignment.TopCenter).offset(y = (-4).dp).size(88.dp).clip(CircleShape).background(ground))
+        HudButton({ kit.index(false) }, Modifier.align(if (raised) Alignment.TopCenter else Alignment.BottomCenter).offset(y = if (raised) 6.dp else (-8).dp).size(if (raised) 68.dp else 48.dp).clip(CircleShape).background(picked()).testTag("unitsHandle"), label = "Open the INDEX") {
+            LineIcon(Lucide.GRID, size = if (raised) 24.dp else 18.dp, color = onPicked(), stroke = 2f)
         }
         if (kit.s.dockOn) {
-            val four = kit.dock.take(4)
+            // FAVORITES: two or four, half on each side of the button
+            val n = kit.s.favsOf(HomeStyle.DECK); val apps = kit.dock.take(n)
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                four.take(2).forEach { DeckApp(kit, it) }
+                apps.take(n / 2).forEach { DeckApp(kit, it) }
+                repeat(n / 2 - apps.take(n / 2).size) { Spacer(Modifier.size(46.dp)) }
                 Spacer(Modifier.width(96.dp))
-                four.drop(2).forEach { DeckApp(kit, it) }
-                repeat(4 - four.size) { Spacer(Modifier.size(46.dp)) }
+                apps.drop(n / 2).forEach { DeckApp(kit, it) }
+                repeat(n - n / 2 - apps.drop(n / 2).size) { Spacer(Modifier.size(46.dp)) }
             }
         }
     }
@@ -517,12 +525,15 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val open = LocalSheet.current
     val week = remember { LocalDate.now().get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, start = 6.dp, end = 6.dp)) {
-        if (kit.s.showHeader) Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            HudText("${kit.s.unitId} · Nº $week", size = 8.sp, spacing = 0.22.em, raw = true)
-            Ticking(kit.clock, color = t.fg) { it.date ?: it.dateShort }
+        // MASTHEAD: the issue line, the rule and the hatch over the time
+        if (kit.s.home.masthead) {
+            if (kit.s.showHeader) Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                HudText("${kit.s.unitId} · Nº $week", size = 8.sp, spacing = 0.22.em, raw = true)
+                Ticking(kit.clock, color = t.fg) { it.date ?: it.dateShort }
+            }
+            Box(Modifier.fillMaxWidth().height(2.dp).background(t.fg))
+            Hatch(Modifier.padding(top = 6.dp).width(60.dp))
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(t.fg))
-        Hatch(Modifier.padding(top = 6.dp).width(60.dp))
         // the hour and the minutes as two blocks, as big as the width allows in the display font
         if (kit.s.faceOf(HomeStyle.POSTER) != StyleFace.STACK) ClockSpot(kit, HomeStyle.POSTER, Modifier.padding(top = 14.dp))
         else BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
@@ -540,7 +551,7 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
         }
         // six readouts, each changed by holding it; the seconds can sit in any of them
         Column(Modifier.fillMaxWidth().padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            (0 until 6).chunked(3).forEach { row ->
+            (0 until kit.s.home.posterSlots.coerceIn(3, 6)).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { row.forEach { i -> SlotTile(kit, i, Modifier.weight(1f), big = 18.sp) } }
             }
         }
@@ -577,11 +588,11 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp).pebble(44.dp).padding(horizontal = 24.dp, vertical = 26.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         val hi = when (hour) { in 5..11 -> if (pt) "Bom dia." else "Good morning."; in 12..17 -> if (pt) "Boa tarde." else "Good afternoon."; else -> if (pt) "Boa noite." else "Good evening." }
-        if (kit.s.showHeader) androidx.compose.material3.Text(hi, style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 26.sp, color = t.fg))
+        if (kit.s.showHeader && kit.s.home.briefHi) androidx.compose.material3.Text(hi, style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 26.sp, color = t.fg))
         ClockSpot(kit, HomeStyle.BRIEF)
         // what's next, as a soft pill; a tap opens the next event's detail
         val n = kit.next
-        HudButton({ kit.tapReadout(Readout.NEXT) }, Modifier.clip(RoundedCornerShape(19.dp)).background(t.line(.07f)).testTag("briefNext"), label = "What's next") {
+        if (kit.s.home.briefNext) HudButton({ kit.tapReadout(Readout.NEXT) }, Modifier.clip(RoundedCornerShape(19.dp)).background(t.line(.07f)).testTag("briefNext"), label = "What's next") {
             Row(Modifier.height(38.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 if (n == null) HudText(if (pt) "tudo feito por hoje" else "all done for today", size = 11.sp, color = t.dim, spacing = 0.04.em, raw = true)
                 else { HudText(clockOf(n.begin), size = 12.sp, color = accent, display = true, spacing = 0.em, raw = true); HudText(n.title.lowercase(), size = 11.sp, spacing = 0.04.em, raw = true) }
@@ -589,7 +600,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
         }
     }
     // three round readouts, each changed by holding it
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
+    if (kit.s.home.briefSlots) Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
         kit.s.slotsOf(HomeStyle.BRIEF).forEachIndexed { i, r ->
             HudButton({ r?.let(kit.tapReadout) }, Modifier.weight(1f).pebble(26.dp).testTag("slot_$i"), label = r?.name, onLongClick = { open(HomeSheet.Slot(i)) }) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -698,7 +709,7 @@ private fun ColumnScope.BandsHome(kit: HomeKit) {
                 SheetLine(kit, r, i, Modifier.weight(1f))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(ink.line(.1f)))
-            SongSpot(kit, Modifier)
+            if (kit.s.home.bandsSong) SongSpot(kit, Modifier)
             HomeFoot(kit)
         }
     }

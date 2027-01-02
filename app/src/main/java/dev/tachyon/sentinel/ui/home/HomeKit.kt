@@ -55,6 +55,8 @@ import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.Weather
 import dev.tachyon.sentinel.data.dockApps
 import dev.tachyon.sentinel.data.dockOn
+import dev.tachyon.sentinel.data.dockless
+import dev.tachyon.sentinel.data.favsOf
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.unitCount
 import dev.tachyon.sentinel.system.Atmos
@@ -176,12 +178,21 @@ fun UnitsHandle(kit: HomeKit, modifier: Modifier = Modifier) {
 @Composable
 fun ColumnScope.HomeFoot(kit: HomeKit) {
     UnitsHandle(kit, Modifier.align(Alignment.CenterHorizontally))
+    val favs = kit.s.favsOf(kit.s.homeStyle)
     if (kit.s.dockOn) {
         Spacer(Modifier.height(4.dp))
         // the styles sit 14 dp from the edges; the dock keeps SENTINEL's 24, so it is the same size on every home
-        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold) }
+        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock.take(favs), kit.s, kit.alerts, kit.icon, kit.launch, kit.hold) }
+    } else if (kit.s.homeStyle.dockless && favs > 0) {
+        // POSTER, BRIEF and BANDS have no dock: FAVORITES puts a row of apps here instead
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.padding(horizontal = 10.dp).testTag("favRow")) { Dock(kit.favorites(favs), kit.s, kit.alerts, kit.icon, kit.launch, kit.hold) }
+        Spacer(Modifier.height(8.dp))
     } else Spacer(Modifier.height(8.dp))
 }
+
+/** [n] favorites: the dock first, then the apps used most, so the row is always full. */
+fun HomeKit.favorites(n: Int) = (dock + dev.tachyon.sentinel.data.mostUsed(apps, s, uses, n) + apps).distinctBy { it.key }.take(n)
 
 /** A soft tile with a big value over a small label, the readout of every style; [icon] adds a lit icon on top. */
 @Composable

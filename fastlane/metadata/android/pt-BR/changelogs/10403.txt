@@ -1,4 +1,5 @@
-• Tablets: o Sentinel reconhece um tablet pela própria tela, com margens maiores, relógios maiores e mais colunas no ARSENAL. SISTEMA › APARELHO define na mão
-• SPLIT: sete favoritos em duas fileiras; os sinais recentes ficam no sino
+• Cada início tem suas próprias opções em INÍCIO, e escolhe quantos favoritos mostra
+• Preto OLED: os cartões ficam quase pretos com a borda de cima acesa, então continuam visíveis
+• Tablets: o Sentinel reconhece um tablet pela tela, com margens e relógios maiores e mais colunas no ARSENAL. SISTEMA › APARELHO define na mão
+• SPLIT: mais favoritos, botão de busca, bateria no segundo destaque
 • FLAP vira sem falhas
-• Bateria do SPLIT: o tempo até encher não invade mais a porcentagem

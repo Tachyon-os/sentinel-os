@@ -13,6 +13,10 @@ import dev.tachyon.sentinel.data.Unused
 import dev.tachyon.sentinel.data.UseRange
 import dev.tachyon.sentinel.data.RowSize
 import dev.tachyon.sentinel.data.IndexKnobs
+import dev.tachyon.sentinel.data.withFavs
+import dev.tachyon.sentinel.data.favsOf
+import dev.tachyon.sentinel.data.favChoices
+import dev.tachyon.sentinel.data.HomeKnobs
 import dev.tachyon.sentinel.data.folded
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -583,57 +587,96 @@ private fun CityChips(s: Settings, onUpdate: Update) {
 @Composable
 fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current
-    if (s.homeStyle != HomeStyle.SENTINEL) Note("THE PARTS BELOW SHAPE THE SENTINEL HOME · ${s.homeStyle.name} KEEPS THE HEADER, THE DOCK AND THE GESTURES")
-    // a small home screen: tap a part to hide or show it
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp, t.line(.14f), RoundedCornerShape(22.dp)).padding(14.dp, 12.dp).testTag("miniHome"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Zone("HEADER", s.showHeader, { onUpdate { it.copy(showHeader = !it.showHeader) } }) {
-            Row(Modifier.fillMaxWidth().padding(2.dp, 4.dp), Arrangement.SpaceBetween) { HudText("UNIT // ${s.unitId}", size = 8.sp, spacing = 0.2.em); HudText("PWR 84%", size = 8.sp, color = t.dim, spacing = 0.2.em) }
-        }
-        HudText("16:46", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp), size = 40.sp, display = true, spacing = 0.02.em)
-        if (s.media == MediaMode.TAB) Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(8.dp)).background(t.line(.1f)).padding(8.dp, 3.dp)) { HudText("♪ NIGHTCALL", size = 7.sp, spacing = 0.14.em) }
-        Zone("READOUTS", s.showSlots, { onUpdate { it.copy(showSlots = !it.showSlots) } }) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(5.dp)) {
-                for (v in listOf("24°", "WIFI", "12K")) Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(8.dp)).background(t.line(.08f)), Alignment.Center) { HudText(v, size = 8.sp, spacing = 0.12.em) }
+    val style = s.homeStyle
+    val hk = { f: (HomeKnobs) -> HomeKnobs -> onUpdate { it.copy(home = f(it.home)) } }
+    if (style == HomeStyle.SENTINEL) {
+        // a small home screen: tap a part to hide or show it
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp, t.line(.14f), RoundedCornerShape(22.dp)).padding(14.dp, 12.dp).testTag("miniHome"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Zone("HEADER", s.showHeader, { onUpdate { it.copy(showHeader = !it.showHeader) } }) {
+                Row(Modifier.fillMaxWidth().padding(2.dp, 4.dp), Arrangement.SpaceBetween) { HudText("UNIT // ${s.unitId}", size = 8.sp, spacing = 0.2.em); HudText("PWR 84%", size = 8.sp, color = t.dim, spacing = 0.2.em) }
+            }
+            HudText("16:46", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp), size = 40.sp, display = true, spacing = 0.02.em)
+            if (s.media == MediaMode.TAB) Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(8.dp)).background(t.line(.1f)).padding(8.dp, 3.dp)) { HudText("♪ NIGHTCALL", size = 7.sp, spacing = 0.14.em) }
+            Zone("READOUTS", s.showSlots, { onUpdate { it.copy(showSlots = !it.showSlots) } }) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(5.dp)) {
+                    for (v in listOf("24°", "WIFI", "12K")) Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(8.dp)).background(t.line(.08f)), Alignment.Center) { HudText(v, size = 8.sp, spacing = 0.12.em) }
+                }
+            }
+            Zone("NEXT EVENT", s.nextLine, { onUpdate { it.copy(nextLine = !it.nextLine) } }) {
+                Row(Modifier.padding(2.dp, 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { LineIcon(Lucide.CALENDAR, size = 10.dp); HudText("18:00 · DENTIST", size = 8.sp, spacing = 0.16.em) }
+            }
+            Spacer(Modifier.height(Gap.L))
+            if (s.media == MediaMode.BAR) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(t.line(.09f)).padding(8.dp, if (s.barStyle == BarStyle.SLIM) 5.dp else 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                if (s.barStyle != BarStyle.SLIM) Box(Modifier.size(if (s.barStyle == BarStyle.COVER) 30.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(LocalAccent.current))
+                HudText("NIGHTCALL · KAVINSKY", Modifier.weight(1f), size = 7.sp, spacing = 0.14.em)
+            }
+            Zone("DOCK", s.showDock, { onUpdate { it.copy(showDock = !it.showDock) } }) {
+                Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp), Arrangement.SpaceBetween) { repeat(s.favsOf(HomeStyle.SENTINEL)) { Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(t.line(.16f))) } }
+            }
+            Zone("GESTURE HINT", s.showHint, { onUpdate { it.copy(showHint = !it.showHint) } }) {
+                HudText("SWIPE UP · INDEX", Modifier.fillMaxWidth().padding(vertical = 4.dp), size = 7.sp, color = t.dim, spacing = 0.24.em)
             }
         }
-        Zone("NEXT EVENT", s.nextLine, { onUpdate { it.copy(nextLine = !it.nextLine) } }) {
-            Row(Modifier.padding(2.dp, 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { LineIcon(Lucide.CALENDAR, size = 10.dp); HudText("18:00 · DENTIST", size = 8.sp, spacing = 0.16.em) }
-        }
-        Spacer(Modifier.height(Gap.L))
-        if (s.media == MediaMode.BAR) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(t.line(.09f)).padding(8.dp, if (s.barStyle == BarStyle.SLIM) 5.dp else 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            if (s.barStyle != BarStyle.SLIM) Box(Modifier.size(if (s.barStyle == BarStyle.COVER) 30.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(LocalAccent.current))
-            HudText("NIGHTCALL · KAVINSKY", Modifier.weight(1f), size = 7.sp, spacing = 0.14.em)
-        }
-        Zone("DOCK", s.showDock, { onUpdate { it.copy(showDock = !it.showDock) } }) {
-            Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp), Arrangement.SpaceBetween) { repeat(5) { Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(t.line(.16f))) } }
-        }
-        Zone("GESTURE HINT", s.showHint, { onUpdate { it.copy(showHint = !it.showHint) } }) {
-            HudText("SWIPE UP · INDEX", Modifier.fillMaxWidth().padding(vertical = 4.dp), size = 7.sp, color = t.dim, spacing = 0.24.em)
-        }
-    }
-    Caption("TAP A PART TO HIDE OR SHOW IT", Modifier.align(Alignment.CenterHorizontally))
-    Group("ON SCREEN") {
-        SettingRow(if (!s.showDock) "DOCK OFF: THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX" else "NEXT EVENT COMES FROM YOUR CALENDAR · BRIEFING OPENS ONCE IN THE MORNING") {
-            val tiles = listOf(
-                Triple("HEADER", Lucide.USER, s.showHeader) to { st: Settings -> st.copy(showHeader = !st.showHeader) },
-                Triple("READOUTS", Lucide.GAUGE, s.showSlots) to { st: Settings -> st.copy(showSlots = !st.showSlots) },
-                Triple("DOCK", Lucide.DOCK, s.showDock) to { st: Settings -> st.copy(showDock = !st.showDock) },
-                Triple("GESTURE HINT", Lucide.HAND, s.showHint) to { st: Settings -> st.copy(showHint = !st.showHint) },
-                Triple("NEXT EVENT", Lucide.CALENDAR, s.nextLine) to { st: Settings -> st.copy(nextLine = !st.nextLine) },
-                Triple("BRIEFING", Lucide.SUN, s.briefing) to { st: Settings -> st.copy(briefing = !st.briefing) },
-            )
-            tiles.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                    pair.forEach { (info, flip) -> SwitchTile(info.first, info.third, Modifier.weight(1f), info.second) { onUpdate(flip) } }
+        Caption("TAP A PART TO HIDE OR SHOW IT", Modifier.align(Alignment.CenterHorizontally))
+        Group("ON SCREEN") {
+            SettingRow(if (!s.showDock) "DOCK OFF: THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX" else "NEXT EVENT COMES FROM YOUR CALENDAR · BRIEFING OPENS ONCE IN THE MORNING") {
+                val tiles = listOf(
+                    Triple("HEADER", Lucide.USER, s.showHeader) to { st: Settings -> st.copy(showHeader = !st.showHeader) },
+                    Triple("READOUTS", Lucide.GAUGE, s.showSlots) to { st: Settings -> st.copy(showSlots = !st.showSlots) },
+                    Triple("DOCK", Lucide.DOCK, s.showDock) to { st: Settings -> st.copy(showDock = !st.showDock) },
+                    Triple("GESTURE HINT", Lucide.HAND, s.showHint) to { st: Settings -> st.copy(showHint = !st.showHint) },
+                    Triple("NEXT EVENT", Lucide.CALENDAR, s.nextLine) to { st: Settings -> st.copy(nextLine = !st.nextLine) },
+                    Triple("BRIEFING", Lucide.SUN, s.briefing) to { st: Settings -> st.copy(briefing = !st.briefing) },
+                )
+                tiles.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        pair.forEach { (info, flip) -> SwitchTile(info.first, info.third, Modifier.weight(1f), info.second) { onUpdate(flip) } }
+                    }
                 }
             }
         }
+    }
+    Group("STYLE · ${style.name}") {
+        val counts = favChoices(style)
+        OptionGroup("FAVORITES", counts.map { n -> Opt(if (n == 0) "OFF" else "$n", s.favsOf(style) == n) { onUpdate { it.withFavs(style, n) } } }, counts.size, Modifier.testTag("homeFavs"), hint = favHint(style))
+        when (style) {
+            HomeStyle.SENTINEL, HomeStyle.CLASSIC -> Unit
+            HomeStyle.SIGNAL -> {
+                ToggleRow("SECONDS", s.home.signalSecs, hint = "THE CLOCK IN THE TOP LINE, TO THE SECOND") { v -> hk { it.copy(signalSecs = v) } }
+                ToggleRow("SECOND CARD", s.home.signalCard2, hint = "THE CARD UNDER THE CLOCK") { v -> hk { it.copy(signalCard2 = v) } }
+                ToggleRow("READOUTS", s.home.signalSlots, hint = "THE ROW OF THREE OVER THE DOCK") { v -> hk { it.copy(signalSlots = v) } }
+            }
+            HomeStyle.DECK -> {
+                OptionGroup("GROUND", choices(s.home.deckSoft, true to "SOFT", false to "PLAIN") { v -> hk { it.copy(deckSoft = v) } }, 2, hint = "A STEP LIGHTER THAN THE BACKGROUND, OR THE BACKGROUND ITSELF")
+                ToggleRow("READOUT BARS", s.home.deckRail, hint = "THE CARD OF THREE READOUTS UNDER THE CLOCK") { v -> hk { it.copy(deckRail = v) } }
+                OptionGroup("INDEX BUTTON", choices(s.home.deckRaised, true to "RAISED", false to "FLAT") { v -> hk { it.copy(deckRaised = v) } }, 2, hint = "STANDING UP OUT OF THE BAR, OR IN IT WITH THE APPS")
+                ToggleRow("SECONDS", s.home.deckSecs, hint = "THE CLOCK IN THE TOP LINE, TO THE SECOND") { v -> hk { it.copy(deckSecs = v) } }
+            }
+            HomeStyle.POSTER -> {
+                ToggleRow("MASTHEAD", s.home.masthead, hint = "THE ISSUE LINE, THE RULE AND THE HATCH OVER THE TIME") { v -> hk { it.copy(masthead = v) } }
+                OptionGroup("READOUTS", choices(s.home.posterSlots, 3 to "3", 6 to "6") { v -> hk { it.copy(posterSlots = v) } }, 2, hint = "ONE ROW OR TWO UNDER THE TIME")
+            }
+            HomeStyle.BRIEF -> {
+                ToggleRow("GREETING", s.home.briefHi, hint = "GOOD MORNING, AFTERNOON OR EVENING") { v -> hk { it.copy(briefHi = v) } }
+                ToggleRow("WHAT'S NEXT", s.home.briefNext, hint = "YOUR NEXT EVENT, ON A PILL UNDER THE TIME") { v -> hk { it.copy(briefNext = v) } }
+                ToggleRow("READOUTS", s.home.briefSlots, hint = "THE THREE ROUND ONES UNDER THE CARD") { v -> hk { it.copy(briefSlots = v) } }
+            }
+            HomeStyle.BANDS -> {
+                ToggleRow("SONG BAR", s.home.bandsSong, hint = "THE CARD AT THE FOOT OF THE SHEET") { v -> hk { it.copy(bandsSong = v) } }
+            }
+            HomeStyle.SPLIT -> {
+                ToggleRow("PHONE & CAMERA", s.home.splitBand, hint = "THE BAND UNDER THE CLOCK CARD, WITH SEARCH IN THE MIDDLE") { v -> hk { it.copy(splitBand = v) } }
+                ToggleRow("WIDGETS", s.home.splitWidgets, hint = "THE TWO CARDS OVER THE FAVORITES") { v -> hk { it.copy(splitWidgets = v) } }
+            }
+        }
+        if (style != HomeStyle.SENTINEL) Note("READOUTS, CARDS AND THE CLOCK FACE CHANGE BY HOLDING THEM ON THE HOME")
     }
     Group("SEARCH BUTTON · BY THE UNITS HANDLE") {
         OptionGroup("SEARCH BUTTON", choices(s.homeSearch, HomeSearch.OFF to "OFF", HomeSearch.BESIDE to "BESIDE", HomeSearch.JOINED to "JOINED") { v -> onUpdate { it.copy(homeSearch = v) } }, 3,
             hint = when (s.homeSearch) { HomeSearch.OFF -> "A SWIPE DOWN STILL OPENS SEARCH, IF THAT'S WHAT IT DOES IN GESTURES"; HomeSearch.BESIDE -> "A ROUND BUTTON NEXT TO THE UNITS HANDLE"; HomeSearch.JOINED -> "ONE PILL: UNITS ON THE LEFT, SEARCH ON THE RIGHT" })
     }
-    Group("LAYOUT") {
+    Group("ALL HOMES") {
+        if (style != HomeStyle.SENTINEL) ToggleRow("HEADER", s.showHeader, hint = "THE LINE AT THE TOP · YOUR UNIT NAME, AND ON SOME HOMES THE DATE") { v -> onUpdate { it.copy(showHeader = v) } }
         ToggleRow("LAYOUT LOCK", s.layoutLock, hint = if (s.layoutLock) "HOME STAYS PUT · NO DOCK SWAPS OR DOCK CHANGES, NO FACE CHANGES FROM HOME"
             else "OFF · HOLD A DOCK APP AND DRAG IT ONTO ANOTHER TO SWAP THEM") { v -> onUpdate { it.copy(layoutLock = v) } }
     }
@@ -645,33 +688,35 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
         OptionGroup("WEATHER", choices(s.wxTap, TapTo.SENTINEL to "WEATHER PAGE", TapTo.PREVIEW to "PREVIEW", TapTo.APP to "WEATHER APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(wxTap = v) } }, 2,
             hint = "THE WX READOUT · THE WEATHER LINE AND PANEL ALWAYS OPEN THE APP".takeIf { s.wxTap != TapTo.APP })
     }
-    Group("MEDIA PLAYER · WHILE MUSIC PLAYS") {
-        SettingRow {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for ((mode, name) in listOf(MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB"))
-                    LiftTile(name, s.media == mode, { onUpdate { it.copy(media = mode) } }, Modifier.weight(1f), height = 52.dp) {
-                        when (mode) {
-                            MediaMode.OFF -> HudText("—", color = t.dim)
-                            MediaMode.BAR -> Box(Modifier.align(Alignment.BottomCenter).padding(8.dp).fillMaxWidth().height(9.dp).clip(RoundedCornerShape(3.dp)).background(t.fg))
-                            MediaMode.TAB -> Box(Modifier.size(26.dp, 9.dp).clip(RoundedCornerShape(5.dp)).background(t.fg))
+    if (style == HomeStyle.SENTINEL) {
+        Group("MEDIA PLAYER · WHILE MUSIC PLAYS") {
+            SettingRow {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    for ((mode, name) in listOf(MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB"))
+                        LiftTile(name, s.media == mode, { onUpdate { it.copy(media = mode) } }, Modifier.weight(1f), height = 52.dp) {
+                            when (mode) {
+                                MediaMode.OFF -> HudText("—", color = t.dim)
+                                MediaMode.BAR -> Box(Modifier.align(Alignment.BottomCenter).padding(8.dp).fillMaxWidth().height(9.dp).clip(RoundedCornerShape(3.dp)).background(t.fg))
+                                MediaMode.TAB -> Box(Modifier.size(26.dp, 9.dp).clip(RoundedCornerShape(5.dp)).background(t.fg))
+                            }
                         }
-                    }
+                }
             }
-        }
-        if (s.media == MediaMode.BAR) SettingRow {
-            RowLabel("BAR STYLE")
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for ((style, name) in listOf(BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM"))
-                    LiftTile(name, s.barStyle == style, { onUpdate { it.copy(barStyle = style) } }, Modifier.weight(1f), height = 44.dp) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(if (style == BarStyle.SLIM) 12.dp else if (style == BarStyle.COVER) 26.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(t.line(.14f)).padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            if (style != BarStyle.SLIM) Box(Modifier.size(if (style == BarStyle.COVER) 18.dp else 12.dp).clip(RoundedCornerShape(3.dp)).background(if (style == BarStyle.COVER) LocalAccent.current else t.fg))
-                            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(t.line(.4f)))
+            if (s.media == MediaMode.BAR) SettingRow {
+                RowLabel("BAR STYLE")
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    for ((style, name) in listOf(BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM"))
+                        LiftTile(name, s.barStyle == style, { onUpdate { it.copy(barStyle = style) } }, Modifier.weight(1f), height = 44.dp) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(if (style == BarStyle.SLIM) 12.dp else if (style == BarStyle.COVER) 26.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(t.line(.14f)).padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                                if (style != BarStyle.SLIM) Box(Modifier.size(if (style == BarStyle.COVER) 18.dp else 12.dp).clip(RoundedCornerShape(3.dp)).background(if (style == BarStyle.COVER) LocalAccent.current else t.fg))
+                                Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(t.line(.4f)))
+                            }
                         }
-                    }
+                }
             }
+            if (s.media != MediaMode.OFF) ToggleRow("TAP TO EXPAND", s.mediaExpand, hint = "OPENS THE FULL PLAYER") { v -> onUpdate { it.copy(mediaExpand = v) } }
+            if (s.media == MediaMode.TAB) ToggleRow("SWITCH TO MEDIA ON PLAY", s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }
         }
-        if (s.media != MediaMode.OFF) ToggleRow("TAP TO EXPAND", s.mediaExpand, hint = "OPENS THE FULL PLAYER") { v -> onUpdate { it.copy(mediaExpand = v) } }
-        if (s.media == MediaMode.TAB) ToggleRow("SWITCH TO MEDIA ON PLAY", s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }
     }
     Group("STANDBY · WHILE CHARGING SIDEWAYS") {
         SwitchTile("STANDBY", s.standby, Modifier.fillMaxWidth().testTag("standbyOn"), Lucide.BATTERY_CHARGING) { onUpdate { it.copy(standby = !it.standby) } }
@@ -685,6 +730,14 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
             SwitchTile("RED AT NIGHT", s.standbyRed, Modifier.fillMaxWidth(), Lucide.MOON) { onUpdate { it.copy(standbyRed = !it.standbyRed) } }
         }
     }
+}
+
+/** What FAVORITES counts on [style]. */
+private fun favHint(style: HomeStyle) = when (style) {
+    HomeStyle.SENTINEL, HomeStyle.CLASSIC, HomeStyle.SIGNAL -> "HOW MANY OF YOUR DOCK APPS SHOW"
+    HomeStyle.DECK -> "HALF ON EACH SIDE OF THE INDEX BUTTON"
+    HomeStyle.POSTER, HomeStyle.BRIEF, HomeStyle.BANDS -> "A ROW OF APPS AT THE FOOT · YOUR DOCK FIRST, THEN THE ONES YOU USE MOST"
+    HomeStyle.SPLIT -> "IN ROWS OF FOUR · THE LAST SPOT OPENS THE INDEX"
 }
 
 // ---------- 16 SYSTEM

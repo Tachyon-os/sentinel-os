@@ -1,4 +1,5 @@
-• Tablets: Sentinel tells a tablet from a phone by the display itself, with wider margins, bigger clocks and more INDEX columns. SYSTEM › DEVICE sets it by hand
-• SPLIT: seven favorites in two rows; recent signals sit behind the bell
+• Each home has its own options under HOME, and picks how many favorites it shows
+• OLED black: cards sit just off black with a lit top edge, so they stay visible
+• Tablets: Sentinel tells a tablet by its display, with wider margins, bigger clocks and more INDEX columns. SYSTEM › DEVICE sets it by hand
+• SPLIT: more favorites, a search button, the battery in the second accent
 • FLAP flips cleanly
-• SPLIT battery: the time to full no longer runs into the percentage

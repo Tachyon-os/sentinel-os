@@ -333,6 +333,8 @@ data class Settings(
     val iconsOnly: Boolean = false,
     /** Each INDEX style's own options. */
     val idx: IndexKnobs = IndexKnobs(),
+    /** Each home's own options. */
+    val home: HomeKnobs = HomeKnobs(),
     /** Each home's own readouts, changed by holding one ([slotsOf]); SENTINEL's stay in [slots]. */
     val homeSlots: Map<HomeStyle, List<Readout?>> = emptyMap(),
     /** What SIGNAL's hourly card shows; hold it to change. */
