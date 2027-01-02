@@ -124,7 +124,7 @@ internal fun SheetSignals(
                 HudText(if (pt) "NADA ESPERANDO" else "NOTHING WAITING", size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
             }
             else LazyColumn(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 26.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 26.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 update?.let { u -> item(key = "update") { UpdateLine(u, card) } }
                 notes.forEachIndexed { i, note -> item(key = "note$i") { NoteLine(note, card) { onClearNote(i) } } }
                 if (people && need.isNotEmpty()) {
@@ -181,15 +181,15 @@ private fun NeedCard(
     // open: a ring in the accent, the fill kept inside it so none shows past the corners
     val look = if (opened) Modifier.border(1.5.dp, accent, shape).padding(1.5.dp).clip(RoundedCornerShape(20.5.dp)).background(card) else Modifier.clip(shape).background(card)
     HudButton(onToggle, Modifier.fillMaxWidth().then(look).testTag("need_${sig.key}"), label = sig.title.ifBlank { name }) {
-        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Face(icon, sig.title.ifBlank { name }, 40.dp)
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Face(icon, sig.title.ifBlank { name }, 48.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                        HudText((sig.title.ifBlank { name }).uppercase() + if (sig.missed) (if (pt) " · PERDIDA" else " · MISSED") else "", Modifier.weight(1f), size = 8.5.sp, color = if (sig.missed) accent else t.fg, spacing = 0.18.em, raw = true)
-                        HudText(ago, size = 7.sp, color = t.dim, spacing = 0.16.em, raw = true)
+                        HudText((sig.title.ifBlank { name }).uppercase() + if (sig.missed) (if (pt) " · PERDIDA" else " · MISSED") else "", Modifier.weight(1f), size = 9.5.sp, color = if (sig.missed) accent else t.fg, spacing = 0.18.em, raw = true)
+                        HudText(ago, size = 8.sp, color = t.dim, spacing = 0.16.em, raw = true)
                     }
-                    HudText(sig.text.ifBlank { name }, size = 11.5.sp, color = t.fg.copy(alpha = .8f), spacing = 0.em, raw = true, maxLines = if (opened) 4 else 1, scroll = false)
+                    HudText(sig.text.ifBlank { name }, size = 13.sp, color = t.fg.copy(alpha = .8f), spacing = 0.em, raw = true, maxLines = if (opened) 4 else 1, scroll = false)
                 }
             }
             if (opened) Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
@@ -216,14 +216,14 @@ private fun NeedCard(
 @Composable
 private fun AppLine(group: List<Signal>, name: String, icon: ImageBitmap?, card: Color, onOpen: (Signal) -> Unit, onDismiss: () -> Unit) {
     val t = LocalTokens.current; val sig = group.first(); val n = group.sumOf { it.count }
-    HudButton({ onOpen(sig) }, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card), label = name) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Face(icon, name, 30.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                HudText(name.uppercase() + if (n > 1) " · $n" else "", size = 8.sp, spacing = 0.18.em, raw = true)
-                HudText(sig.text.ifBlank { sig.title }, size = 10.5.sp, color = t.dim, spacing = 0.em, raw = true, scroll = false)
+    HudButton({ onOpen(sig) }, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(card), label = name) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Face(icon, name, 44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(name.uppercase() + if (n > 1) " · $n" else "", size = 9.5.sp, spacing = 0.18.em, raw = true)
+                HudText(sig.text.ifBlank { sig.title }, size = 13.sp, color = t.dim, spacing = 0.em, raw = true, scroll = false)
             }
-            HudButton(onDismiss, Modifier.size(30.dp), label = "Dismiss") { Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 13.dp, color = t.dim, stroke = 2f) } }
+            HudButton(onDismiss, Modifier.size(40.dp), label = "Dismiss") { Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 16.dp, color = t.dim, stroke = 2f) } }
         }
     }
 }
