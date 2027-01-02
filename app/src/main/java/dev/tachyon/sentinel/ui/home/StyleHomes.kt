@@ -164,7 +164,8 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
 
 /** DECK's ground: a step lighter than the background, the dark cards a step below it. */
 @Composable
-fun deckGround() = LocalTokens.current.let { t -> t.fg.copy(alpha = .07f).compositeOver(t.bg) }
+// on OLED black the ground stays black like every other home; the tiles' lit edges draw them
+fun deckGround() = LocalTokens.current.let { t -> if (dev.tachyon.sentinel.ui.inkOn()) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg) }
 
 /** Slot [i]'s readout as a soft tile; a hold opens the readout sheet. POSTER's seconds tick in place. */
 @Composable

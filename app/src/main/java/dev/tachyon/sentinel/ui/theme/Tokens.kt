@@ -9,7 +9,9 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 
 /** Surface colors; [ink] is drawn with alpha for hairlines, grids and fills. */
-data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color, val edge: Color = Color.Transparent) {
+data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color, val edge: Color = Color.Transparent,
+    /** OLED only: a surface's outline is [edgeTop] along its top, fading to [edgeLow] down its sides, like light catching glass. */
+    val edgeTop: Color = Color.Transparent, val edgeLow: Color = Color.Transparent) {
     fun line(alpha: Float) = ink.copy(alpha = alpha)
     /** The outline of a surface: the OLED [edge] when there is one, else [usual]. */
     fun edgeOr(usual: Color) = if (edge.alpha > 0f) edge else usual
@@ -57,8 +59,10 @@ fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light
 fun Tokens.oled(accent: Color): Tokens {
     // pure black first: panels and tiles stay only just off it, the edges carry the palette, and dim text stays readable
     val tint = lerp(ink, accent, .15f)
-    return copy(bg = Color.Black, panel = Color.Black.stepTo(lerp(panel, accent, .25f), 1.1), ink = tint, dim = dim.readableOnBlack(), mute = mute.readableOnBlack(),
-        edge = Color.Black.stepTo(lerp(accent, fg, .5f), 1.56))
+    // INK: panels sit just off black (about #090909), and each surface's edge is bright on top and fades down its sides
+    val mix = lerp(accent, fg, .5f)
+    return copy(bg = Color.Black, panel = Color.Black.stepTo(lerp(panel, accent, .25f), 1.05), ink = tint, dim = dim.readableOnBlack(), mute = mute.readableOnBlack(),
+        edge = Color.Black.stepTo(mix, 1.56), edgeTop = Color.Black.stepTo(mix, 2.3), edgeLow = Color.Black.stepTo(mix, 1.25))
 }
 
 /** Lifted towards white until it reads as text on black (4.5:1). */

@@ -93,7 +93,7 @@ private fun side(kit: HomeKit, r: Readout): String {
 @Composable
 private fun Frame(kit: HomeKit, r: Readout?, name: String, right: String, modifier: Modifier, onHold: (() -> Unit)?, body: @Composable () -> Unit) {
     val t = LocalTokens.current
-    HudButton({ r?.let(kit.tapReadout) ?: onHold?.invoke() }, modifier.height(150.dp).clip(RoundedCornerShape(22.dp)).background(card()).testTag("splitWidget_${r?.name ?: "EMPTY"}"),
+    HudButton({ r?.let(kit.tapReadout) ?: onHold?.invoke() }, modifier.height(150.dp).splitCard(RoundedCornerShape(22.dp)).testTag("splitWidget_${r?.name ?: "EMPTY"}"),
         label = name, onLongClick = onHold) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

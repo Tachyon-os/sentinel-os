@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.index
+import dev.tachyon.sentinel.ui.inkSurface
+import dev.tachyon.sentinel.ui.home.notchEdge
 import dev.tachyon.sentinel.ui.isWide
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -761,15 +763,16 @@ private fun SplitIndex(kit: IndexKit) {
     val shown = kit.list.filter { (kind == null || it.type(kit.s) == kind) && (!favs || it.key in kit.s.favs) }
     val k = kit.s.idx
     val fold = remember { FilterFold() }
-    val ground = t.fg.copy(alpha = .07f).compositeOver(t.bg); val chalk = Color(0xFFFBFAF2); val night = Color(0xFF0A0A0A)
-    val field = @Composable { kit.Field(if (pt) "BUSCAR" else "SEARCH", deco = Modifier.clip(RoundedCornerShape(20.dp)).background(t.fg.copy(alpha = .08f)), height = 44.dp) }
+    val black = dev.tachyon.sentinel.ui.inkOn(); val well = if (black) dev.tachyon.sentinel.ui.softFill() else t.fg.copy(alpha = .08f)
+    val ground = if (black) t.bg else t.fg.copy(alpha = .07f).compositeOver(t.bg); val chalk = Color(0xFFFBFAF2); val night = Color(0xFF0A0A0A)
+    val field = @Composable { kit.Field(if (pt) "BUSCAR" else "SEARCH", deco = Modifier.inkSurface(RoundedCornerShape(20.dp), well), height = 44.dp) }
     val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
     val chips = @Composable {
         val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
         LaunchedEffect(kind) { at?.let { sideways.animateScrollTo((it.first - 60).coerceAtLeast(0)) } }
         val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(450), label = "pill")
         val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(450), label = "pill")
-        Box(Modifier.fillMaxWidth().foldAway(fold).clip(RoundedCornerShape(20.dp)).background(t.fg.copy(alpha = .08f)).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
+        Box(Modifier.fillMaxWidth().foldAway(fold).inkSurface(RoundedCornerShape(20.dp), well).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
             if (at != null) Box(Modifier.offset(x = x).width(w).height(32.dp).clip(RoundedCornerShape(16.dp)).background(chalk))
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 (listOf<AppCategory?>(null) + kinds).forEach { c ->
@@ -807,7 +810,7 @@ private fun SplitIndex(kit: IndexKit) {
         // ALL and FAVORITES either side of the search
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             @Composable fun Pill(text: String, icon: String, on: Boolean, onClick: () -> Unit) =
-                HudButton(onClick, Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(if (on) chalk else chalk.copy(alpha = .1f).compositeOver(night)), label = text) {
+                HudButton(onClick, Modifier.height(44.dp).then(if (on) Modifier.clip(RoundedCornerShape(22.dp)).background(chalk) else if (black) Modifier.inkSurface(RoundedCornerShape(22.dp), well) else Modifier.clip(RoundedCornerShape(22.dp)).background(chalk.copy(alpha = .1f).compositeOver(night))), label = text) {
                     Row(Modifier.padding(horizontal = 18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                         LineIcon(icon, size = 13.dp, color = if (on) night else chalk, stroke = 2f)
                         HudText(text, size = 9.sp, color = if (on) night else chalk, spacing = 0.2.em, raw = true)
@@ -819,7 +822,7 @@ private fun SplitIndex(kit: IndexKit) {
             }
             Pill(if (pt) "FAVORITOS" else "FAVORITES", Lucide.STAR, favs) { favs = !favs }
         }
-        Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(ground).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f).then(if (black) Modifier.notchEdge(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), t.edgeTop, notch = false) else Modifier).clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(ground).windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 18.dp)) {
             if (!kit.s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); if (k.kindFilter) chips() }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).swipePages(if (k.kindFilter) listOf<AppCategory?>(null) + kinds else emptyList(), kind) { kind = it }.fadeEdges(bottom = 26.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
                 item(key = "count") {
