@@ -41,6 +41,9 @@ jobs:
           elif [[ $GITHUB_REF_NAME =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then v="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[4]:-0}-beta.$GITHUB_RUN_NUMBER"
           else last=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-beta.$GITHUB_RUN_NUMBER"; fi
           echo "SENTINEL_VERSION=$v" >> "$GITHUB_ENV"
+          # F-Droid builds the tag from source, so a release must say its own version in app/build.gradle.kts
+          if [ -n "$RELEASE" ] && ! grep -q "versionName = \"$v\"" app/build.gradle.kts; then
+            echo "::error::app/build.gradle.kts says versionName $(grep -o 'versionName = "[^"]*"' app/build.gradle.kts), not \"$v\": set it and its versionCode first"; exit 1; fi
         env:
           INTO: ${{ inputs.into }}
           RELEASE: ${{ inputs.release }}

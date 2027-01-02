@@ -17,7 +17,7 @@ object UpdateCheck {
     private const val API = "https://api.github.com/repos/Tachyon-os/sentinel-os/releases"
 
     suspend fun check(ctx: Context, channel: UpdateChannel, current: String): Release? = withContext(Dispatchers.IO) {
-        if (channel == UpdateChannel.OFF) return@withContext null
+        if (channel == UpdateChannel.OFF || !dev.tachyon.sentinel.BuildConfig.UPDATE_CHECK) return@withContext null
         val prefs = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val fresh = !checkDue(prefs.getLong("at", 0), now, prefs.getString("channel", null) == channel.name)

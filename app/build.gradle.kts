@@ -14,11 +14,14 @@ android {
         applicationId = "dev.tachyon.sentinel"
         minSdk = 31
         targetSdk = 36
-        // every CI build gets a higher version, so Android installs it as an update
-        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionCode = build
-        // CI sets this: "1.0.0" for a tagged release, "1.0.0-preview.N" for every other build
-        versionName = System.getenv("SENTINEL_VERSION") ?: "dev.$build"
+        // the release this source is: F-Droid builds a tag as it is, so each release sets these two (1.4.3 is 10403)
+        versionCode = 10403
+        versionName = "1.4.3"
+        // CI numbers its own builds instead: every run gets a higher code, and SENTINEL_VERSION names it ("1.4.3", "1.4.3-beta.N")
+        System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.let { versionCode = it }
+        System.getenv("SENTINEL_VERSION")?.let { versionName = it }
+        // F-Droid brings its own updates: its build passes -PnoUpdateCheck and Sentinel never asks GitHub
+        buildConfigField("boolean", "UPDATE_CHECK", (!project.hasProperty("noUpdateCheck")).toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

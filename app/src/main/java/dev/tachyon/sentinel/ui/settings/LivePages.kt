@@ -751,7 +751,9 @@ fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
             }
         }
     }
-    Group("UPDATES") {
+    // a build from F-Droid gets its updates there, so it has no update check of its own
+    if (!BuildConfig.UPDATE_CHECK) Group("UPDATES") { Note("V${BuildConfig.VERSION_NAME} · UPDATES COME FROM F-DROID") }
+    else Group("UPDATES") {
         OptionGroup("UPDATE CHECK", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3,
             hint = "ON GITHUB, EVERY 15 MINUTES")
         var note by remember { mutableStateOf<String?>(null) }
